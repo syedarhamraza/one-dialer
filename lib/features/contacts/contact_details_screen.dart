@@ -126,11 +126,14 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
   final _videoKey = GlobalKey();
 
   Future<void> _openApp(Map<Object?, Object?> app) async {
-    try {
-      await _bridge.openContactData(app['dataId']! as int, app['mimeType']! as String);
-    } on PlatformException {
-      if (mounted) OneUIToast.show(context, context.l10n.couldNotOpenApp);
-    }
+    final opened = await _bridge
+        .openContactData(
+          contactId: widget.contactId,
+          dataId: app['dataId'] as int?,
+          mimeType: app['mimeType']! as String,
+        )
+        .catchError((Object _) => false, test: (e) => e is PlatformException);
+    if (!opened && mounted) OneUIToast.show(context, context.l10n.couldNotOpenApp);
   }
 
   /// Reloads all fields (after editing, the repository notifies).

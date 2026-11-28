@@ -109,7 +109,10 @@ Future<bool> placeVideoCall(
   final bridge = TelecomBridge.instance;
   try {
     if (pick.dataId case final id?) {
-      await bridge.openContactData(id, pick.mimeType!);
+      final contactId = ContactsRepository.instance.contactFor(number)?.id;
+      if (!await bridge.openContactData(contactId: contactId, dataId: id, mimeType: pick.mimeType!)) {
+        throw PlatformException(code: 'NO_APP');
+      }
     } else if (!await bridge.meetCall(number)) {
       throw PlatformException(code: 'NO_APP');
     }
