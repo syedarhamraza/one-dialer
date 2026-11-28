@@ -15,6 +15,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onResume() {
         super.onResume()
+        ContactExtras.front = java.lang.ref.WeakReference(this)
         LagDiagnostics.foreground("main", true)
         // Again on each resume: OPPO resets it, and the user may have changed it in Settings.
         HighRefresh.apply(this)

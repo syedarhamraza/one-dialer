@@ -82,8 +82,15 @@ class TelecomBridge {
   Future<List<Map<Object?, Object?>>> getVideoApps(String contactId) async =>
       await _methods.invokeListMethod<Map<Object?, Object?>>('getVideoApps', {'contactId': contactId}) ?? const [];
 
-  Future<void> openContactData(int dataId, String mimeType) =>
-      _methods.invokeMethod('openContactData', {'dataId': dataId, 'mimeType': mimeType});
+  /// Opens [contactId]'s [mimeType] app row (read again natively; [dataId] is the page's copy, null
+  /// for a WhatsApp chat by number). False when nothing opened.
+  Future<bool> openContactData({String? contactId, int? dataId, required String mimeType}) async =>
+      await _methods.invokeMethod<bool>('openContactData', {
+        'contactId': contactId,
+        'dataId': dataId,
+        'mimeType': mimeType,
+      }) ??
+      false;
 
   /// The accounts' copies linked into a contact: id, name, accountType, accountName.
   Future<List<Map<Object?, Object?>>> getRawContacts(String contactId) async =>

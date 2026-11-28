@@ -180,6 +180,11 @@
         <package android:name="com.google.android.apps.tachyon" />
         <!-- One Recorder, the sideloaded companion that records calls (telecom/RecorderCompanion.kt) -->
         <package android:name="com.syedarhamraza.onedialer.recorder" />
+        <!-- Apps that open their own contact rows (Telegram, Signal, Viber...), for the Video menu -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="content" android:host="com.android.contacts" android:mimeType="vnd.android.cursor.item/*" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
