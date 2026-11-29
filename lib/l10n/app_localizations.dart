@@ -655,7 +655,7 @@ abstract class AppLocalizations {
   /// No description provided for @recentsSetDefaultMessage.
   ///
   /// In en, this message translates to:
-  /// **'Set Dialer as your default phone app to see recent calls'**
+  /// **'Set One Dialer as your default phone app to see recent calls'**
   String get recentsSetDefaultMessage;
 
   /// No description provided for @setAsDefault.
@@ -1621,7 +1621,7 @@ abstract class AppLocalizations {
   /// No description provided for @blockingNeedsScreeningRole.
   ///
   /// In en, this message translates to:
-  /// **'Set Dialer as your caller ID & spam app to block these calls'**
+  /// **'Set One Dialer as your caller ID & spam app to block these calls'**
   String get blockingNeedsScreeningRole;
 
   /// No description provided for @phoneNumber.
@@ -1645,7 +1645,7 @@ abstract class AppLocalizations {
   /// No description provided for @blockingPausedSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Another app screens your calls. Tap to let Dialer screen them.'**
+  /// **'Another app screens your calls. Tap to let One Dialer screen them.'**
   String get blockingPausedSubtitle;
 
   /// No description provided for @blockUnknown.

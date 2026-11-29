@@ -348,7 +348,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get recentsSetDefaultMessage =>
-      'Сделайте Dialer приложением для звонков по умолчанию, чтобы видеть последние вызовы';
+      'Сделайте One Dialer приложением для звонков по умолчанию, чтобы видеть последние вызовы';
 
   @override
   String get setAsDefault => 'По умолчанию';
@@ -967,7 +967,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get blockingNeedsScreeningRole =>
-      'Чтобы блокировать эти вызовы, сделайте Dialer приложением для определения номера и защиты от спама';
+      'Чтобы блокировать эти вызовы, сделайте One Dialer приложением для определения номера и защиты от спама';
 
   @override
   String get phoneNumber => 'Номер телефона';
@@ -980,7 +980,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get blockingPausedSubtitle =>
-      'Вызовы проверяет другое приложение. Нажмите, чтобы их проверял Dialer.';
+      'Вызовы проверяет другое приложение. Нажмите, чтобы их проверял One Dialer.';
 
   @override
   String get blockUnknown => 'Блокировать неизвестные/скрытые номера';

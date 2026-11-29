@@ -46,7 +46,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get selectAll => 'Alle auswählen';
 
   @override
-  String get deselectAll => 'Keine auswählen';
+  String get deselectAll => 'Auswahl aufheben';
 
   @override
   String get selectItems => 'Elemente auswählen';
@@ -67,7 +67,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get searchByVoice => 'Sprachsuche';
 
   @override
-  String get scrollToTop => 'Nach oben';
+  String get scrollToTop => 'Zum Anfang scrollen';
 
   @override
   String dateWheelDay(String day) {
@@ -126,7 +126,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get block => 'Blockieren';
 
   @override
-  String get unblock => 'Freigeben';
+  String get unblock => 'Sperre aufheben';
 
   @override
   String get settings => 'Einstellungen';
@@ -162,7 +162,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get privateNumber => 'Private Nummer';
+  String get privateNumber => 'Unterdrückte Rufnummer';
 
   @override
   String appVideo(String app) {
@@ -183,7 +183,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get callTypeOutgoing => 'Ausgehender Anruf';
 
   @override
-  String get callTypeMissed => 'Entgangener Anruf';
+  String get callTypeMissed => 'Verpasster Anruf';
 
   @override
   String get callTypeRejected => 'Abgelehnter Anruf';
@@ -341,7 +341,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get recentsSetDefaultMessage =>
-      'Lege Dialer als Standard-Telefon-App fest, um letzte Anrufe zu sehen';
+      'Lege One Dialer als Standard-Telefon-App fest, um letzte Anrufe zu sehen';
 
   @override
   String get setAsDefault => 'Als Standard festlegen';
@@ -353,10 +353,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get recentsNoRecentCalls => 'Keine letzten Anrufe';
 
   @override
-  String get recentsNoMissedCalls => 'Keine entgangenen Anrufe';
+  String get recentsNoMissedCalls => 'Keine verpassten Anrufe';
 
   @override
-  String get recentsFilterMissed => 'Entgangen';
+  String get recentsFilterMissed => 'Verpasst';
 
   @override
   String get addToContacts => 'Zu Kontakten hinzufügen';
@@ -587,7 +587,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get updateExistingContact => 'Vorhandenen Kontakt aktualisieren';
 
   @override
-  String get customLabel => 'Eigenes Label';
+  String get customLabel => 'Eigene Bezeichnung';
 
   @override
   String get noContactsToExport => 'Keine Kontakte zum Exportieren';
@@ -939,14 +939,14 @@ class AppLocalizationsDe extends AppLocalizations {
   String get groups => 'Gruppen';
 
   @override
-  String get enterNumber => 'Nummer eingeben';
+  String get enterNumber => 'Rufnummer eingeben';
 
   @override
   String get chooseFromContacts => 'Aus Kontakten wählen';
 
   @override
   String get blockingNeedsScreeningRole =>
-      'Lege Dialer als App für Anrufer-ID und Spam fest, um diese Anrufe zu blockieren';
+      'Lege One Dialer als App für Anrufer-ID und Spam fest, um diese Anrufe zu blockieren';
 
   @override
   String get phoneNumber => 'Telefonnummer';
@@ -959,7 +959,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get blockingPausedSubtitle =>
-      'Eine andere App prüft deine Anrufe. Tippe, damit Dialer sie prüft.';
+      'Eine andere App prüft deine Anrufe. Tippe, damit One Dialer sie prüft.';
 
   @override
   String get blockUnknown => 'Unbekannte/private Nummern blockieren';
@@ -1072,7 +1072,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get end => 'Beenden';
 
   @override
-  String get dialPad => 'Tastatur';
+  String get dialPad => 'Wähltastatur';
 
   @override
   String get callNote => 'Anrufnotiz';
@@ -1243,7 +1243,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Bei gespeicherten Kontakten nur den Namen im Anrufbildschirm und in Anrufe zeigen';
 
   @override
-  String get callerPhoto => 'Foto des Anrufers';
+  String get callerPhoto => 'Anruferfoto';
 
   @override
   String get callerPhotoSubtitle =>
@@ -1322,7 +1322,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get notificationsOffSubtitle =>
-      'Du siehst keine eingehenden oder entgangenen Anrufe';
+      'Du siehst keine eingehenden oder verpassten Anrufe';
 
   @override
   String get fullScreenOff => 'Vollbild-Anrufe sind aus';
@@ -1427,7 +1427,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get chooseSimForCalls => 'Mit welcher SIM anrufen';
 
   @override
-  String get appearance => 'Aussehen';
+  String get appearance => 'Erscheinungsbild';
 
   @override
   String get reduceVisualEffects => 'Visuelle Effekte reduzieren';
@@ -1555,7 +1555,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get setupDisclosure =>
-      'One Dialer nutzt Telefon, um Anrufe über deine SIMs zu tätigen und zu verwalten, Anrufliste für Letzte und entgangene Anrufe, Kontakte für Namen, Fotos und Suche und Benachrichtigungen für eingehende, laufende und entgangene Anrufe. Deine Anrufe, deine Anrufliste und deine Kontakte verlassen nie dein Telefon. Absturzberichte (ohne persönliche Daten) helfen, Fehler zu beheben.';
+      'One Dialer nutzt Telefon, um Anrufe über deine SIMs zu tätigen und zu verwalten, Anrufliste für Letzte und verpasste Anrufe, Kontakte für Namen, Fotos und Suche und Benachrichtigungen für eingehende, laufende und verpasste Anrufe. Deine Anrufe, deine Anrufliste und deine Kontakte verlassen nie dein Telefon. Absturzberichte (ohne persönliche Daten) helfen, Fehler zu beheben.';
 
   @override
   String get installedDirectly => 'Direkt installiert';
@@ -1657,10 +1657,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get clearNumber => 'Nummer löschen';
 
   @override
-  String get changeNumber => 'Nummer ändern';
+  String get changeNumber => 'Rufnummer ändern';
 
   @override
-  String get numberCopied => 'Nummer kopiert';
+  String get numberCopied => 'Rufnummer kopiert';
 
   @override
   String get noEmailApp => 'Keine E-Mail-App gefunden';
@@ -1789,7 +1789,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get logOutgoing => 'Ausgehend';
 
   @override
-  String get logMissed => 'Entgangen';
+  String get logMissed => 'Verpasst';
 
   @override
   String get logRejected => 'Abgelehnt';
@@ -2086,7 +2086,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Macht das Foto hinter dem Anruf weicher';
 
   @override
-  String get callBackgroundContactPhoto => 'Foto des Kontakts';
+  String get callBackgroundContactPhoto => 'Kontaktfoto';
 
   @override
   String get callBackgroundContactPhotoSubtitle =>
@@ -2221,11 +2221,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get vipNeedsAccessSubtitle =>
-      'Anrufprüfung und Zugriff auf Bitte nicht stören erlauben';
+      'Anrufprüfung und Zugriff auf „Nicht stören“ erlauben';
 
   @override
   String get vipDndHint =>
-      'Bei aktivem Bitte nicht stören entscheidet Android, wer klingelt: Erlaube markierte Kontakte in den Einstellungen von Bitte nicht stören.';
+      'Bei aktivem „Nicht stören“ entscheidet Android, wer klingelt: Erlaube markierte Kontakte in den Einstellungen von „Nicht stören“.';
 
   @override
   String get rowCallButton => 'Anruftaste in Zeilen';
