@@ -564,26 +564,29 @@ class CallAction extends StatelessWidget {
         SizedBox(
           // Room for a two-line label, no more, so the rows sit close as on ColorOS.
           height: 32,
-          child: ExcludeSemantics(
-            child: AnimatedSwitcher(
-              duration: fast,
-              // Labels hang just under the circle, level with End's.
-              layoutBuilder: (current, previous) =>
-                  Stack(alignment: Alignment.topCenter, children: [...previous, ?current]),
-              child: Text(
-                label,
-                key: ValueKey(label),
-                maxLines: 2,
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  height: 1.1,
-                  color: enabled ? const Color(0xC7FFFFFF) : const Color(0x59FFFFFF),
+          // Settings › Button labels off: no words, same layout; Semantics above still says them.
+          child: !DialerPrefs.instance.callButtonLabels.value
+              ? null
+              : ExcludeSemantics(
+                  child: AnimatedSwitcher(
+                    duration: fast,
+                    // Labels hang just under the circle, level with End's.
+                    layoutBuilder: (current, previous) =>
+                        Stack(alignment: Alignment.topCenter, children: [...previous, ?current]),
+                    child: Text(
+                      label,
+                      key: ValueKey(label),
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1.1,
+                        color: enabled ? const Color(0xC7FFFFFF) : const Color(0x59FFFFFF),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          ),
         ),
       ],
     );

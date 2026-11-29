@@ -445,6 +445,25 @@ class DialerPrefs {
   /// call screen and in Calls. Loaded with [callEffects].
   final hideContactNumbers = ValueNotifier(false);
 
+  /// Settings › "Button labels" (on by default): the words under the call screen's buttons; off
+  /// leaves the icons (screen readers still say them). Loaded with [callEffects].
+  final callButtonLabels = ValueNotifier(true);
+
+  /// Settings › "Call details" (on by default): off hides the call screen's status words, the
+  /// caller's country and the HD, VoLTE, Wi-Fi, video and SIM marks; the timer and why a call
+  /// ended still show. Loaded with [callEffects].
+  final callDetails = ValueNotifier(true);
+
+  Future<void> setCallButtonLabels(bool value) async {
+    callButtonLabels.value = value;
+    await _prefs.setBool('call_button_labels', value);
+  }
+
+  Future<void> setCallDetails(bool value) async {
+    callDetails.value = value;
+    await _prefs.setBool('call_details', value);
+  }
+
   /// Settings › "Caller photo": `side` (beside the name, ColorOS 17) or `stacked` (above it,
   /// centred). Loaded with [callEffects].
   final callerLayout = ValueNotifier('side');
@@ -467,6 +486,8 @@ class DialerPrefs {
   Future<void> loadCallEffects() async {
     callAnimations.value = await _prefs.getBool('call_animations') ?? true;
     hideContactNumbers.value = await _prefs.getBool('hide_contact_numbers') ?? false;
+    callButtonLabels.value = await _prefs.getBool('call_button_labels') ?? true;
+    callDetails.value = await _prefs.getBool('call_details') ?? true;
     final effects = await _prefs.getString('call_effects');
     if (effects == null) callEffects.value = await _effectsDefault();
     if (effects == 'full' || effects == 'reduced' || effects == 'off') callEffects.value = effects!;

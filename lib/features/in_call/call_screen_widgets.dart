@@ -488,7 +488,7 @@ class CallHeader extends StatelessWidget {
           !call.isConference &&
           !(contact != null && DialerPrefs.instance.hideContactNumbers.value))
         shownNumber,
-      ?call.location,
+      if (DialerPrefs.instance.callDetails.value) ?call.location,
     ];
     final subtitleStyle = TextStyle(fontSize: 16, color: Colors.white.withValues(alpha: .72));
     final held = call.state == CallState.holding;
@@ -735,18 +735,24 @@ class _CallStatusState extends State<CallStatus> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     final call = widget.call;
-    final text = switch (call.state) {
-      CallState.active when call.connectTime != null => _format(DateTime.now().difference(call.connectTime!)),
-      CallState.active => context.l10n.connected,
-      CallState.dialing ||
-      CallState.connecting ||
-      CallState.newCall ||
-      CallState.selectPhoneAccount => context.l10n.calling,
-      CallState.ringing => call.isVideo ? context.l10n.incomingVideoCall : context.l10n.callTypeIncoming,
-      CallState.holding => context.l10n.onHold,
-      CallState.disconnecting || CallState.disconnected => _endedText(call),
-      CallState.unknown => context.l10n.phoneCall,
-    };
+    // Settings › Call details off: only the timer, and why a call ended.
+    final details = DialerPrefs.instance.callDetails.value;
+    final timing = call.state == CallState.active && call.connectTime != null;
+    final ended = call.state == CallState.disconnecting || call.state == CallState.disconnected;
+    final text = !details && !timing && !ended
+        ? ''
+        : switch (call.state) {
+            CallState.active when call.connectTime != null => _format(DateTime.now().difference(call.connectTime!)),
+            CallState.active => context.l10n.connected,
+            CallState.dialing ||
+            CallState.connecting ||
+            CallState.newCall ||
+            CallState.selectPhoneAccount => context.l10n.calling,
+            CallState.ringing => call.isVideo ? context.l10n.incomingVideoCall : context.l10n.callTypeIncoming,
+            CallState.holding => context.l10n.onHold,
+            CallState.disconnecting || CallState.disconnected => _endedText(call),
+            CallState.unknown => context.l10n.phoneCall,
+          };
     final style = TextStyle(
       fontSize: 22,
       height: 1.2,
@@ -783,21 +789,24 @@ class _CallStatusState extends State<CallStatus> with SingleTickerProviderStateM
             ),
           ),
         ),
-      // The camera's glyph sits small in its box: drawn at the text's cap height, in the text's colour.
-      if (call.isVideo)
-        Icon(Icons.videocam_rounded, size: 28, color: style.color, semanticLabel: context.l10n.incomingVideo),
-      if (call.isVonr || call.isVolte)
-        Semantics(
-          label: call.isVonr ? context.l10n.vonrCall : context.l10n.volteCall,
-          child: VolteMark(color: Colors.white70, nr: call.isVonr, fontSize: 8),
-        ),
-      if (call.isHd) const _HdCallGlyph(),
-      if (call.isWifi) const Icon(Icons.wifi_calling_rounded, size: 17, color: Colors.white70),
-      if (widget.sim case final sim?)
-        Semantics(
-          label: sim.label,
-          child: SimBadge(label: widget.simSlot > 0 ? '${widget.simSlot}' : '', color: Colors.white70, height: 18),
-        ),
+      // The recording dot above stays with Call details off: it says the call is being recorded.
+      if (details) ...[
+        // The camera's glyph sits small in its box: drawn at the text's cap height, in the text's colour.
+        if (call.isVideo)
+          Icon(Icons.videocam_rounded, size: 28, color: style.color, semanticLabel: context.l10n.incomingVideo),
+        if (call.isVonr || call.isVolte)
+          Semantics(
+            label: call.isVonr ? context.l10n.vonrCall : context.l10n.volteCall,
+            child: VolteMark(color: Colors.white70, nr: call.isVonr, fontSize: 8),
+          ),
+        if (call.isHd) const _HdCallGlyph(),
+        if (call.isWifi) const Icon(Icons.wifi_calling_rounded, size: 17, color: Colors.white70),
+        if (widget.sim case final sim?)
+          Semantics(
+            label: sim.label,
+            child: SimBadge(label: widget.simSlot > 0 ? '${widget.simSlot}' : '', color: Colors.white70, height: 18),
+          ),
+      ],
     ];
     return SizedBox(
       height: 30,
