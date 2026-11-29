@@ -127,6 +127,14 @@ Bug reports, translations and pull requests are welcome.
 - **Change the code:** start with [CONTRIBUTING.md](CONTRIBUTING.md). [AGENTS.md](AGENTS.md) is the architecture guide, for people and coding agents alike.
 - **Found a security problem?** Report it privately as described in [SECURITY.md](SECURITY.md), not in an issue.
 
+## Translations
+
+Thanks to the people who translated or reviewed One Dialer in their language:
+
+- **German:** [Hyvan187](https://github.com/Hyvan187) (review)
+
+Want your language here? See [TRANSLATING.md](TRANSLATING.md).
+
 <!-- Hidden for now.
 ## Contributors
 
