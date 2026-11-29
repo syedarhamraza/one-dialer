@@ -3022,6 +3022,24 @@ abstract class AppLocalizations {
   /// **'Developer'**
   String get developer;
 
+  /// No description provided for @community.
+  ///
+  /// In en, this message translates to:
+  /// **'Community'**
+  String get community;
+
+  /// No description provided for @joinDiscord.
+  ///
+  /// In en, this message translates to:
+  /// **'Join the One Dialer Discord'**
+  String get joinDiscord;
+
+  /// No description provided for @joinDiscordSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Get help, report bugs, vote on ideas and hear about new versions first'**
+  String get joinDiscordSubtitle;
+
   /// No description provided for @downloadStopped.
   ///
   /// In en, this message translates to:

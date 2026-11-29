@@ -1719,6 +1719,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get developer => 'Разработчик';
 
   @override
+  String get community => 'Сообщество';
+
+  @override
+  String get joinDiscord => 'Присоединиться к Discord One Dialer';
+
+  @override
+  String get joinDiscordSubtitle =>
+      'Помощь, сообщения об ошибках, голосование за идеи и новости о новых версиях раньше всех';
+
+  @override
   String get downloadStopped =>
       'Загрузка остановлена. Повторите, когда будет подключение.';
 

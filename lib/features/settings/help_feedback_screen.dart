@@ -110,6 +110,16 @@ class HelpFeedbackScreen extends StatelessWidget {
           ],
         ),
         OneUIGroupCard(
+          headerTitle: context.l10n.community,
+          items: [
+            OneUIGroupItem(
+              title: context.l10n.joinDiscord,
+              subtitle: context.l10n.joinDiscordSubtitle,
+              onTap: () => _open(context, AppInfo.discordUrl, context.l10n.noBrowser),
+            ),
+          ],
+        ),
+        OneUIGroupCard(
           headerTitle: context.l10n.developer,
           items: [
             OneUIGroupItem(title: context.l10n.name, value: AppInfo.developerName, trailing: const SizedBox.shrink()),

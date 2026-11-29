@@ -1707,6 +1707,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String get developer => 'Desarrollador';
 
   @override
+  String get community => 'Comunidad';
+
+  @override
+  String get joinDiscord => 'Únete al Discord de One Dialer';
+
+  @override
+  String get joinDiscordSubtitle =>
+      'Pide ayuda, informa de errores, vota ideas y entérate antes que nadie de las nuevas versiones';
+
+  @override
   String get downloadStopped =>
       'La descarga se detuvo. Inténtalo de nuevo cuando tengas conexión.';
 

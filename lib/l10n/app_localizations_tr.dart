@@ -1694,6 +1694,16 @@ class AppLocalizationsTr extends AppLocalizations {
   String get developer => 'Geliştirici';
 
   @override
+  String get community => 'Topluluk';
+
+  @override
+  String get joinDiscord => 'One Dialer Discord\'una katıl';
+
+  @override
+  String get joinDiscordSubtitle =>
+      'Yardım al, hata bildir, fikirlere oy ver ve yeni sürümleri herkesten önce öğren';
+
+  @override
   String get downloadStopped =>
       'İndirme durdu. Bağlandığınızda tekrar deneyin.';
 
