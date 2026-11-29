@@ -1367,7 +1367,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get supportIntro =>
-      'One Dialer ist kostenlos, ohne Werbung und ohne Tracking, und das bleibt so. Wenn dir die App nützt und du helfen möchtest, sie weiterzuentwickeln, kannst du ein einmaliges Trinkgeld geben. Trinkgelder schalten nichts frei.';
+      'One Dialer ist kostenlos, ohne Werbung, und das bleibt so. Deine Anrufe, Kontakte und deine Anrufliste verlassen nie dein Telefon. Wenn dir die App nützt und du helfen möchtest, sie weiterzuentwickeln, kannst du ein einmaliges Trinkgeld geben. Trinkgelder schalten nichts frei.';
 
   @override
   String get leaveATip => 'Trinkgeld geben';

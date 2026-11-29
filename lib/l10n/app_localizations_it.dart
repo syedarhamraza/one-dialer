@@ -1366,7 +1366,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get supportIntro =>
-      'One Dialer è gratuito, senza pubblicità né tracciamento, e resterà così. Se ti è utile e vuoi aiutarlo ad andare avanti, puoi lasciare una mancia una tantum. Le mance non sbloccano nulla.';
+      'One Dialer è gratuito, senza pubblicità, e resterà così. Le tue chiamate, i contatti e la cronologia chiamate non lasciano mai il telefono. Se ti è utile e vuoi aiutarlo ad andare avanti, puoi lasciare una mancia una tantum. Le mance non sbloccano nulla.';
 
   @override
   String get leaveATip => 'Lascia una mancia';
