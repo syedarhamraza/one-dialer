@@ -20,16 +20,14 @@ object InCallEngine {
         FlutterEngineCache.getInstance().get(ID)?.let { return it }
 
         val app = context.applicationContext
-        val engine = FlutterEngine(app)
+        // Spawned from the main engine's group when it runs: no second cold Dart boot.
+        val engine = Engines.spawn(
+            app,
+            DartExecutor.DartEntrypoint(FlutterInjector.instance().flutterLoader().findAppBundlePath(), ENTRYPOINT),
+        )
         bridge = CallBridge(app, engine.dartExecutor.binaryMessenger, "in_call")
         // The call screen shows carrier video as textures of this engine.
         com.syedarhamraza.dialer.telecom.VideoCalls.textures = engine.renderer
-        engine.dartExecutor.executeDartEntrypoint(
-            DartExecutor.DartEntrypoint(
-                FlutterInjector.instance().flutterLoader().findAppBundlePath(),
-                ENTRYPOINT,
-            )
-        )
         FlutterEngineCache.getInstance().put(ID, engine)
         return engine
     }
