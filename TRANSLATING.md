@@ -104,7 +104,7 @@ Pick whichever is easier for you.
 
 The maintainer checks the files and runs the tests, which catch a missing `{name}` or a broken line. They add your language to the app's list and send you a test version to look at on your phone. Some text can look different in the app than in the file (too long for a button, for example), so this is the moment to fix it.
 
-If you like, you'll be credited by the name you gave.
+If you like, you'll be credited by the name you gave, in the README's [Translations](README.md#translations) section.
 
 **Keeping it up to date:** new versions of the app sometimes add text. Download `app_xx.arb` again and compare it with yours, or ask in your language's issue which lines are new.
 
