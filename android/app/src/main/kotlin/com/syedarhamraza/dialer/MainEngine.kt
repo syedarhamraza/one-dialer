@@ -3,6 +3,7 @@ package com.syedarhamraza.dialer
 import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.res.Configuration
+import io.flutter.FlutterInjector
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterEngineCache
 import io.flutter.embedding.engine.FlutterEngineGroup
@@ -15,10 +16,18 @@ import io.flutter.embedding.engine.dart.DartExecutor
 object Engines {
     private var group: FlutterEngineGroup? = null
 
-    fun spawn(context: Context, entrypoint: DartExecutor.DartEntrypoint): FlutterEngine {
+    /** Runs [entrypoint] (`main` when null) in a new engine of the shared group. */
+    fun spawn(context: Context, entrypoint: String? = null): FlutterEngine {
         val app = context.applicationContext
         val group = group ?: FlutterEngineGroup(app).also { group = it }
-        return group.createAndRunEngine(FlutterEngineGroup.Options(app).setDartEntrypoint(entrypoint))
+        // Built only after the group exists: its constructor initializes the Flutter loader, which a
+        // DartEntrypoint needs (in a fresh process, before any engine, it throws).
+        val dart = if (entrypoint == null) {
+            DartExecutor.DartEntrypoint.createDefault()
+        } else {
+            DartExecutor.DartEntrypoint(FlutterInjector.instance().flutterLoader().findAppBundlePath(), entrypoint)
+        }
+        return group.createAndRunEngine(FlutterEngineGroup.Options(app).setDartEntrypoint(dart))
     }
 }
 
@@ -42,7 +51,7 @@ object MainEngine {
     fun ensure(context: Context): FlutterEngine {
         FlutterEngineCache.getInstance().get(ID)?.let { return it }
         val app = context.applicationContext
-        val engine = Engines.spawn(app, DartExecutor.DartEntrypoint.createDefault())
+        val engine = Engines.spawn(app)
         bridge = CallBridge(app, engine.dartExecutor.binaryMessenger)
         FlutterEngineCache.getInstance().put(ID, engine)
         watchMemory(app)
