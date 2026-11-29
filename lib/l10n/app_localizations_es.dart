@@ -1365,7 +1365,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get supportIntro =>
-      'One Dialer es gratis, sin anuncios ni rastreo, y seguirá así. Si te resulta útil y quieres ayudar a que siga adelante, puedes dejar una propina única. Las propinas no desbloquean nada.';
+      'One Dialer es gratis, sin anuncios, y seguirá así. Tus llamadas, contactos e historial de llamadas nunca salen de tu teléfono. Si te resulta útil y quieres ayudar a que siga adelante, puedes dejar una propina única. Las propinas no desbloquean nada.';
 
   @override
   String get leaveATip => 'Dejar una propina';

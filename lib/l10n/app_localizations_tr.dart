@@ -1355,7 +1355,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get supportIntro =>
-      'One Dialer ücretsizdir; reklam ve takip içermez ve böyle kalacak. İşine yarıyorsa ve gelişmesine yardım etmek istersen tek seferlik bahşiş bırakabilirsin. Bahşişler hiçbir özelliğin kilidini açmaz.';
+      'One Dialer ücretsizdir; reklam içermez ve böyle kalacak. Aramaların, kişilerin ve arama geçmişin telefonundan asla çıkmaz. İşine yarıyorsa ve gelişmesine yardım etmek istersen tek seferlik bahşiş bırakabilirsin. Bahşişler hiçbir özelliğin kilidini açmaz.';
 
   @override
   String get leaveATip => 'Bahşiş bırak';

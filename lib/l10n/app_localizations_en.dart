@@ -1351,7 +1351,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get supportIntro =>
-      'One Dialer is free, with no ads and no tracking, and it stays that way. If it\'s useful to you and you\'d like to help keep it going, you can leave a one-time tip. Tips don\'t unlock anything.';
+      'One Dialer is free, with no ads, and it stays that way. Your calls, contacts and call history never leave your phone. If it\'s useful to you and you\'d like to help keep it going, you can leave a one-time tip. Tips don\'t unlock anything.';
 
   @override
   String get leaveATip => 'Leave a tip';
