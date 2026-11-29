@@ -1708,6 +1708,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String get developer => 'Entwickler';
 
   @override
+  String get community => 'Community';
+
+  @override
+  String get joinDiscord => 'Dem One Dialer-Discord beitreten';
+
+  @override
+  String get joinDiscordSubtitle =>
+      'Hilfe bekommen, Fehler melden, über Ideen abstimmen und als Erste von neuen Versionen erfahren';
+
+  @override
   String get downloadStopped =>
       'Der Download wurde gestoppt. Versuche es erneut, wenn du verbunden bist.';
 
