@@ -342,7 +342,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get recentsSetDefaultMessage =>
-      'Configura Dialer como app de teléfono predeterminada para ver las llamadas recientes';
+      'Configura One Dialer como app de teléfono predeterminada para ver las llamadas recientes';
 
   @override
   String get setAsDefault => 'Predeterminar';
@@ -947,7 +947,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get blockingNeedsScreeningRole =>
-      'Configura Dialer como app de identificación de llamadas y spam para bloquear estas llamadas';
+      'Configura One Dialer como app de identificación de llamadas y spam para bloquear estas llamadas';
 
   @override
   String get phoneNumber => 'Número de teléfono';
@@ -960,7 +960,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get blockingPausedSubtitle =>
-      'Otra app filtra tus llamadas. Toca para que las filtre Dialer.';
+      'Otra app filtra tus llamadas. Toca para que las filtre One Dialer.';
 
   @override
   String get blockUnknown => 'Bloquear números desconocidos/privados';

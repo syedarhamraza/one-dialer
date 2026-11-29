@@ -340,7 +340,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recentsSetDefaultMessage =>
-      'Set Dialer as your default phone app to see recent calls';
+      'Set One Dialer as your default phone app to see recent calls';
 
   @override
   String get setAsDefault => 'Set as default';
@@ -941,7 +941,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get blockingNeedsScreeningRole =>
-      'Set Dialer as your caller ID & spam app to block these calls';
+      'Set One Dialer as your caller ID & spam app to block these calls';
 
   @override
   String get phoneNumber => 'Phone number';
@@ -954,7 +954,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get blockingPausedSubtitle =>
-      'Another app screens your calls. Tap to let Dialer screen them.';
+      'Another app screens your calls. Tap to let One Dialer screen them.';
 
   @override
   String get blockUnknown => 'Block unknown/private numbers';

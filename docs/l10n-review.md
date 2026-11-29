@@ -63,7 +63,7 @@ The UI is laid out for English lengths; check these on the phone in Italian, esp
 
 ## Russian, Spanish, Turkish, German
 
-Written to each language's AOSP Dialer and Contacts terms (glossaries in `docs/localization.md`), not yet checked by native speakers. Check in this order:
+Written to each language's AOSP Dialer and Contacts terms (glossaries in `docs/localization.md`), not yet checked by native speakers. German was reviewed by Hyvan187 (issue #211, November 2026): missed calls are "verpasst" (as in current Android), "Nicht stören" is quoted the way Android's settings name it, and blocking stays "blockieren" (Android's "Blockierte Nummern") with "Sperrliste" for the list. Their longer full-sentence subtitles were not taken. Check in this order:
 
 | Key | Why |
 | --- | --- |

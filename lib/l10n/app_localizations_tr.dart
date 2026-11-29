@@ -339,7 +339,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get recentsSetDefaultMessage =>
-      'Son aramaları görmek için Dialer\'ı varsayılan telefon uygulaması yapın';
+      'Son aramaları görmek için One Dialer\'ı varsayılan telefon uygulaması yapın';
 
   @override
   String get setAsDefault => 'Varsayılan yap';
@@ -941,7 +941,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get blockingNeedsScreeningRole =>
-      'Bu aramaları engellemek için Dialer\'ı arayan kimliği ve spam uygulaması yapın';
+      'Bu aramaları engellemek için One Dialer\'ı arayan kimliği ve spam uygulaması yapın';
 
   @override
   String get phoneNumber => 'Telefon numarası';
@@ -954,7 +954,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get blockingPausedSubtitle =>
-      'Aramalarınızı başka bir uygulama denetliyor. Dialer\'ın denetlemesi için dokunun.';
+      'Aramalarınızı başka bir uygulama denetliyor. One Dialer\'ın denetlemesi için dokunun.';
 
   @override
   String get blockUnknown => 'Bilinmeyen/gizli numaraları engelle';
