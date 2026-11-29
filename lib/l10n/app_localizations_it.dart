@@ -1242,6 +1242,27 @@ class AppLocalizationsIt extends AppLocalizations {
       'Mostra solo il nome dei contatti salvati nella schermata di chiamata e in Chiamate';
 
   @override
+  String get callButtonLabels => 'Mostra etichette dei pulsanti';
+
+  @override
+  String get callButtonLabelsSubtitle =>
+      'Le parole sotto i pulsanti della schermata di chiamata';
+
+  @override
+  String get callScreenDetails => 'Mostra dettagli chiamata';
+
+  @override
+  String get callScreenDetailsSubtitle =>
+      'Stato, paese, simboli HD e SIM; il timer resta sempre';
+
+  @override
+  String get proximitySensor => 'Sensore di prossimità';
+
+  @override
+  String get proximitySensorSubtitle =>
+      'Spegne lo schermo quando il telefono è vicino all\'orecchio';
+
+  @override
   String get callerPhoto => 'Foto del chiamante';
 
   @override

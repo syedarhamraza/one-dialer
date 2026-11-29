@@ -1231,6 +1231,27 @@ class AppLocalizationsEn extends AppLocalizations {
       'Show only the name of saved contacts on the call screen and in Calls';
 
   @override
+  String get callButtonLabels => 'Show button labels';
+
+  @override
+  String get callButtonLabelsSubtitle =>
+      'Words under the call screen\'s buttons';
+
+  @override
+  String get callScreenDetails => 'Show call details';
+
+  @override
+  String get callScreenDetailsSubtitle =>
+      'Status, country, HD and SIM marks; the timer always shows';
+
+  @override
+  String get proximitySensor => 'Proximity sensor';
+
+  @override
+  String get proximitySensorSubtitle =>
+      'Turns the screen off when the phone is at your ear';
+
+  @override
   String get callerPhoto => 'Caller photo';
 
   @override

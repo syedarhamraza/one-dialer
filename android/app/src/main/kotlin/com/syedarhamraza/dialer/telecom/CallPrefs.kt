@@ -16,6 +16,7 @@ object CallPrefs {
         "incomingStyle" to "banner", // or "full": the call screen opens while unlocked
         "vibrateAnswerEnd" to true,
         "speakerDefault" to false,
+        "proximitySensor" to true, // screen off at the ear during a call (DialerInCallService)
         "autoAnswer" to false,
         "autoAnswerDelay" to 5, // seconds
         "announceCalls" to "off", // "always", or "headset" (only with headphones)

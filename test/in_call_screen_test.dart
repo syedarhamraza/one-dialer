@@ -16,6 +16,7 @@ import 'package:dialer/l10n/app_localizations.dart';
 import 'package:dialer/core/prefs/dialer_prefs.dart';
 import 'package:dialer/core/contacts/contacts_repository.dart';
 import 'package:dialer/widgets/letter_avatar.dart';
+import 'package:dialer/widgets/sim_badge.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
@@ -402,6 +403,50 @@ void main() {
     await tester.tap(find.text('Switch to video call'));
     await tester.pumpAndSettle();
     expect(nativeCalls.where((c) => c.method == 'meetCall').single.arguments['number'], '5550100');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Button labels off: icons only, names kept for screen readers', (tester) async {
+    DialerPrefs.instance.callButtonLabels.value = false;
+    addTearDown(() => DialerPrefs.instance.callButtonLabels.value = true);
+    final semantics = tester.ensureSemantics();
+    await open(tester);
+    await emit(tester, [call('ringing')]);
+    // Decline with SMS: just its icon.
+    expect(find.text('SMS reply'), findsNothing);
+    expect(find.byIcon(Icons.sms_rounded), findsOneWidget);
+    await emit(tester, [call('active')]);
+    expect(find.text('Mute'), findsNothing);
+    expect(find.bySemanticsLabel('Mute'), findsOneWidget);
+    // The End pill draws its own word: hidden, its line kept so the row stays level.
+    expect(
+      tester.widget<Visibility>(find.ancestor(of: find.text('End'), matching: find.byType(Visibility))).visible,
+      isFalse,
+    );
+    semantics.dispose();
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Call details off: the timer and end reasons only', (tester) async {
+    DialerPrefs.instance.callDetails.value = false;
+    addTearDown(() => DialerPrefs.instance.callDetails.value = true);
+    await open(tester);
+    await emit(tester, [call('dialing')]);
+    expect(find.textContaining('Calling'), findsNothing);
+    await emit(tester, [
+      {...call('active'), 'location': 'United Kingdom'},
+    ]);
+    expect(find.text('United Kingdom'), findsNothing);
+    expect(find.byType(SimBadge), findsNothing);
+    expect(
+      find.byWidgetPredicate((w) => w is Text && RegExp(r'^\d+:\d{2}$').hasMatch(w.data ?? '')),
+      findsOneWidget,
+    );
+    await emit(tester, [
+      {...call('disconnected'), 'disconnectCode': 'busy'},
+    ]);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.textContaining('Line busy'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

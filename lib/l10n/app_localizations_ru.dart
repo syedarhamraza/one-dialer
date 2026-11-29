@@ -1257,6 +1257,26 @@ class AppLocalizationsRu extends AppLocalizations {
       'Показывать только имя сохранённых контактов на экране вызова и в Вызовах';
 
   @override
+  String get callButtonLabels => 'Показывать подписи кнопок';
+
+  @override
+  String get callButtonLabelsSubtitle =>
+      'Надписи под кнопками на экране вызова';
+
+  @override
+  String get callScreenDetails => 'Показывать сведения о вызове';
+
+  @override
+  String get callScreenDetailsSubtitle =>
+      'Статус, страна, значки HD и SIM; таймер виден всегда';
+
+  @override
+  String get proximitySensor => 'Датчик приближения';
+
+  @override
+  String get proximitySensorSubtitle => 'Выключает экран, когда телефон у уха';
+
+  @override
   String get callerPhoto => 'Фото звонящего';
 
   @override

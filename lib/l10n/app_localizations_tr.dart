@@ -1232,6 +1232,26 @@ class AppLocalizationsTr extends AppLocalizations {
       'Arama ekranında ve Aramalar\'da kayıtlı kişilerin yalnızca adını göster';
 
   @override
+  String get callButtonLabels => 'Düğme etiketlerini göster';
+
+  @override
+  String get callButtonLabelsSubtitle =>
+      'Arama ekranındaki düğmelerin altındaki yazılar';
+
+  @override
+  String get callScreenDetails => 'Arama ayrıntılarını göster';
+
+  @override
+  String get callScreenDetailsSubtitle =>
+      'Durum, ülke, HD ve SIM işaretleri; süre her zaman görünür';
+
+  @override
+  String get proximitySensor => 'Yakınlık sensörü';
+
+  @override
+  String get proximitySensorSubtitle => 'Telefon kulağındayken ekranı kapatır';
+
+  @override
   String get callerPhoto => 'Arayanın fotoğrafı';
 
   @override

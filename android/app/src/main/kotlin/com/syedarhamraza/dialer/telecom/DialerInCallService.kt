@@ -209,7 +209,9 @@ class DialerInCallService : InCallService() {
         val onEarpiece = callAudioState?.route?.let {
             it == CallAudioState.ROUTE_EARPIECE || it == CallAudioState.ROUTE_WIRED_HEADSET
         } ?: true
-        val wanted = InCallActivity.isFullScreen && onEarpiece && Call.STATE_RINGING !in states &&
+        // Settings › Proximity sensor; a change mid-call applies at the next route or state change.
+        val wanted = CallPrefs.read(this)["proximitySensor"] != false &&
+            InCallActivity.isFullScreen && onEarpiece && Call.STATE_RINGING !in states &&
             states.any { it == Call.STATE_ACTIVE || it == Call.STATE_DIALING || it == Call.STATE_CONNECTING }
         if (wanted && !lock.isHeld) lock.acquire()
         if (!wanted && lock.isHeld) lock.release(PowerManager.RELEASE_FLAG_WAIT_FOR_NO_PROXIMITY)

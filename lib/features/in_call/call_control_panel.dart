@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
+import '../../core/prefs/dialer_prefs.dart';
 import '../../core/telecom/call_info.dart';
 import '../../core/telecom/telecom_bridge.dart';
 import '../../widgets/one_ui_floating_menu.dart';
@@ -559,10 +560,17 @@ class _CallControlPanelState extends State<CallControlPanel> with TickerProvider
                           ),
                         ),
                         const SizedBox(height: 6),
-                        ExcludeSemantics(
-                          child: Text(
-                            context.l10n.end,
-                            style: const TextStyle(fontSize: 12, height: 1.1, color: Color(0xC7FFFFFF)),
+                        // Settings › Show button labels off: the word goes, its line stays, level with the others.
+                        Visibility(
+                          visible: DialerPrefs.instance.callButtonLabels.value,
+                          maintainSize: true,
+                          maintainAnimation: true,
+                          maintainState: true,
+                          child: ExcludeSemantics(
+                            child: Text(
+                              context.l10n.end,
+                              style: const TextStyle(fontSize: 12, height: 1.1, color: Color(0xC7FFFFFF)),
+                            ),
                           ),
                         ),
                       ],

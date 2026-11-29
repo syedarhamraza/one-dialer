@@ -1243,6 +1243,27 @@ class AppLocalizationsDe extends AppLocalizations {
       'Bei gespeicherten Kontakten nur den Namen im Anrufbildschirm und in Anrufe zeigen';
 
   @override
+  String get callButtonLabels => 'Tastenbeschriftung anzeigen';
+
+  @override
+  String get callButtonLabelsSubtitle =>
+      'Text unter den Tasten im Anrufbildschirm';
+
+  @override
+  String get callScreenDetails => 'Anrufdetails anzeigen';
+
+  @override
+  String get callScreenDetailsSubtitle =>
+      'Status, Land, HD- und SIM-Zeichen; die Dauer bleibt sichtbar';
+
+  @override
+  String get proximitySensor => 'Annäherungssensor';
+
+  @override
+  String get proximitySensorSubtitle =>
+      'Schaltet den Bildschirm aus, wenn das Telefon am Ohr ist';
+
+  @override
   String get callerPhoto => 'Anruferfoto';
 
   @override

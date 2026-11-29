@@ -24,6 +24,7 @@ class _CallSettings {
       if (s['incomingStyle'] case final String v) incomingStyle.value = v;
       if (s['vibrateAnswerEnd'] case final bool v) vibrate.value = v;
       if (s['speakerDefault'] case final bool v) speaker.value = v;
+      if (s['proximitySensor'] case final bool v) proximity.value = v;
       if (s['autoAnswer'] case final bool v) autoAnswer.value = v;
       if (s['autoAnswerDelay'] case final int v) delay.value = '$v';
       if (s['announceCalls'] case final String v) announce.value = v;
@@ -34,6 +35,7 @@ class _CallSettings {
   final incomingStyle = ValueNotifier('banner');
   final vibrate = ValueNotifier(true);
   final speaker = ValueNotifier(false);
+  final proximity = ValueNotifier(true);
   final autoAnswer = ValueNotifier(false);
   final delay = ValueNotifier<String?>('5');
   final announce = ValueNotifier('off');
@@ -43,7 +45,7 @@ class _CallSettings {
 
   void dispose() {
     _disposed = true;
-    for (final n in [incomingStyle, vibrate, speaker, autoAnswer, delay, announce, flash]) {
+    for (final n in [incomingStyle, vibrate, speaker, proximity, autoAnswer, delay, announce, flash]) {
       n.dispose();
     }
   }
@@ -328,6 +330,8 @@ class _AnswerButtonsScreenState extends State<AnswerButtonsScreen> {
             prefs.callEffects,
             prefs.callAnimations,
             prefs.hideContactNumbers,
+            prefs.callButtonLabels,
+            prefs.callDetails,
             prefs.callerLayout,
             CallBackgrounds.instance,
           ]),
@@ -374,6 +378,18 @@ class _AnswerButtonsScreenState extends State<AnswerButtonsScreen> {
                 subtitle: context.l10n.hideContactNumbersSubtitle,
                 onTap: () => prefs.setHideContactNumbers(!prefs.hideContactNumbers.value),
                 trailing: OneUISwitch(value: prefs.hideContactNumbers.value, onChanged: prefs.setHideContactNumbers),
+              ),
+              OneUIGroupItem(
+                title: context.l10n.callButtonLabels,
+                subtitle: context.l10n.callButtonLabelsSubtitle,
+                onTap: () => prefs.setCallButtonLabels(!prefs.callButtonLabels.value),
+                trailing: OneUISwitch(value: prefs.callButtonLabels.value, onChanged: prefs.setCallButtonLabels),
+              ),
+              OneUIGroupItem(
+                title: context.l10n.callScreenDetails,
+                subtitle: context.l10n.callScreenDetailsSubtitle,
+                onTap: () => prefs.setCallDetails(!prefs.callDetails.value),
+                trailing: OneUISwitch(value: prefs.callDetails.value, onChanged: prefs.setCallDetails),
               ),
               choiceRow(
                 context,
@@ -469,6 +485,12 @@ class _AnswerEndCallsScreenState extends State<AnswerEndCallsScreen> {
               s.speaker,
               (v) => s.set(s.speaker, 'speakerDefault', v),
               subtitle: context.l10n.speakerDefaultSubtitle,
+            ),
+            switchRow(
+              context.l10n.proximitySensor,
+              s.proximity,
+              (v) => s.set(s.proximity, 'proximitySensor', v),
+              subtitle: context.l10n.proximitySensorSubtitle,
             ),
           ],
         ),

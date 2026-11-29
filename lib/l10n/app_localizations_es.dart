@@ -1243,6 +1243,27 @@ class AppLocalizationsEs extends AppLocalizations {
       'Mostrar solo el nombre de los contactos guardados en la pantalla de llamada y en Llamadas';
 
   @override
+  String get callButtonLabels => 'Mostrar etiquetas de botones';
+
+  @override
+  String get callButtonLabelsSubtitle =>
+      'Los textos bajo los botones de la pantalla de llamada';
+
+  @override
+  String get callScreenDetails => 'Mostrar detalles de la llamada';
+
+  @override
+  String get callScreenDetailsSubtitle =>
+      'Estado, país, marcas HD y SIM; el contador siempre se ve';
+
+  @override
+  String get proximitySensor => 'Sensor de proximidad';
+
+  @override
+  String get proximitySensorSubtitle =>
+      'Apaga la pantalla cuando el teléfono está junto a tu oreja';
+
+  @override
   String get callerPhoto => 'Foto de quien llama';
 
   @override

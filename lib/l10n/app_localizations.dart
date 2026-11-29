@@ -2176,6 +2176,42 @@ abstract class AppLocalizations {
   /// **'Show only the name of saved contacts on the call screen and in Calls'**
   String get hideContactNumbersSubtitle;
 
+  /// No description provided for @callButtonLabels.
+  ///
+  /// In en, this message translates to:
+  /// **'Show button labels'**
+  String get callButtonLabels;
+
+  /// No description provided for @callButtonLabelsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Words under the call screen\'s buttons'**
+  String get callButtonLabelsSubtitle;
+
+  /// No description provided for @callScreenDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Show call details'**
+  String get callScreenDetails;
+
+  /// No description provided for @callScreenDetailsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Status, country, HD and SIM marks; the timer always shows'**
+  String get callScreenDetailsSubtitle;
+
+  /// No description provided for @proximitySensor.
+  ///
+  /// In en, this message translates to:
+  /// **'Proximity sensor'**
+  String get proximitySensor;
+
+  /// No description provided for @proximitySensorSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turns the screen off when the phone is at your ear'**
+  String get proximitySensorSubtitle;
+
   /// No description provided for @callerPhoto.
   ///
   /// In en, this message translates to:
