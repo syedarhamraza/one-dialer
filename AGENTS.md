@@ -74,9 +74,9 @@ Call flows only work after the app is set as the default phone app (the home scr
 
 ## Architecture
 
-Two Flutter engines run in one app, sharing the same Kotlin call state:
+Two Flutter engines run in one app, sharing the same Kotlin call state. Both are spawned from one `FlutterEngineGroup` (`Engines` in `MainEngine.kt`), so the second shares the first's Dart snapshot, GPU context and fonts:
 
-- **Main engine** (`main()` in `lib/main.dart` → `DialerApp`) is hosted by `MainActivity`: dial pad, recents, contacts, default-dialer setup.
+- **Main engine** (`main()` in `lib/main.dart` → `DialerApp`): dial pad, recents, contacts, default-dialer setup. `MainEngine.kt` creates and caches it, and `MainActivity` hosts it without destroying it (`shouldDestroyEngineWithHost = false`), so reopening the app while the process lives attaches to the running engine instead of booting Dart again (Play's slow warm starts). Its `CallBridge` lives as long as the engine (Dart subscribes to the call-state stream only once); `MainActivity` sets the bridge's activity hooks (pickers, role request, unlock prompt) in `configureFlutterEngine`, clears them in `cleanUpFlutterEngine`, and on a reused engine sends its launch intent through `send*` instead of the `pending*` fields. `SystemNavigator.pop()` moves the task to the back (`popSystemNavigator`) rather than finishing. The engine is freed only under memory pressure while no activity shows it.
 - **In-call engine** (`inCallMain()`, `@pragma('vm:entry-point')`) is created and cached by `InCallEngine.kt` right after `DialerInCallService.onCallAdded` posts the ringing notification (never before it: building the engine takes ~0.5 s on a cold start), then hosted by `InCallActivity` (lock-screen capable, `singleInstance`). It's pre-warmed so the call screen opens without a cold start, and it outlives the activity (`shouldDestroyEngineWithHost = false`).
 
 Call flow (Kotlin, `android/app/src/main/kotlin/com/syedarhamraza/dialer/`):
