@@ -51,9 +51,25 @@ class MainActivity : FlutterActivity() {
         Thread { AppIcons.repair(applicationContext) }.start()
     }
 
+    /** Whether this activity attached to an engine that was already running (a warm start). */
+    private var reusedEngine = false
+
+    override fun provideFlutterEngine(context: Context): FlutterEngine {
+        reusedEngine = MainEngine.running
+        return MainEngine.ensure(context)
+    }
+
+    override fun shouldDestroyEngineWithHost(): Boolean = false
+
+    /** Dart leaving the app (the lock screen's Back, the root page's Back before Android 13) keeps it in memory. */
+    override fun popSystemNavigator(): Boolean = moveTaskToBack(true)
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        bridge = CallBridge(applicationContext, flutterEngine.dartExecutor.binaryMessenger).also {
+        MainEngine.attached = true
+        // The window is new even when the engine isn't: App lock's recents cover goes on again.
+        if (AppLock.secure) AppLock.setSecure(this, true)
+        bridge = MainEngine.bridge?.also {
             it.roleRequester = ::requestRole
             it.photoPicker = ::pickPhoto
             it.photoTaker = ::takePhoto
@@ -67,20 +83,42 @@ class MainActivity : FlutterActivity() {
             it.ringtonePicker = ::pickRingtone
             it.authenticator = { title, result -> AppLock.authenticate(this, title) { ok -> result.success(ok) } }
             it.secureSetter = { on -> AppLock.setSecure(this, on) }
-            it.pendingDialNumber = dialNumberFrom(intent)
-            it.pendingOpenRecents = intent.getBooleanExtra(EXTRA_OPEN_RECENTS, false)
-            it.pendingContactAction = contactActionFrom(intent)
+            if (reusedEngine) {
+                // Dart read its launch intent long ago: hand this one over like a new intent.
+                deliver(intent)
+            } else {
+                it.pendingDialNumber = dialNumberFrom(intent)
+                it.pendingOpenRecents = intent.getBooleanExtra(EXTRA_OPEN_RECENTS, false)
+                it.pendingContactAction = contactActionFrom(intent)
+            }
         }
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
-        bridge?.dispose()
+        // The engine and its bridge outlive this activity; only the hooks that need it go.
+        bridge?.apply {
+            roleRequester = null
+            photoPicker = null
+            photoTaker = null
+            vcfPicker = null
+            splashIcon = null
+            settingsBackup = null
+            backupFolderChooser = null
+            ringtonePicker = null
+            authenticator = null
+            secureSetter = null
+        }
         bridge = null
+        MainEngine.attached = false
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        deliver(intent)
+    }
+
+    private fun deliver(intent: Intent) {
         dialNumberFrom(intent)?.let { bridge?.sendDialNumber(it) }
         if (intent.getBooleanExtra(EXTRA_OPEN_RECENTS, false)) bridge?.sendOpenRecents()
         contactActionFrom(intent)?.let { bridge?.sendContactAction(it) }
