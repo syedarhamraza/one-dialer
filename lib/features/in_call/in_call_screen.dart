@@ -112,7 +112,8 @@ class _InCallScreenState extends State<InCallScreen> {
                 ? null
                 : ContactsRepository.instance.contactFor(call.number ?? '');
             return CallBackdrop(
-              shown: call != null,
+              // Black until the saved background is read and its photo decoded: never the default first.
+              shown: call != null && CallBackgrounds.instance.ready(contact?.id),
               dim: _keypadBlur,
               seed: call == null ? null : backdropSeed(call),
               tones: contact == null ? null : CallBackgrounds.instance.tones(contact.id),
