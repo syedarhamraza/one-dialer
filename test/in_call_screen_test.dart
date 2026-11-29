@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:dialer/app/layout.dart';
+import 'package:dialer/features/in_call/call_background.dart';
 import 'package:dialer/features/in_call/in_call_screen.dart';
 import 'package:dialer/features/in_call/incoming_controls.dart';
 import 'package:dialer/features/in_call/call_screen_widgets.dart';
@@ -544,6 +545,8 @@ void main() {
   }
 
   testWidgets('the backdrop is a gradient aurora, never the wallpaper', (tester) async {
+    // As CallerLookup does: the backdrop stays black until the saved background is read.
+    await tester.runAsync(() => CallBackgrounds.instance.load('all').catchError((Object _) {}));
     await open(tester);
     await emit(tester, [call('active')]);
     expect(nativeCalls.map((c) => c.method), isNot(contains('getWallpaperBackdrop')));

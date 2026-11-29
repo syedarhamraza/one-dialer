@@ -377,6 +377,8 @@ abstract final class CallerLookup {
     // Caller lookup must not prevent answering if a contacts provider is unavailable.
     repo.start().catchError((Object _) {});
     final backgrounds = CallBackgrounds.instance;
+    // Read now, not when the first call shows: the engine starts as a call arrives.
+    backgrounds.load('all').catchError((Object _) {});
     void prefetch() {
       final calls = latest?.calls ?? const <CallInfo>[];
       if (calls.isNotEmpty) backgrounds.load('all');
