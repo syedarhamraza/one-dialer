@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:dialer/core/contacts/contacts_repository.dart';
 import 'package:flutter/services.dart';
@@ -117,6 +118,51 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(tester.takeException(), isNull);
     expect(repo.contacts.value.single.name, 'Ann');
+    repo.debugSetContacts(const []);
+  });
+
+  testWidgets('a cold start shows the saved contacts until the real read answers', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('contacts_cache');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/contacts.json');
+    ContactsRepository.cacheFile = () async => file;
+    List<Object?> row(String name) => [
+      '1',
+      name,
+      null,
+      null,
+      null,
+      false,
+      [
+        ['0300 1234567', 'mobile', null, false],
+      ],
+      <String>[],
+    ];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('com.syedarhamraza.dialer/data'),
+      (_) async => [row('Ann')],
+    );
+    final repo = ContactsRepository.instance..ignoreChanges = false;
+    repo.reload();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 200))); // the file write
+    expect(file.existsSync(), isTrue);
+
+    // A new process: nothing read yet, so the copy shows.
+    repo.debugSetContacts(const []);
+    await tester.runAsync(repo.showSaved);
+    expect(repo.contactFor('0300 1234567')?.name, 'Ann');
+
+    // Once the real read has answered, an older copy never replaces it.
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('com.syedarhamraza.dialer/data'),
+      (_) async => [row('Bea')],
+    );
+    repo.reload();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.runAsync(() => file.writeAsString('[]'));
+    await tester.runAsync(repo.showSaved);
+    expect(repo.contacts.value.single.name, 'Bea');
     repo.debugSetContacts(const []);
   });
 
