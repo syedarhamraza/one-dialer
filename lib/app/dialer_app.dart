@@ -188,8 +188,9 @@ class _SetupGateState extends State<_SetupGate> with WidgetsBindingObserver {
     if (!mounted || isDefault == _isDefault) return;
     // Contacts and call-log access arrive with the role. The tabs listen to the
     // repositories, so the shell shows right away and fills in as data arrives.
-    ContactsRepository.instance.start();
+    // The call log first: Recents is the first screen, and it reads on a queue of its own.
     CallLogRepository.instance.start();
+    ContactsRepository.instance.start();
     BlockingRepository.instance.load();
     final prefs = DialerPrefs.instance;
     var onboarding = false;

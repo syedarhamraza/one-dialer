@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../features/keypad/t9.dart';
 import '../../features/recents/call_log.dart';
@@ -86,12 +89,45 @@ class ContactsRepository {
   Future<void> start() async {
     if (_changes != null) return; // already loaded and following changes
     hasAccess.value = await FlutterContacts.permissions.has(PermissionType.read);
-    if (!hasAccess.value) return;
+    if (!hasAccess.value) {
+      _saveCache(null).ignore(); // no access, so keep no copy either
+      return;
+    }
     // Android fires bursts of changes (e.g. after every call); reload once they settle.
     _changes = FlutterContacts.onDatabaseChange.listen((_) => reload());
     // Names and order follow Manage contacts.
     Listenable.merge([DialerPrefs.instance.sortBy, DialerPrefs.instance.nameOrder]).addListener(reload);
-    await _load();
+    final read = _load(); // asked first: the copy must never hold up the real read
+    await showSaved();
+    await read;
+  }
+
+  /// Where the last read is kept, so a cold start matches Recents' rows to contacts (names, photos)
+  /// at once instead of after the full read (seconds with many contacts). In the cache folder:
+  /// never backed up, and dropped with contacts access.
+  @visibleForTesting
+  static Future<File> Function() cacheFile = () async =>
+      File('${(await getApplicationCacheDirectory()).path}/contacts.json');
+
+  /// Shows the last read's contacts until the real read answers.
+  @visibleForTesting
+  Future<void> showSaved() async {
+    try {
+      final rows = (jsonDecode(await (await cacheFile()).readAsString()) as List).cast<List<Object?>>();
+      if (_answered) return; // the real read already answered
+      _show(rows);
+    } catch (_) {
+      // No copy yet, or unreadable: wait for the real read.
+    }
+  }
+
+  Future<void> _saveCache(List<List<Object?>>? rows) async {
+    try {
+      final file = await cacheFile();
+      rows == null ? await file.delete() : await file.writeAsString(jsonEncode(rows));
+    } catch (_) {
+      // Best effort: the next changed read writes it again.
+    }
   }
 
   /// Reloads once a burst of changes settles.
@@ -153,24 +189,21 @@ class ContactsRepository {
 
   int _loads = 0;
 
+  /// A real read has answered, so the saved copy is out of date.
+  bool _answered = false;
+
   Future<void> _load() async {
     final diagnosticTimer = Stopwatch()..start();
     LagDiagnostics.instance.action(DiagnosticAction.contactsLoad);
     final load = ++_loads;
     try {
       forgetPhotos();
-      final prefs = DialerPrefs.instance;
       final rows = await TelecomBridge.instance.getContacts();
       // A newer load started while this one read: its result is the one to show, whichever lands last.
       if (load != _loads) return;
-      final entries = collapseCopies(entriesFrom(rows, order: prefs.nameOrder.value, sortBy: prefs.sortBy.value));
-      entries.sort((a, b) => a.sortKey.compareTo(b.sortKey));
-      final numbered = [
-        for (final e in entries)
-          if (e.numbers.isNotEmpty) e,
-      ];
-      if (!sameContacts(entries, allContacts.value)) allContacts.value = entries;
-      if (!sameContacts(numbered, contacts.value)) _publish(numbered);
+      _answered = true;
+      // Saved only when the list changed: Android rewrites contacts after every call.
+      if (_show(rows)) _saveCache(rows).ignore();
       revision.value++;
     } on PlatformException catch (e, stack) {
       // Samsung's contacts provider on Android 15 can refuse the read (LOG_COMPAT_CHANGE) on
@@ -179,6 +212,21 @@ class ContactsRepository {
     } finally {
       LagDiagnostics.instance.action(DiagnosticAction.contactsLoad, elapsed: diagnosticTimer.elapsed);
     }
+  }
+
+  /// Publishes `ContactsSource.kt`'s [rows]; whether any contact changed.
+  bool _show(List<List<Object?>> rows) {
+    final prefs = DialerPrefs.instance;
+    final entries = collapseCopies(entriesFrom(rows, order: prefs.nameOrder.value, sortBy: prefs.sortBy.value));
+    entries.sort((a, b) => a.sortKey.compareTo(b.sortKey));
+    final numbered = [
+      for (final e in entries)
+        if (e.numbers.isNotEmpty) e,
+    ];
+    final changed = !sameContacts(entries, allContacts.value);
+    if (changed) allContacts.value = entries;
+    if (!sameContacts(numbered, contacts.value)) _publish(numbered);
+    return changed;
   }
 
   /// [DialerContact]s from `ContactsSource.kt`'s rows, unsorted.
@@ -326,6 +374,7 @@ class ContactsRepository {
 
   @visibleForTesting
   void debugSetContacts(List<DialerContact> entries) {
+    _answered = false;
     allContacts.value = entries;
     _publish([
       for (final e in entries)
