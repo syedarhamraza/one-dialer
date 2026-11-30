@@ -34,6 +34,7 @@ Future<void> main() async {
     DialerPrefs.instance.loadLanguage(),
     _followSystemFont(),
     AppLock.instance.load(), // and the lock: a locked app mustn't flash its content
+    DialerApp.preloadSetup(), // and the role, so the first frame isn't a blank page
   ).wait;
   DialerPrefs.instance.navStyle.addListener(_warmLiquidGlass);
   _warmLiquidGlass();

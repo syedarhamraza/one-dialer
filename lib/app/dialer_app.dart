@@ -20,6 +20,20 @@ import 'main_shell.dart';
 
 class DialerApp extends StatelessWidget {
   const DialerApp({super.key});
+
+  /// Whether the app is the default phone app and onboarding is due, asked in `main()` beside the
+  /// other startup reads: the first frame is then the real screen, not a blank page while Android
+  /// answers (up to a second on a cold start, after the launch screen had already gone).
+  static (bool, bool)? _preloaded;
+
+  static Future<void> preloadSetup() async {
+    try {
+      final isDefault = await TelecomBridge.instance.isDefaultDialer();
+      _preloaded = (isDefault, await _onboardingDue(isDefault, setupShown: false));
+    } on Object {
+      // The gate asks again after the first frame.
+    }
+  }
   static final _diagnosticsObserver = DiagnosticsNavigatorObserver();
 
   @override
@@ -119,6 +133,16 @@ class _NoTransition extends PageTransitionsBuilder {
   ) => BackdropGroup(child: GlassBackdropGroup(child: child));
 }
 
+/// Whether onboarding shows: after this run's [SetupScreen] ([setupShown]), or when nothing is
+/// saved yet (cleared data keeps the role).
+Future<bool> _onboardingDue(bool isDefault, {required bool setupShown}) async {
+  final prefs = DialerPrefs.instance;
+  if (!isDefault || await prefs.onboarded()) return false;
+  if (setupShown || await prefs.isFresh()) return true;
+  prefs.setOnboarded().ignore();
+  return false;
+}
+
 /// Shows [SetupScreen] until the app is the default phone app, then [OnboardingScreen] once.
 class _SetupGate extends StatefulWidget {
   const _SetupGate();
@@ -143,7 +167,15 @@ class _SetupGateState extends State<_SetupGate> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     AppLock.instance.locked.addListener(_syncLock);
-    _check();
+    if (DialerApp._preloaded case (final isDefault, final onboarding)) {
+      DialerApp._preloaded = null;
+      _startData();
+      _isDefault = isDefault;
+      _setupShown = !isDefault;
+      _onboarding = onboarding;
+    } else {
+      _check();
+    }
   }
 
   @override
@@ -171,6 +203,7 @@ class _SetupGateState extends State<_SetupGate> with WidgetsBindingObserver {
     final navigator = Navigator.of(context);
     if (lock) {
       navigator.push(_lockRoute = LockRoute());
+      setState(() {}); // the shell goes in under the cover (build held it back until now)
     } else {
       final route = _lockRoute!;
       _lockRoute = null;
@@ -186,27 +219,23 @@ class _SetupGateState extends State<_SetupGate> with WidgetsBindingObserver {
   Future<void> _check() async {
     final isDefault = await TelecomBridge.instance.isDefaultDialer();
     if (!mounted || isDefault == _isDefault) return;
-    // Contacts and call-log access arrive with the role. The tabs listen to the
-    // repositories, so the shell shows right away and fills in as data arrives.
-    // The call log first: Recents is the first screen, and it reads on a queue of its own.
-    CallLogRepository.instance.start();
-    ContactsRepository.instance.start();
-    BlockingRepository.instance.load();
-    final prefs = DialerPrefs.instance;
-    var onboarding = false;
-    if (isDefault && !await prefs.onboarded()) {
-      if (_setupShown || await prefs.isFresh()) {
-        onboarding = true;
-      } else {
-        prefs.setOnboarded().ignore();
-      }
-    }
+    _startData();
+    final onboarding = await _onboardingDue(isDefault, setupShown: _setupShown);
     if (!mounted) return;
     setState(() {
       _isDefault = isDefault;
       _setupShown |= !isDefault;
       _onboarding = onboarding;
     });
+  }
+
+  /// Contacts and call-log access arrive with the role. The tabs listen to the
+  /// repositories, so the shell shows right away and fills in as data arrives.
+  void _startData() {
+    // The call log first: Recents is the first screen, and it reads on a queue of its own.
+    CallLogRepository.instance.start();
+    ContactsRepository.instance.start();
+    BlockingRepository.instance.load();
   }
 
   void _onboarded() {
@@ -220,6 +249,8 @@ class _SetupGateState extends State<_SetupGate> with WidgetsBindingObserver {
     return switch (_isDefault) {
       null => const Scaffold(),
       true when _onboarding => OnboardingScreen(onDone: _onboarded),
+      // Locked before its cover is up (the first frame): never a frame of calls under no cover.
+      true when AppLock.instance.locked.value && _lockRoute == null => const Scaffold(),
       true => const MainShell(),
       false => SetupScreen(onDone: _check),
     };
