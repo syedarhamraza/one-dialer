@@ -33,6 +33,7 @@ class DialerInCallService : InCallService() {
 
 
     private var proximityLock: PowerManager.WakeLock? = null
+    private var pocketGuard = false
     private val handler = Handler(Looper.getMainLooper())
     private val onCallsChanged = {
         CallNotifications.updateOngoing(this, CallManager.all())
@@ -70,6 +71,8 @@ class DialerInCallService : InCallService() {
     }
 
     override fun onCallAdded(call: Call) {
+        // Before the call is added: its notification may turn the screen on.
+        pocketGuard = !getSystemService(PowerManager::class.java).isInteractive
         val id = CallManager.onCallAdded(call)
         if (CallManager.stateOf(call) == Call.STATE_RINGING) {
             val prefs = CallPrefs.read(this)
@@ -197,24 +200,31 @@ class DialerInCallService : InCallService() {
         CallManager.notifyChanged()
     }
 
-    /**
-     * Screen off at the ear: for a live call on the earpiece, never while ringing. Whether or not
-     * the call screen is up, as in stock phone apps: a call answered from a banner or an island
-     * goes to the ear too.
-     */
+    /** Screen off at the ear; see [proximityWanted]. */
     fun updateProximity() {
         val lock = proximityLock ?: return
-        val states = CallManager.all().map { CallManager.stateOf(it.second) }
 
         @Suppress("DEPRECATION") // CallAudioState still reports the route on API 34+
-        val onEarpiece = callAudioState?.route?.let {
-            it == CallAudioState.ROUTE_EARPIECE || it == CallAudioState.ROUTE_WIRED_HEADSET
-        } ?: true
+        val onEarpiece = callAudioState?.route?.let { it == CallAudioState.ROUTE_EARPIECE } ?: true
         // Settings › Proximity sensor; a change mid-call applies at the next route or state change.
-        val wanted = CallPrefs.read(this)["proximitySensor"] != false &&
-            onEarpiece && Call.STATE_RINGING !in states &&
-            states.any { it == Call.STATE_ACTIVE || it == Call.STATE_DIALING || it == Call.STATE_CONNECTING }
+        val wanted = proximityWanted(
+            CallPrefs.read(this)["proximitySensor"] != false, onEarpiece,
+            CallManager.all().map { CallManager.stateOf(it.second) }, pocketGuard,
+        )
         if (wanted && !lock.isHeld) lock.acquire()
         if (!wanted && lock.isHeld) lock.release(PowerManager.RELEASE_FLAG_WAIT_FOR_NO_PROXIMITY)
     }
 }
+
+/**
+ * Whether the ear sensor runs, as in vivo's and Android's own phone apps: on the earpiece only (a
+ * wired headset, speaker or Bluetooth keeps the screen on), for a live call whether or not the call
+ * screen is up. While a call rings, only as a pocket guard: when the screen was already off as the
+ * call came in, a covered sensor keeps it off, so the phone can't be answered in a pocket.
+ */
+internal fun proximityWanted(enabled: Boolean, onEarpiece: Boolean, states: List<Int>, pocketGuard: Boolean): Boolean =
+    enabled && onEarpiece && if (Call.STATE_RINGING in states) {
+        pocketGuard
+    } else {
+        states.any { it == Call.STATE_ACTIVE || it == Call.STATE_DIALING || it == Call.STATE_CONNECTING }
+    }
