@@ -11,6 +11,7 @@ import 'app/dialer_app.dart';
 import 'app/in_call_app.dart';
 import 'core/billing/tips.dart';
 import 'core/crash_reporting.dart';
+import 'core/diagnostics/lag_diagnostics.dart';
 import 'core/prefs/dialer_prefs.dart';
 import 'core/security/app_lock.dart';
 import 'core/telecom/telecom_bridge.dart';
@@ -22,6 +23,7 @@ import 'theme/one_ui_theme.dart';
 /// Main UI: dial pad, recents, contacts.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  LagDiagnostics.startup('main_start');
   _profileServiceAddress();
   // Not awaited: the first frame mustn't wait on Firebase's round trips (as in inCallMain).
   unawaited(initCrashReporting());
@@ -36,6 +38,7 @@ Future<void> main() async {
     AppLock.instance.load(), // and the lock: a locked app mustn't flash its content
     DialerApp.preloadSetup(), // and the role, so the first frame isn't a blank page
   ).wait;
+  LagDiagnostics.startup('main_ready');
   DialerPrefs.instance.navStyle.addListener(_warmLiquidGlass);
   _warmLiquidGlass();
   AppLifecycleListener(onResume: DialerPrefs.instance.loadLanguage);
@@ -43,6 +46,7 @@ Future<void> main() async {
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(['Roboto'], await rootBundle.loadString('assets/fonts/Roboto-LICENSE.txt'));
   });
+  LagDiagnostics.traceFirstFrame();
   runApp(LiquidGlassWidgets.wrap(brightnessResolver: Theme.maybeBrightnessOf, child: const DialerApp()));
   // Play's update API needs a foreground activity, so ask after the first frame.
   WidgetsBinding.instance.addPostFrameCallback(

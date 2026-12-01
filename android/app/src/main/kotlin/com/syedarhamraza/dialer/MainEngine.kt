@@ -51,7 +51,9 @@ object MainEngine {
     fun ensure(context: Context): FlutterEngine {
         FlutterEngineCache.getInstance().get(ID)?.let { return it }
         val app = context.applicationContext
+        StartupTrace.mark("engine_start")
         val engine = Engines.spawn(app)
+        StartupTrace.mark("engine_ready")
         bridge = CallBridge(app, engine.dartExecutor.binaryMessenger)
         FlutterEngineCache.getInstance().put(ID, engine)
         watchMemory(app)

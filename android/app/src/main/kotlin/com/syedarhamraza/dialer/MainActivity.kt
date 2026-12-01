@@ -9,6 +9,7 @@ import androidx.core.view.WindowCompat
 import com.syedarhamraza.dialer.telecom.CallManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.embedding.engine.renderer.FlutterUiDisplayListener
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
@@ -45,10 +46,47 @@ class MainActivity : FlutterActivity() {
     private var backUpAfterFolder = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        StartupTrace.begin(newEngine = !MainEngine.running)
         super.onCreate(savedInstanceState)
         // Android 15 forces edge-to-edge for SDK 35; opting in on older versions too keeps them the same.
         WindowCompat.enableEdgeToEdge(window)
+        if (android.os.Build.VERSION.SDK_INT >= 31) holdSplash()
         Thread { AppIcons.repair(applicationContext) }.start()
+    }
+
+    /** Android 12+'s launch screen while it waits for Flutter's first frame (a SplashScreenView). */
+    private var splash: android.view.View? = null
+    private var flutterShown = false
+
+    private val uiShown = object : FlutterUiDisplayListener {
+        override fun onFlutterUiDisplayed() {
+            flutterShown = true
+            StartupTrace.mark("first_frame_shown")
+            releaseSplash()
+        }
+
+        override fun onFlutterUiNoLongerDisplayed() = Unit
+    }
+
+    /**
+     * Keeps the launch screen up until Flutter has drawn. Android should wait for the window's first
+     * draw anyway, but vivo's Funtouch OS dropped it after half a second and showed the black window
+     * for the rest of a cold start; ColorOS waits. Never held past [SPLASH_LIMIT_MS].
+     */
+    @androidx.annotation.RequiresApi(31)
+    private fun holdSplash() {
+        splashScreen.setOnExitAnimationListener { view ->
+            StartupTrace.mark("splash_exit")
+            splash = view
+            if (flutterShown) releaseSplash() else view.postDelayed(::releaseSplash, SPLASH_LIMIT_MS)
+        }
+    }
+
+    private fun releaseSplash() {
+        val view = splash ?: return
+        splash = null
+        StartupTrace.mark("splash_removed")
+        if (android.os.Build.VERSION.SDK_INT >= 31) (view as android.window.SplashScreenView).remove()
     }
 
     /** Whether this activity attached to an engine that was already running (a warm start). */
@@ -67,6 +105,7 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MainEngine.attached = true
+        flutterEngine.renderer.addIsDisplayingFlutterUiListener(uiShown)
         // The window is new even when the engine isn't: App lock's recents cover goes on again.
         if (AppLock.secure) AppLock.setSecure(this, true)
         bridge = MainEngine.bridge?.also {
@@ -95,6 +134,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        flutterEngine.renderer.removeIsDisplayingFlutterUiListener(uiShown)
         // The engine and its bridge outlive this activity; only the hooks that need it go.
         bridge?.apply {
             roleRequester = null
@@ -419,6 +459,7 @@ class MainActivity : FlutterActivity() {
         private const val REQUEST_BACKUP_FOLDER = 1006
         private const val REQUEST_IMPORT = 1007
         private const val EXTRA_OPEN_RECENTS = "open_recents"
+        private const val SPLASH_LIMIT_MS = 3_000L
 
         fun openRecentsIntent(context: Context): Intent =
             Intent(context, MainActivity::class.java)

@@ -169,7 +169,8 @@ class _SetupGateState extends State<_SetupGate> with WidgetsBindingObserver {
     AppLock.instance.locked.addListener(_syncLock);
     if (DialerApp._preloaded case (final isDefault, final onboarding)) {
       DialerApp._preloaded = null;
-      _startData();
+      // After the first frame: reading the saved lists before it held the launch screen up longer.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _startData());
       _isDefault = isDefault;
       _setupShown = !isDefault;
       _onboarding = onboarding;
