@@ -76,6 +76,11 @@ internal object LagDiagnostics {
                         val state = engines.getOrPut(engine) { Engine() }
                         val now = SystemClock.uptimeMillis()
                         when (call.method) {
+                            // Before diagnostics register too: main() marks its steps first thing.
+                            "startup" -> {
+                                StartupTrace.markFromDart(call.argument<String>("step"), call.argument<Number>("at")?.toLong())
+                                result.success(null)
+                            }
                             "register" -> {
                                 state.enabled = call.argument<Boolean>("enabled") == true
                                 state.beat = now
@@ -250,6 +255,7 @@ internal object LagDiagnostics {
             .put("soc", if (Build.VERSION.SDK_INT >= 31) "${Build.SOC_MANUFACTURER} ${Build.SOC_MODEL}" else Build.HARDWARE)
             .put("android", Build.VERSION.RELEASE).put("sdk", Build.VERSION.SDK_INT)
             .put("mainHeartbeatAgeMs", now - mainBeat).put("dartHeartbeatAgeMs", now - state.beat)
+        if (engine == "main") payload.put("startup", StartupTrace.json())
         if (category == "NativeMainStall") payload.put("mainStack",
             Looper.getMainLooper().thread.stackTrace.take(64).joinToString("\n"))
         store?.add(PendingDiagnostic(id, at, payload.toString()), at) ?: return null

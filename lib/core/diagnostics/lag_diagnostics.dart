@@ -89,6 +89,22 @@ class LagDiagnostics with WidgetsBindingObserver {
     }
   }
 
+  /// Marks a step of this launch in `StartupTrace.kt`, which lag reports carry. Not gated on
+  /// [start]: `main()` marks its steps before Firebase is up. [atMicros] is `Timeline.now`'s clock.
+  static void startup(String step, [int? atMicros]) =>
+      unawaited(instance._invoke<void>('startup', {'step': step, 'at': (atMicros ?? Timeline.now) ~/ 1000}));
+
+  /// Marks when the first frame was built and when the GPU finished drawing it.
+  static void traceFirstFrame() {
+    WidgetsBinding.instance.addPostFrameCallback((_) => startup('first_frame_built'));
+    late final TimingsCallback first;
+    first = (timings) {
+      WidgetsBinding.instance.removeTimingsCallback(first);
+      startup('first_frame_rastered', timings.first.timestampInMicroseconds(FramePhase.rasterFinish));
+    };
+    WidgetsBinding.instance.addTimingsCallback(first);
+  }
+
   Future<void> start({required String engine, required bool enabled}) async {
     if (_enabled || !enabled) return;
     _enabled = await _invoke<bool>('register', {'enabled': true}) == true;

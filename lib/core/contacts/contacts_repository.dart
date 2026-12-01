@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -113,9 +114,15 @@ class ContactsRepository {
   @visibleForTesting
   Future<void> showSaved() async {
     try {
-      final rows = (jsonDecode(await (await cacheFile()).readAsString()) as List).cast<List<Object?>>();
+      final file = await cacheFile();
+      final prefs = DialerPrefs.instance;
+      final order = prefs.nameOrder.value, sortBy = prefs.sortBy.value;
+      // Read and sorted on another isolate: thousands of contacts held up the first frames.
+      final entries = await Isolate.run(
+        () => _sorted((jsonDecode(file.readAsStringSync()) as List).cast<List<Object?>>(), order, sortBy),
+      );
       if (_answered) return; // the real read already answered
-      _show(rows);
+      _showEntries(entries);
     } catch (_) {
       // No copy yet, or unreadable: wait for the real read.
     }
@@ -217,8 +224,18 @@ class ContactsRepository {
   /// Publishes `ContactsSource.kt`'s [rows]; whether any contact changed.
   bool _show(List<List<Object?>> rows) {
     final prefs = DialerPrefs.instance;
-    final entries = collapseCopies(entriesFrom(rows, order: prefs.nameOrder.value, sortBy: prefs.sortBy.value));
+    return _showEntries(_sorted(rows, prefs.nameOrder.value, prefs.sortBy.value));
+  }
+
+  /// [rows] as contacts sorted for the list, copies collapsed; runs on any isolate.
+  static List<DialerContact> _sorted(List<List<Object?>> rows, String order, String sortBy) {
+    final entries = collapseCopies(entriesFrom(rows, order: order, sortBy: sortBy));
     entries.sort((a, b) => a.sortKey.compareTo(b.sortKey));
+    return entries;
+  }
+
+  /// Publishes sorted [entries]; whether any contact changed.
+  bool _showEntries(List<DialerContact> entries) {
     final numbered = [
       for (final e in entries)
         if (e.numbers.isNotEmpty) e,
