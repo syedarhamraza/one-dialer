@@ -15,6 +15,12 @@ void main() {
   final keys = template.keys.where((k) => !k.startsWith('@')).toSet();
   final locales = [for (final l in AppLocalizations.supportedLocales) l.languageCode];
 
+  test('a phone language the app lacks falls back to English', () {
+    // MaterialApp's default resolution picks the first supported locale when nothing matches.
+    final resolved = basicLocaleListResolution([const Locale('sv', 'SE')], AppLocalizations.supportedLocales);
+    expect(resolved.languageCode, 'en');
+  });
+
   for (final locale in locales.where((l) => l != 'en')) {
     test('$locale has every key and placeholder', () {
       final translation = arb(locale);
