@@ -25,6 +25,26 @@ class Changelog {
 
   static const List<ChangelogEntry> entries = [
     ChangelogEntry(
+      version: '1.2.0',
+      date: 'Dec 2026',
+      changes: [
+        'Help & feedback: join the One Dialer Discord',
+        'Choose a cleaner call screen: hide button labels and call details, and turn off the proximity sensor',
+        'App lock and a private vault for contacts',
+        'Opens straight into Recents, with contact names and photos right away',
+        'Fix the app closing right after it opens',
+        'Open the app faster when it was already running in the background',
+        'Call screen opens straight on your photo background',
+        'Better German, and the app\'s full name in a few setup messages',
+        'Support page says what stays on your phone instead of "no tracking"',
+        'WhatsApp chats open on the first tap',
+        'Recents opens with your calls right away again',
+        'Answering a call from the pop-up on vivo keeps it in the notification',
+        'Block & filter: no more Block messages row, and a cleaner + button',
+        'The app icon looks like the Play Store icon again',
+      ],
+    ),
+    ChangelogEntry(
       version: '1.1.1',
       date: 'Nov 2026',
       changes: [
