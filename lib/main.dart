@@ -17,6 +17,7 @@ import 'core/security/app_lock.dart';
 import 'core/telecom/telecom_bridge.dart';
 import 'features/in_call/call_background.dart';
 import 'features/in_call/call_screen_widgets.dart';
+import 'features/recents/call_log_repository.dart';
 import 'features/updates/presentation/update_controller.dart';
 import 'theme/one_ui_theme.dart';
 
@@ -37,6 +38,7 @@ Future<void> main() async {
     _followSystemFont(),
     AppLock.instance.load(), // and the lock: a locked app mustn't flash its content
     DialerApp.preloadSetup(), // and the role, so the first frame isn't a blank page
+    CallLogRepository.instance.preloadCached(), // and the last Recents, so it doesn't open empty
   ).wait;
   LagDiagnostics.startup('main_ready');
   DialerPrefs.instance.navStyle.addListener(_warmLiquidGlass);
