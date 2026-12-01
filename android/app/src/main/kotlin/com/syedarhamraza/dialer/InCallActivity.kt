@@ -10,6 +10,7 @@ import androidx.lifecycle.Lifecycle
 import android.telecom.VideoProfile
 import com.syedarhamraza.dialer.telecom.CallActionReceiver
 import com.syedarhamraza.dialer.telecom.CallManager
+import com.syedarhamraza.dialer.telecom.CallOpenTrace
 import com.syedarhamraza.dialer.telecom.CallNotifications
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -42,6 +43,7 @@ class InCallActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CallOpenTrace.mark("activity_created")
         WindowCompat.enableEdgeToEdge(window)
         CallManager.addListener(closeWhenIdle)
         answerFrom(intent)
@@ -70,6 +72,7 @@ class InCallActivity : FlutterActivity() {
 
     override fun onStart() {
         super.onStart()
+        CallOpenTrace.mark("activity_started")
         setFullScreen(!isInMultiWindowMode)
     }
 
@@ -93,6 +96,11 @@ class InCallActivity : FlutterActivity() {
     override fun onDestroy() {
         CallManager.removeListener(closeWhenIdle)
         super.onDestroy()
+    }
+
+    override fun onFlutterUiDisplayed() {
+        super.onFlutterUiDisplayed()
+        CallOpenTrace.shown()
     }
 
     override fun provideFlutterEngine(context: Context): FlutterEngine = InCallEngine.ensure(context)

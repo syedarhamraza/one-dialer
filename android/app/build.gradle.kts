@@ -97,5 +97,8 @@ dependencies {
     implementation("androidx.core:core:1.18.0")
     // Formats caller numbers and names a foreign caller's country on the call screen.
     implementation("com.googlecode.libphonenumber:libphonenumber:8.13.50")
+    // CallOpenTrace reports from Kotlin; the BoM firebase_core's plugin uses (its FirebaseSDKVersion).
+    implementation(platform("com.google.firebase:firebase-bom:34.19.0"))
+    implementation("com.google.firebase:firebase-crashlytics")
     testImplementation("junit:junit:4.13.2")
 }
