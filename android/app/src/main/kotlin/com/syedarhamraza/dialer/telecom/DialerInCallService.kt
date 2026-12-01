@@ -198,8 +198,9 @@ class DialerInCallService : InCallService() {
     }
 
     /**
-     * Screen off at the ear: only for a live call on the earpiece, never while ringing, and only
-     * while the full call screen is up (not in vivo's island or a small floating window).
+     * Screen off at the ear: for a live call on the earpiece, never while ringing. Whether or not
+     * the call screen is up, as in stock phone apps: a call answered from a banner or an island
+     * goes to the ear too.
      */
     fun updateProximity() {
         val lock = proximityLock ?: return
@@ -211,7 +212,7 @@ class DialerInCallService : InCallService() {
         } ?: true
         // Settings › Proximity sensor; a change mid-call applies at the next route or state change.
         val wanted = CallPrefs.read(this)["proximitySensor"] != false &&
-            InCallActivity.isFullScreen && onEarpiece && Call.STATE_RINGING !in states &&
+            onEarpiece && Call.STATE_RINGING !in states &&
             states.any { it == Call.STATE_ACTIVE || it == Call.STATE_DIALING || it == Call.STATE_CONNECTING }
         if (wanted && !lock.isHeld) lock.acquire()
         if (!wanted && lock.isHeld) lock.release(PowerManager.RELEASE_FLAG_WAIT_FOR_NO_PROXIMITY)
