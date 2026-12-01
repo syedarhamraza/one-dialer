@@ -139,7 +139,9 @@ object CallNotifications {
             )
         }
 
-        if (!post(manager, ID_INCOMING, builder.build()) && styled) {
+        if (post(manager, ID_INCOMING, builder.build())) {
+            if (oplusCapsule) CapsuleTrace.record(context, ID_INCOMING, requested = !quiet && unlocked)
+        } else if (styled) {
             callStyleRefused = true
             showIncoming(context, callId, call, screenOpening) // once more, with plain Answer and Decline
         }
