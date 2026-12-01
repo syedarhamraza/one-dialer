@@ -2,6 +2,7 @@ package com.syedarhamraza.dialer
 
 import android.os.Process
 import android.os.SystemClock
+import android.util.Log
 import org.json.JSONObject
 
 /**
@@ -33,7 +34,11 @@ object StartupTrace {
     fun mark(step: String, at: Long = SystemClock.uptimeMillis()) {
         if (origin == 0L || trace.has(step)) return
         trace.put(step, (at - origin).coerceIn(-60_000, 600_000))
+        // To watch it on a test phone: adb shell setprop log.tag.OneDialerStartup DEBUG
+        if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, trace.toString())
     }
+
+    private const val TAG = "OneDialerStartup"
 
     fun markFromDart(step: String?, at: Long?) {
         if (step in dartSteps && at != null) mark(step!!, at)
