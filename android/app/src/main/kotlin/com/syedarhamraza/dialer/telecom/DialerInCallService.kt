@@ -15,6 +15,7 @@ import android.telecom.InCallService
 import android.telecom.VideoProfile
 import android.speech.tts.TextToSpeech
 import io.flutter.FlutterInjector
+import io.flutter.embedding.engine.FlutterEngineCache
 import java.util.concurrent.Executors
 import com.syedarhamraza.dialer.AppLanguage
 import com.syedarhamraza.dialer.InCallActivity
@@ -78,18 +79,33 @@ class DialerInCallService : InCallService() {
             val prefs = CallPrefs.read(this)
             // Incoming: a full-screen notification is the only reliable way to open UI from the background.
             // Settings › Full screen opens the call screen while unlocked too, instead of a banner.
-            val openScreen = prefs["incomingStyle"] == "full" && !InCallActivity.isFullScreen &&
-                getSystemService(PowerManager::class.java).isInteractive &&
+            val unlocked = getSystemService(PowerManager::class.java).isInteractive &&
                 !getSystemService(KeyguardManager::class.java).isKeyguardLocked
+            val openScreen = prefs["incomingStyle"] == "full" && !InCallActivity.isFullScreen && unlocked
+            CallOpenTrace.begin(
+                id, createdAt = call.details.creationTimeMillis, style = prefs["incomingStyle"].toString(),
+                // Locked, the full-screen intent opens it in either style.
+                screenExpected = openScreen || (!unlocked && !InCallActivity.isFullScreen), locked = !unlocked,
+                engineCold = !FlutterEngineCache.getInstance().contains(InCallEngine.ID),
+                mainEngine = com.syedarhamraza.dialer.MainEngine.running,
+                // The only call, yet the screen counts as up: a flag left on silences the call's pop-up.
+                staleScreen = InCallActivity.isFullScreen && CallManager.all().size == 1,
+            )
             CallNotifications.showIncoming(this, id, call, screenOpening = openScreen)
+            CallOpenTrace.mark("notified")
+            CallOpenTrace.recordState(this)
             CallFlash.start(this)
             if (openScreen) {
                 InCallActivity.start(this)
+                CallOpenTrace.mark("start_requested")
                 // If Android blocked the start, ring with the banner after all rather than silently.
                 handler.postDelayed({
                     if (!InCallActivity.isFullScreen && CallManager.idOf(call) != null &&
                         CallManager.stateOf(call) == Call.STATE_RINGING
-                    ) CallNotifications.showIncoming(this, id, call)
+                    ) {
+                        CallOpenTrace.mark("fallback_banner")
+                        CallNotifications.showIncoming(this, id, call)
+                    }
                 }, 1500)
             }
             val announce = prefs["announceCalls"]
@@ -107,9 +123,11 @@ class DialerInCallService : InCallService() {
         // Warm the call screen's Flutter engine only now: building it (~0.5 s on a cold start) used
         // to hold up the ringing notification while vivo's flash and edge glow already ran.
         InCallEngine.ensure(this)
+        CallOpenTrace.mark("engine_ready")
     }
 
     override fun onCallRemoved(call: Call) {
+        CallOpenTrace.ringingEnded(CallManager.idOf(call))
         CallManager.onCallRemoved(call)
         if (CallManager.all().none { (_, c) -> CallManager.stateOf(c) == Call.STATE_RINGING }) {
             CallFlash.stop()
@@ -128,6 +146,7 @@ class DialerInCallService : InCallService() {
     /** Settings › Answer/End calls: a buzz on answer and hang-up, and the speaker on answer. */
     fun onStateChanged(call: Call, from: Int?, to: Int) {
         if (from == Call.STATE_RINGING) {
+            CallOpenTrace.ringingEnded(CallManager.idOf(call))
             onTts { stop() }
             CallFlash.stop()
             if (CallManager.all().none { (_, c) -> CallManager.stateOf(c) == Call.STATE_RINGING }) VipRing.restore(this)
