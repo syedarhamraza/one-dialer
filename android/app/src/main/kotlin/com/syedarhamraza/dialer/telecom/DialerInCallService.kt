@@ -90,6 +90,7 @@ class DialerInCallService : InCallService() {
             )
             CallNotifications.showIncoming(this, id, call, screenOpening = openScreen)
             CallOpenTrace.mark("notified")
+            CallOpenTrace.recordState(this)
             CallFlash.start(this)
             if (openScreen) {
                 InCallActivity.start(this)

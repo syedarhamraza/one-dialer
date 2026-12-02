@@ -1,5 +1,10 @@
 package com.syedarhamraza.dialer.telecom
 
+import android.app.ActivityManager
+import android.app.NotificationManager
+import android.app.usage.UsageStatsManager
+import android.content.Context
+import android.os.Build
 import android.os.Process
 import android.os.SystemClock
 import android.util.Log
@@ -69,6 +74,23 @@ object CallOpenTrace {
         if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, trace.toString())
     }
 
+    /**
+     * What decides whether the ringing call pops up at all, which a phone can change a day after an
+     * update (the skin's battery manager, Android's standby buckets, a pop-up turned off).
+     */
+    fun recordState(context: Context) {
+        if (callId == null) return
+        runCatching {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            trace.put("notifications_on", manager.areNotificationsEnabled())
+                .put("full_screen_allowed", Build.VERSION.SDK_INT < 34 || manager.canUseFullScreenIntent())
+                // Banner style's channel; -1 until a banner was first posted.
+                .put("ring_channel_importance", manager.getNotificationChannel(CallNotifications.CHANNEL_INCOMING)?.importance ?: -1)
+                .put("standby_bucket", context.getSystemService(UsageStatsManager::class.java).appStandbyBucket)
+                .put("background_restricted", context.getSystemService(ActivityManager::class.java).isBackgroundRestricted)
+        }
+    }
+
     /** The call screen drew its first frame: the trace is complete. */
     fun shown() {
         mark("first_frame")
@@ -89,8 +111,14 @@ object CallOpenTrace {
         val frame = t.optLong("first_frame", -1)
         val created = t.optLong("activity_created", -1)
         val notified = t.optLong("notified", -1)
+        val importance = t.optInt("ring_channel_importance", -1)
+        val banner = t.optString("style") != "full" || t.has("fallback_banner")
         val reason = when {
             t.optBoolean("stale_full_screen") -> "rang silently: call screen counted as already up"
+            !t.optBoolean("notifications_on", true) -> "rang silently: notifications turned off"
+            t.optBoolean("locked") && !t.optBoolean("full_screen_allowed", true) -> "rang silently: full-screen calls not allowed"
+            banner && !t.optBoolean("locked") && importance in 0 until NotificationManager.IMPORTANCE_HIGH ->
+                "rang silently: ringing pop-up turned down (importance $importance)"
             t.optBoolean("screen_expected") && frame < 0 -> "screen never drew"
             t.optBoolean("screen_expected") && frame > SLOW_SCREEN_MS -> "screen after ${frame} ms"
             frame >= 0 && created >= 0 && frame - created > SLOW_DRAW_MS -> "screen drew ${frame - created} ms after opening"
@@ -103,9 +131,11 @@ object CallOpenTrace {
             val crashlytics = FirebaseCrashlytics.getInstance()
             steps.forEach { crashlytics.setCustomKey("call_open_$it", t.optLong(it, -1)) }
             listOf("style", "outcome").forEach { crashlytics.setCustomKey("call_open_$it", t.optString(it)) }
-            listOf("screen_expected", "locked", "engine_cold", "main_engine_running", "stale_full_screen").forEach {
-                crashlytics.setCustomKey("call_open_$it", t.optBoolean(it))
-            }
+            listOf(
+                "screen_expected", "locked", "engine_cold", "main_engine_running", "stale_full_screen",
+                "notifications_on", "full_screen_allowed", "background_restricted",
+            ).forEach { crashlytics.setCustomKey("call_open_$it", t.optBoolean(it)) }
+            listOf("ring_channel_importance", "standby_bucket").forEach { crashlytics.setCustomKey("call_open_$it", t.optInt(it, -1)) }
             crashlytics.log("call_open $t")
             crashlytics.recordException(SlowIncomingCall("${t.optString("style")}: $reason"))
         } // No Firebase (no google-services.json): nothing to send to.
