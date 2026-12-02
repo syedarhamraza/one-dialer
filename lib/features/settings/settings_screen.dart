@@ -152,6 +152,18 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           context.l10n.fullScreenOffSubtitle,
           () => _telecom.openSystemSettings('fullScreen'),
         ),
+      if (_health['ringPopupAllowed'] == false)
+        _problem(
+          context.l10n.ringPopupOff,
+          context.l10n.ringPopupOffSubtitle,
+          () => _telecom.openSystemSettings('ringChannel'),
+        ),
+      if (_health['xiaomiPopupsAllowed'] == false)
+        _problem(
+          context.l10n.xiaomiPopupsOff,
+          context.l10n.xiaomiPopupsOffSubtitle,
+          () => _telecom.openSystemSettings('xiaomiPermissions'),
+        ),
       if (BlockingRepository.instance.needsScreening && _health['screensCalls'] != true)
         _problem(context.l10n.blockingPaused, context.l10n.blockingPausedShort, () => _push(const BlockingScreen())),
       if (_health['vipRing'] == true && (_health['screensCalls'] != true || _health['dndAccess'] != true))

@@ -2,7 +2,6 @@ package com.syedarhamraza.dialer
 
 import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
 import android.os.Bundle
 import android.view.MotionEvent
 import androidx.core.view.WindowCompat
@@ -43,6 +42,7 @@ class InCallActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        current = java.lang.ref.WeakReference(this)
         CallOpenTrace.mark("activity_created")
         WindowCompat.enableEdgeToEdge(window)
         CallManager.addListener(closeWhenIdle)
@@ -73,23 +73,12 @@ class InCallActivity : FlutterActivity() {
     override fun onStart() {
         super.onStart()
         CallOpenTrace.mark("activity_started")
-        setFullScreen(!isInMultiWindowMode)
     }
 
     override fun onStop() {
-        setFullScreen(false)
-        CallNotifications.restoreAfterScreen(this)
+        // First, so isFullScreen already reads false below.
         super.onStop()
-    }
-
-    // vivo's small floating window and picture-in-picture are multi-window, not full screen.
-    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
-        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
-        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) setFullScreen(!isInMultiWindowMode)
-    }
-
-    private fun setFullScreen(shown: Boolean) {
-        isFullScreen = shown
+        CallNotifications.restoreAfterScreen(this)
     }
 
     override fun onDestroy() {
@@ -108,9 +97,24 @@ class InCallActivity : FlutterActivity() {
     override fun shouldDestroyEngineWithHost(): Boolean = false
 
     companion object {
-        /** Whether the call screen is up and full-screen; the call notifications go quiet then. */
-        var isFullScreen = false
-            private set
+        private var current = java.lang.ref.WeakReference<InCallActivity>(null)
+
+        /**
+         * Whether the call screen is up and full-screen; the call notifications go quiet then. Read
+         * from the screen itself: a screen already closing (a call ended, the next one ringing) isn't
+         * up, or the next call would ring without opening it.
+         */
+        val isFullScreen: Boolean
+            get() = current.get()?.let {
+                !it.isFinishing && !it.isDestroyed && !it.isInMultiWindowMode &&
+                    it.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+            } == true
+
+        /** Created and on its way up, not shown yet (a slow phone still attaching the call screen). */
+        val isOpening: Boolean
+            get() = current.get()?.let {
+                !it.isFinishing && !it.isDestroyed && !it.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+            } == true
 
         fun intent(context: Context): Intent =
             Intent(context, InCallActivity::class.java)

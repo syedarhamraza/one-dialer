@@ -83,7 +83,7 @@ object CallOpenTrace {
         runCatching {
             val manager = context.getSystemService(NotificationManager::class.java)
             trace.put("notifications_on", manager.areNotificationsEnabled())
-                .put("full_screen_allowed", Build.VERSION.SDK_INT < 34 || manager.canUseFullScreenIntent())
+                .put("full_screen_allowed", CallNotifications.fullScreenAllowed(context))
                 // Banner style's channel; -1 until a banner was first posted.
                 .put("ring_channel_importance", manager.getNotificationChannel(CallNotifications.CHANNEL_INCOMING)?.importance ?: -1)
                 .put("standby_bucket", context.getSystemService(UsageStatsManager::class.java).appStandbyBucket)
@@ -115,9 +115,10 @@ object CallOpenTrace {
         val banner = t.optString("style") != "full" || t.has("fallback_banner")
         val reason = when {
             t.optBoolean("stale_full_screen") -> "rang silently: call screen counted as already up"
-            !t.optBoolean("notifications_on", true) -> "rang silently: notifications turned off"
-            t.optBoolean("locked") && !t.optBoolean("full_screen_allowed", true) -> "rang silently: full-screen calls not allowed"
-            banner && !t.optBoolean("locked") && importance in 0 until NotificationManager.IMPORTANCE_HIGH ->
+            // These three open the call screen directly now: silent only when it never drew.
+            frame < 0 && !t.optBoolean("notifications_on", true) -> "rang silently: notifications turned off"
+            frame < 0 && t.optBoolean("locked") && !t.optBoolean("full_screen_allowed", true) -> "rang silently: full-screen calls not allowed"
+            frame < 0 && banner && !t.optBoolean("locked") && importance in 0 until NotificationManager.IMPORTANCE_HIGH ->
                 "rang silently: ringing pop-up turned down (importance $importance)"
             t.optBoolean("screen_expected") && frame < 0 -> "screen never drew"
             t.optBoolean("screen_expected") && frame > SLOW_SCREEN_MS -> "screen after ${frame} ms"

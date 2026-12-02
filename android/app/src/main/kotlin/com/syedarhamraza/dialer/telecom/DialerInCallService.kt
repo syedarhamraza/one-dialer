@@ -77,11 +77,14 @@ class DialerInCallService : InCallService() {
         val id = CallManager.onCallAdded(call)
         if (CallManager.stateOf(call) == Call.STATE_RINGING) {
             val prefs = CallPrefs.read(this)
-            // Incoming: a full-screen notification is the only reliable way to open UI from the background.
-            // Settings › Full screen opens the call screen while unlocked too, instead of a banner.
+            // Incoming: the ringing notification puts it on screen (a banner, or over the lock screen
+            // the call screen). Settings › Full screen opens the call screen while unlocked instead,
+            // and so does any call the notification can't pop up for (notifications or their pop-up
+            // turned off, full-screen intents refused): it used to ring with nothing to answer.
             val unlocked = getSystemService(PowerManager::class.java).isInteractive &&
                 !getSystemService(KeyguardManager::class.java).isKeyguardLocked
-            val openScreen = prefs["incomingStyle"] == "full" && !InCallActivity.isFullScreen && unlocked
+            val openScreen = !InCallActivity.isFullScreen &&
+                ((prefs["incomingStyle"] == "full" && unlocked) || !CallNotifications.popsUp(this, unlocked))
             CallOpenTrace.begin(
                 id, createdAt = call.details.creationTimeMillis, style = prefs["incomingStyle"].toString(),
                 // Locked, the full-screen intent opens it in either style.
@@ -98,15 +101,7 @@ class DialerInCallService : InCallService() {
             if (openScreen) {
                 InCallActivity.start(this)
                 CallOpenTrace.mark("start_requested")
-                // If Android blocked the start, ring with the banner after all rather than silently.
-                handler.postDelayed({
-                    if (!InCallActivity.isFullScreen && CallManager.idOf(call) != null &&
-                        CallManager.stateOf(call) == Call.STATE_RINGING
-                    ) {
-                        CallOpenTrace.mark("fallback_banner")
-                        CallNotifications.showIncoming(this, id, call)
-                    }
-                }, 1500)
+                fallBackToBanner(id, call, secondChance = true)
             }
             val announce = prefs["announceCalls"]
             if (announce == "always" || (announce == "headset" && headsetConnected())) announce(call)
@@ -124,6 +119,22 @@ class DialerInCallService : InCallService() {
         // to hold up the ringing notification while vivo's flash and edge glow already ran.
         InCallEngine.ensure(this)
         CallOpenTrace.mark("engine_ready")
+    }
+
+    /** If Android blocked the call screen, ring with the banner after all rather than silently. */
+    private fun fallBackToBanner(id: String, call: Call, secondChance: Boolean) {
+        handler.postDelayed({
+            if (InCallActivity.isFullScreen || CallManager.idOf(call) == null ||
+                CallManager.stateOf(call) != Call.STATE_RINGING
+            ) return@postDelayed
+            // Created but not shown yet (a slow phone): another wait, not a banner over it.
+            if (secondChance && InCallActivity.isOpening) {
+                fallBackToBanner(id, call, secondChance = false)
+            } else {
+                CallOpenTrace.mark("fallback_banner")
+                CallNotifications.showIncoming(this, id, call)
+            }
+        }, 1500)
     }
 
     override fun onCallRemoved(call: Call) {

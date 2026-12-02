@@ -47,7 +47,45 @@ object CallNotifications {
     /** Whether the ringing notification was last posted without its pop-up for Full screen. */
     private var postedForScreen = false
 
-    /** [screenOpening]: Settings › Incoming call reminders › Full screen is opening the call screen. */
+    /**
+     * Whether the ringing channel may pop up: as a banner, and over the lock screen as the call
+     * screen (Android's full-screen intent needs a high-importance channel too). Users turn it down
+     * from a long-press on the notification; it doesn't exist until the first call.
+     */
+    fun ringChannelPopsUp(context: Context): Boolean =
+        (context.getSystemService(NotificationManager::class.java).getNotificationChannel(CHANNEL_INCOMING)?.importance
+            ?: NotificationManager.IMPORTANCE_HIGH) >= NotificationManager.IMPORTANCE_HIGH
+
+    /**
+     * Android 14+ lets users revoke full-screen intents; without them calls only show in the shade.
+     * vivo reports the permission granted but refuses it until its own switch is turned on, which
+     * sets the app op to allowed (it stays "default" until then), so on vivo that's what counts.
+     */
+    fun fullScreenAllowed(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return true
+        if (callStyleRefused) return false // the skin strips them anyway
+        if (!context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()) return false
+        if (!Build.MANUFACTURER.equals("vivo", ignoreCase = true)) return true
+        return context.getSystemService(android.app.AppOpsManager::class.java).unsafeCheckOpNoThrow(
+            "android:use_full_screen_intent", android.os.Process.myUid(), context.packageName,
+        ) == android.app.AppOpsManager.MODE_ALLOWED
+    }
+
+    /**
+     * Whether the ringing notification puts the call on screen by itself: a banner while [unlocked]
+     * (vivo's island card there), the call screen over the lock screen. With notifications off,
+     * the channel turned down or full-screen intents refused, the call would only ring.
+     */
+    fun popsUp(context: Context, unlocked: Boolean): Boolean {
+        if (!context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()) return false
+        if (unlocked && vivoIsland) return true // the island card rides the quiet channel
+        return ringChannelPopsUp(context) && (unlocked || fullScreenAllowed(context))
+    }
+
+    /**
+     * [screenOpening]: the call screen is opening by itself (Settings › Incoming call reminders ›
+     * Full screen, or nothing else would pop up), so the notification stays quiet.
+     */
     fun showIncoming(context: Context, callId: String, call: Call, screenOpening: Boolean = false) {
         postedForScreen = screenOpening
         val res = AppLanguage.localized(context).resources

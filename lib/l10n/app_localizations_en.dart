@@ -1337,6 +1337,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'Incoming calls only show as a notification';
 
   @override
+  String get ringPopupOff => 'Call pop-ups are off';
+
+  @override
+  String get ringPopupOffSubtitle => 'Incoming calls can\'t pop up on screen';
+
+  @override
+  String get xiaomiPopupsOff => 'Call screen blocked';
+
+  @override
+  String get xiaomiPopupsOffSubtitle =>
+      'Allow lock screen and pop-up windows in Other permissions';
+
+  @override
   String get blockingPausedShort => 'Another app screens your calls';
 
   @override
@@ -2195,6 +2208,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get fullScreenAsk =>
       'Incoming calls only show in the notification shade. On the next page, turn on full-screen notifications for One Dialer. If it already looks on, turn it off and on again.';
+
+  @override
+  String get xiaomiPopupsAsk =>
+      'Incoming calls can\'t open the call screen. On the next page, under Other permissions, allow Show on Lock screen and Display pop-up windows while running in the background.';
 
   @override
   String get notNow => 'Not now';
