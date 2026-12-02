@@ -1,6 +1,7 @@
 package com.syedarhamraza.dialer
 
 import android.content.Context
+import com.syedarhamraza.dialer.telecom.CapsuleTrace
 import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Debug
@@ -256,6 +257,7 @@ internal object LagDiagnostics {
             .put("android", Build.VERSION.RELEASE).put("sdk", Build.VERSION.SDK_INT)
             .put("mainHeartbeatAgeMs", now - mainBeat).put("dartHeartbeatAgeMs", now - state.beat)
         if (engine == "main") payload.put("startup", StartupTrace.json())
+        payload.put("capsule", CapsuleTrace.json(context))
         if (category == "NativeMainStall") payload.put("mainStack",
             Looper.getMainLooper().thread.stackTrace.take(64).joinToString("\n"))
         store?.add(PendingDiagnostic(id, at, payload.toString()), at) ?: return null
