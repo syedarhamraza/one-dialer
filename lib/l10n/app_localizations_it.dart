@@ -1352,6 +1352,20 @@ class AppLocalizationsIt extends AppLocalizations {
       'Le chiamate in arrivo appaiono solo come notifica';
 
   @override
+  String get ringPopupOff => 'Popup delle chiamate disattivati';
+
+  @override
+  String get ringPopupOffSubtitle =>
+      'Le chiamate in arrivo non appaiono sullo schermo';
+
+  @override
+  String get xiaomiPopupsOff => 'Schermata di chiamata bloccata';
+
+  @override
+  String get xiaomiPopupsOffSubtitle =>
+      'Consenti schermata di blocco e finestre pop-up in Altre autorizzazioni';
+
+  @override
   String get blockingPausedShort => 'Un\'altra app filtra le tue chiamate';
 
   @override
@@ -2221,6 +2235,10 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get fullScreenAsk =>
       'Le chiamate in arrivo compaiono solo nell\'area notifiche. Nella pagina successiva attiva le notifiche a schermo intero per One Dialer. Se risulta già attiva, disattivala e riattivala.';
+
+  @override
+  String get xiaomiPopupsAsk =>
+      'Le chiamate in arrivo non possono aprire la schermata di chiamata. Nella pagina successiva, in Altre autorizzazioni, consenti Mostra sulla schermata di blocco e Mostra finestre pop-up durante l\'esecuzione in background.';
 
   @override
   String get notNow => 'Non ora';

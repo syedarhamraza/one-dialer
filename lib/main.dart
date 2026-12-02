@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:developer' as developer;
 import 'dart:io';
 
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -17,6 +18,7 @@ import 'core/security/app_lock.dart';
 import 'core/telecom/telecom_bridge.dart';
 import 'features/in_call/call_background.dart';
 import 'features/in_call/call_screen_widgets.dart';
+import 'features/recents/call_log_repository.dart';
 import 'features/updates/presentation/update_controller.dart';
 import 'theme/one_ui_theme.dart';
 
@@ -37,6 +39,8 @@ Future<void> main() async {
     _followSystemFont(),
     AppLock.instance.load(), // and the lock: a locked app mustn't flash its content
     DialerApp.preloadSetup(), // and the role, so the first frame isn't a blank page
+    TelecomBridge.instance.loadNumberHome(), // and the country, before Recents groups by number
+    CallLogRepository.instance.preloadCached(), // and the last Recents, so it doesn't open empty
   ).wait;
   LagDiagnostics.startup('main_ready');
   DialerPrefs.instance.navStyle.addListener(_warmLiquidGlass);
@@ -70,8 +74,20 @@ Future<void> _followSystemFont() async {
   try {
     final name = await TelecomBridge.instance.systemFontName();
     OneUITheme.followSystemFont(name);
+    unawaited(_logSystemFont(name));
   } catch (error) {
     debugPrint('Could not read the system font: $error');
+  }
+}
+
+/// Reports show the font name the phone gave and the family the app picked for it.
+Future<void> _logSystemFont(String? name) async {
+  try {
+    await crashReportingStarted;
+    await FirebaseCrashlytics.instance.setCustomKey('font_system', name ?? '');
+    await FirebaseCrashlytics.instance.setCustomKey('font_family', OneUITheme.fontFamily);
+  } catch (_) {
+    // Firebase isn't set up (tests, builds without google-services.json).
   }
 }
 
@@ -99,6 +115,7 @@ Future<void> inCallMain() async {
   // can change while this engine is cached, so it's read again whenever the call screen resumes.
   unawaited(DialerPrefs.instance.loadCallEffects());
   unawaited(DialerPrefs.instance.loadLanguage());
+  unawaited(TelecomBridge.instance.loadNumberHome());
   CallerLookup.start();
   AppLifecycleListener(
     onResume: () {

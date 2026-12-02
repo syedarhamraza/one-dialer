@@ -74,13 +74,17 @@ class OneUITheme {
   static Border? get subtleBorder => null;
 
   /// The theme's font family, set from the phone's choice before the first frame (the themes
-  /// below are built on first use). OPPO Serif is ColorOS's 'sys-serif'; anything else stays on
-  /// OPPO Sans, which falls back to sans-serif on phones without it.
+  /// below are built on first use). OPPO Sans is ColorOS's 'sys-sans-en' (falling back to
+  /// sans-serif on phones without it) and OPPO Serif its 'sys-serif'. A font applied from the
+  /// Themes app reaches sans-serif, so any other name stays there.
   static String fontFamily = 'sys-sans-en';
   static void followSystemFont(String? name) {
-    if (name != null && name.toLowerCase().contains('serif') && !name.toLowerCase().contains('sans')) {
-      fontFamily = 'sys-serif';
-    }
+    final n = name?.toLowerCase().trim() ?? '';
+    fontFamily = n.isEmpty || n.contains('oppo sans')
+        ? 'sys-sans-en'
+        : n.contains('serif') && !n.contains('sans')
+        ? 'sys-serif'
+        : 'sans-serif';
   }
 
   static final ThemeData darkTheme = _theme(Brightness.dark);
