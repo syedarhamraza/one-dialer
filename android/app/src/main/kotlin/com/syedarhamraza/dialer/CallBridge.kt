@@ -107,6 +107,7 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
     var pendingContactAction: Map<String, String?>? = null
 
     init {
+        com.syedarhamraza.dialer.telecom.NumberKey.attach(context)
         methods.setMethodCallHandler(this)
         data.setMethodCallHandler { call, result -> readData(call, result) }
         callLogData.setMethodCallHandler { call, result -> readData(call, result) }
@@ -246,6 +247,9 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
                     NumberDisplay.of(context, n).let { mapOf("formatted" to it?.formatted, "location" to it?.location) }
                 }
             }
+            "numberHome" -> result.success(
+                com.syedarhamraza.dialer.telecom.NumberKey.home()?.let { mapOf("code" to it.code, "trunk" to it.trunk) },
+            )
             "formatAsYouType" -> result.success(NumberDisplay.asYouType(context, call.argument<String>("number").orEmpty()))
             "setRingtone" -> inBackground(result) {
                 ContactExtras.setRingtone(context, call.argument<String>("contactId")!!, call.argument<String>("uri"))
