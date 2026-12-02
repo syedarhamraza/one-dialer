@@ -22,6 +22,7 @@ class _CallSettings {
       // The page may have closed before the settings arrived.
       if (_disposed) return;
       if (s['incomingStyle'] case final String v) incomingStyle.value = v;
+      if (s['answerInBanner'] case final bool v) answerInBanner.value = v;
       if (s['vibrateAnswerEnd'] case final bool v) vibrate.value = v;
       if (s['speakerDefault'] case final bool v) speaker.value = v;
       if (s['proximitySensor'] case final bool v) proximity.value = v;
@@ -33,6 +34,7 @@ class _CallSettings {
   }
 
   final incomingStyle = ValueNotifier('banner');
+  final answerInBanner = ValueNotifier(true);
   final vibrate = ValueNotifier(true);
   final speaker = ValueNotifier(false);
   final proximity = ValueNotifier(true);
@@ -45,7 +47,7 @@ class _CallSettings {
 
   void dispose() {
     _disposed = true;
-    for (final n in [incomingStyle, vibrate, speaker, proximity, autoAnswer, delay, announce, flash]) {
+    for (final n in [incomingStyle, answerInBanner, vibrate, speaker, proximity, autoAnswer, delay, announce, flash]) {
       n.dispose();
     }
   }
@@ -133,12 +135,23 @@ class _IncomingCallRemindersScreenState extends State<IncomingCallRemindersScree
   static const _ownFlash = ['vivo', 'iqoo', 'oppo', 'oneplus', 'realme', 'samsung', 'xiaomi', 'honor', 'huawei'];
   bool _systemFlash = false;
 
+  /// vivo's island or (Android 16+) ColorOS's Live Alerts can hold an answered call, as
+  /// CallNotifications' `vivo` / `oplusCapsule` decide.
+  bool _keepsAnswered = false;
+
   @override
   void initState() {
     super.initState();
     DeviceInfoPlugin().androidInfo.then((info) {
       final brand = '${info.manufacturer} ${info.brand}'.toLowerCase();
-      if (mounted) setState(() => _systemFlash = _ownFlash.any(brand.contains));
+      final maker = info.manufacturer.toLowerCase();
+      if (mounted) {
+        setState(() {
+          _systemFlash = _ownFlash.any(brand.contains);
+          _keepsAnswered =
+              maker == 'vivo' || (['oppo', 'oneplus', 'realme'].contains(maker) && info.version.sdkInt >= 36);
+        });
+      }
     }, onError: (_) {}); // not on Android (tests)
   }
 
@@ -204,6 +217,23 @@ class _IncomingCallRemindersScreenState extends State<IncomingCallRemindersScree
             ),
           ],
         ),
+        if (_keepsAnswered)
+          OneUIGroupCard(
+            items: [
+              OneUIGroupItem(
+                title: context.l10n.answerInBanner,
+                subtitle: context.l10n.answerInBannerSubtitle,
+                onTap: () => _settings.set(_settings.answerInBanner, 'answerInBanner', !_settings.answerInBanner.value),
+                trailing: ValueListenableBuilder(
+                  valueListenable: _settings.answerInBanner,
+                  builder: (context, on, _) => OneUISwitch(
+                    value: on,
+                    onChanged: (v) => _settings.set(_settings.answerInBanner, 'answerInBanner', v),
+                  ),
+                ),
+              ),
+            ],
+          ),
         OneUIGroupCard(
           items: [
             choiceRow(

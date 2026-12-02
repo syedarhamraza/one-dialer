@@ -1172,6 +1172,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get banner => 'Afiş';
 
   @override
+  String get answerInBanner => 'Yanıtlanan aramaları afişte tut';
+
+  @override
+  String get answerInBannerSubtitle =>
+      'Afişte yanıtladığınızda arama ekranın üstünde küçük kalır. Kapalıysa arama ekranı açılır';
+
+  @override
   String get fullScreen => 'Tam ekran';
 
   @override

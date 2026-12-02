@@ -1171,6 +1171,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get banner => 'Banner';
 
   @override
+  String get answerInBanner => 'Keep answered calls in the banner';
+
+  @override
+  String get answerInBannerSubtitle =>
+      'Answering on the banner keeps the call small at the top of the screen. Off: the call screen opens';
+
+  @override
   String get fullScreen => 'Full screen';
 
   @override

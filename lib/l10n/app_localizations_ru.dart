@@ -1197,6 +1197,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get banner => 'Баннер';
 
   @override
+  String get answerInBanner => 'Оставлять принятые вызовы в баннере';
+
+  @override
+  String get answerInBannerSubtitle =>
+      'Если ответить в баннере, вызов остаётся компактным вверху экрана. Если выключено, открывается экран вызова';
+
+  @override
   String get fullScreen => 'Во весь экран';
 
   @override
