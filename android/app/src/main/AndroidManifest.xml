@@ -34,7 +34,7 @@
 
     <application
         android:label="One Dialer"
-        android:name="${applicationName}"
+        android:name=".DialerApplication"
         android:icon="@mipmap/ic_launcher"
         android:localeConfig="@xml/locales_config"
         android:fullBackupContent="@xml/backup_rules"

@@ -15,6 +15,7 @@ import android.telecom.InCallService
 import android.telecom.VideoProfile
 import android.speech.tts.TextToSpeech
 import io.flutter.FlutterInjector
+import io.flutter.embedding.engine.FlutterEngineCache
 import java.util.concurrent.Executors
 import com.syedarhamraza.dialer.AppLanguage
 import com.syedarhamraza.dialer.InCallActivity
@@ -33,6 +34,7 @@ class DialerInCallService : InCallService() {
 
 
     private var proximityLock: PowerManager.WakeLock? = null
+    private var pocketGuard = false
     private val handler = Handler(Looper.getMainLooper())
     private val onCallsChanged = {
         CallNotifications.updateOngoing(this, CallManager.all())
@@ -70,24 +72,36 @@ class DialerInCallService : InCallService() {
     }
 
     override fun onCallAdded(call: Call) {
+        // Before the call is added: its notification may turn the screen on.
+        pocketGuard = !getSystemService(PowerManager::class.java).isInteractive
         val id = CallManager.onCallAdded(call)
         if (CallManager.stateOf(call) == Call.STATE_RINGING) {
             val prefs = CallPrefs.read(this)
-            // Incoming: a full-screen notification is the only reliable way to open UI from the background.
-            // Settings › Full screen opens the call screen while unlocked too, instead of a banner.
-            val openScreen = prefs["incomingStyle"] == "full" && !InCallActivity.isFullScreen &&
-                getSystemService(PowerManager::class.java).isInteractive &&
+            // Incoming: the ringing notification puts it on screen (a banner, or over the lock screen
+            // the call screen). Settings › Full screen opens the call screen while unlocked instead,
+            // and so does any call the notification can't pop up for (notifications or their pop-up
+            // turned off, full-screen intents refused): it used to ring with nothing to answer.
+            val unlocked = getSystemService(PowerManager::class.java).isInteractive &&
                 !getSystemService(KeyguardManager::class.java).isKeyguardLocked
+            val openScreen = !InCallActivity.isFullScreen &&
+                ((prefs["incomingStyle"] == "full" && unlocked) || !CallNotifications.popsUp(this, unlocked))
+            CallOpenTrace.begin(
+                id, createdAt = call.details.creationTimeMillis, style = prefs["incomingStyle"].toString(),
+                // Locked, the full-screen intent opens it in either style.
+                screenExpected = openScreen || (!unlocked && !InCallActivity.isFullScreen), locked = !unlocked,
+                engineCold = !FlutterEngineCache.getInstance().contains(InCallEngine.ID),
+                mainEngine = com.syedarhamraza.dialer.MainEngine.running,
+                // The only call, yet the screen counts as up: a flag left on silences the call's pop-up.
+                staleScreen = InCallActivity.isFullScreen && CallManager.all().size == 1,
+            )
             CallNotifications.showIncoming(this, id, call, screenOpening = openScreen)
+            CallOpenTrace.mark("notified")
+            CallOpenTrace.recordState(this)
             CallFlash.start(this)
             if (openScreen) {
                 InCallActivity.start(this)
-                // If Android blocked the start, ring with the banner after all rather than silently.
-                handler.postDelayed({
-                    if (!InCallActivity.isFullScreen && CallManager.idOf(call) != null &&
-                        CallManager.stateOf(call) == Call.STATE_RINGING
-                    ) CallNotifications.showIncoming(this, id, call)
-                }, 1500)
+                CallOpenTrace.mark("start_requested")
+                fallBackToBanner(id, call, secondChance = true)
             }
             val announce = prefs["announceCalls"]
             if (announce == "always" || (announce == "headset" && headsetConnected())) announce(call)
@@ -104,9 +118,27 @@ class DialerInCallService : InCallService() {
         // Warm the call screen's Flutter engine only now: building it (~0.5 s on a cold start) used
         // to hold up the ringing notification while vivo's flash and edge glow already ran.
         InCallEngine.ensure(this)
+        CallOpenTrace.mark("engine_ready")
+    }
+
+    /** If Android blocked the call screen, ring with the banner after all rather than silently. */
+    private fun fallBackToBanner(id: String, call: Call, secondChance: Boolean) {
+        handler.postDelayed({
+            if (InCallActivity.isFullScreen || CallManager.idOf(call) == null ||
+                CallManager.stateOf(call) != Call.STATE_RINGING
+            ) return@postDelayed
+            // Created but not shown yet (a slow phone): another wait, not a banner over it.
+            if (secondChance && InCallActivity.isOpening) {
+                fallBackToBanner(id, call, secondChance = false)
+            } else {
+                CallOpenTrace.mark("fallback_banner")
+                CallNotifications.showIncoming(this, id, call)
+            }
+        }, 1500)
     }
 
     override fun onCallRemoved(call: Call) {
+        CallOpenTrace.ringingEnded(CallManager.idOf(call))
         CallManager.onCallRemoved(call)
         if (CallManager.all().none { (_, c) -> CallManager.stateOf(c) == Call.STATE_RINGING }) {
             CallFlash.stop()
@@ -125,6 +157,7 @@ class DialerInCallService : InCallService() {
     /** Settings › Answer/End calls: a buzz on answer and hang-up, and the speaker on answer. */
     fun onStateChanged(call: Call, from: Int?, to: Int) {
         if (from == Call.STATE_RINGING) {
+            CallOpenTrace.ringingEnded(CallManager.idOf(call))
             onTts { stop() }
             CallFlash.stop()
             if (CallManager.all().none { (_, c) -> CallManager.stateOf(c) == Call.STATE_RINGING }) VipRing.restore(this)
@@ -197,23 +230,31 @@ class DialerInCallService : InCallService() {
         CallManager.notifyChanged()
     }
 
-    /**
-     * Screen off at the ear: only for a live call on the earpiece, never while ringing, and only
-     * while the full call screen is up (not in vivo's island or a small floating window).
-     */
+    /** Screen off at the ear; see [proximityWanted]. */
     fun updateProximity() {
         val lock = proximityLock ?: return
-        val states = CallManager.all().map { CallManager.stateOf(it.second) }
 
         @Suppress("DEPRECATION") // CallAudioState still reports the route on API 34+
-        val onEarpiece = callAudioState?.route?.let {
-            it == CallAudioState.ROUTE_EARPIECE || it == CallAudioState.ROUTE_WIRED_HEADSET
-        } ?: true
+        val onEarpiece = callAudioState?.route?.let { it == CallAudioState.ROUTE_EARPIECE } ?: true
         // Settings › Proximity sensor; a change mid-call applies at the next route or state change.
-        val wanted = CallPrefs.read(this)["proximitySensor"] != false &&
-            InCallActivity.isFullScreen && onEarpiece && Call.STATE_RINGING !in states &&
-            states.any { it == Call.STATE_ACTIVE || it == Call.STATE_DIALING || it == Call.STATE_CONNECTING }
+        val wanted = proximityWanted(
+            CallPrefs.read(this)["proximitySensor"] != false, onEarpiece,
+            CallManager.all().map { CallManager.stateOf(it.second) }, pocketGuard,
+        )
         if (wanted && !lock.isHeld) lock.acquire()
         if (!wanted && lock.isHeld) lock.release(PowerManager.RELEASE_FLAG_WAIT_FOR_NO_PROXIMITY)
     }
 }
+
+/**
+ * Whether the ear sensor runs, as in vivo's and Android's own phone apps: on the earpiece only (a
+ * wired headset, speaker or Bluetooth keeps the screen on), for a live call whether or not the call
+ * screen is up. While a call rings, only as a pocket guard: when the screen was already off as the
+ * call came in, a covered sensor keeps it off, so the phone can't be answered in a pocket.
+ */
+internal fun proximityWanted(enabled: Boolean, onEarpiece: Boolean, states: List<Int>, pocketGuard: Boolean): Boolean =
+    enabled && onEarpiece && if (Call.STATE_RINGING in states) {
+        pocketGuard
+    } else {
+        states.any { it == Call.STATE_ACTIVE || it == Call.STATE_DIALING || it == Call.STATE_CONNECTING }
+    }

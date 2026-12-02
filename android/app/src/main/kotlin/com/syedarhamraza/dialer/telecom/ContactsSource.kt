@@ -144,6 +144,6 @@ object ContactsSource {
         return resolver.update(Data.CONTENT_URI, set, "${Data._ID} = ?", arrayOf("${chosen.first}")) > 0
     }
 
-    /** Digits only, last 10: the Dart side's numberKey (call_log.dart). */
-    fun numberKey(number: String): String = number.filter(Char::isDigit).takeLast(10)
+    /** The Dart side's numberKey (call_log.dart): [NumberKey]. */
+    fun numberKey(number: String): String = NumberKey.of(number)
 }

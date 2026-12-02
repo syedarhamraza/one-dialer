@@ -37,7 +37,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
 object CallNotifications {
-    private const val CHANNEL_INCOMING = "incoming_calls"
+    const val CHANNEL_INCOMING = "incoming_calls"
     private const val CHANNEL_INCOMING_QUIET = "incoming_calls_quiet"
     // shortcut: vivo has no call scene (sic "METTING" = meetings); switch if vivo adds one.
     private const val VIVO_SCENE = "METTING"
@@ -47,8 +47,47 @@ object CallNotifications {
     /** Whether the ringing notification was last posted without its pop-up for Full screen. */
     private var postedForScreen = false
 
-    /** [screenOpening]: Settings › Incoming call reminders › Full screen is opening the call screen. */
-    fun showIncoming(context: Context, callId: String, call: Call, screenOpening: Boolean = false) {
+    /**
+     * Whether the ringing channel may pop up: as a banner, and over the lock screen as the call
+     * screen (Android's full-screen intent needs a high-importance channel too). Users turn it down
+     * from a long-press on the notification; it doesn't exist until the first call.
+     */
+    fun ringChannelPopsUp(context: Context): Boolean =
+        (context.getSystemService(NotificationManager::class.java).getNotificationChannel(CHANNEL_INCOMING)?.importance
+            ?: NotificationManager.IMPORTANCE_HIGH) >= NotificationManager.IMPORTANCE_HIGH
+
+    /**
+     * Android 14+ lets users revoke full-screen intents; without them calls only show in the shade.
+     * vivo reports the permission granted but refuses it until its own switch is turned on, which
+     * sets the app op to allowed (it stays "default" until then), so on vivo that's what counts.
+     */
+    fun fullScreenAllowed(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return true
+        if (callStyleRefused) return false // the skin strips them anyway
+        if (!context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()) return false
+        if (!Build.MANUFACTURER.equals("vivo", ignoreCase = true)) return true
+        return context.getSystemService(android.app.AppOpsManager::class.java).unsafeCheckOpNoThrow(
+            "android:use_full_screen_intent", android.os.Process.myUid(), context.packageName,
+        ) == android.app.AppOpsManager.MODE_ALLOWED
+    }
+
+    /**
+     * Whether the ringing notification puts the call on screen by itself: a banner while [unlocked]
+     * (vivo's island card there), the call screen over the lock screen. With notifications off,
+     * the channel turned down or full-screen intents refused, the call would only ring.
+     */
+    fun popsUp(context: Context, unlocked: Boolean): Boolean {
+        if (!context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()) return false
+        if (unlocked && vivoIsland) return true // the island card rides the quiet channel
+        return ringChannelPopsUp(context) && (unlocked || fullScreenAllowed(context))
+    }
+
+    /**
+     * [screenOpening]: the call screen is opening by itself (Settings › Incoming call reminders ›
+     * Full screen, or nothing else would pop up), so the notification stays quiet.
+     * [refresh]: the caller's photo arrived; update the notification without popping it up again.
+     */
+    fun showIncoming(context: Context, callId: String, call: Call, screenOpening: Boolean = false, refresh: Boolean = false) {
         postedForScreen = screenOpening
         val res = AppLanguage.localized(context).resources
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -67,6 +106,8 @@ object CallNotifications {
         )
 
         val details = call.details
+        // Never waits: a photo still being looked up shows when it arrives (photoArrived).
+        val photo = callerIcon(context, details.handle?.schemeSpecificPart, wait = false)
         // Saved contact name first (Telecom looks it up), like the call screen.
         val caller = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) details.contactDisplayName else null)
             ?: Vault.nameFor(context, details.handle?.schemeSpecificPart)
@@ -97,6 +138,7 @@ object CallNotifications {
             .setContentIntent(fullScreen)
             // CallStyle still needs a full-screen intent; not high priority when the island pops up instead.
             .setFullScreenIntent(fullScreen, !quiet)
+            .setOnlyAlertOnce(refresh)
 
         // On an unlocked vivo our island card is the pop-up (below), and a CallStyle call would get
         // vivo's own call island next to it, so it's plain actions there, as in updateOngoing.
@@ -104,8 +146,7 @@ object CallNotifications {
         // them on the lock screen, which left no way back after leaving the call screen there.
         val styled = callStyle(manager) && !(island && !screenOpening)
         if (styled) {
-            val person = Person.Builder().setName(caller).setIcon(callerIcon(context, details.handle?.schemeSpecificPart))
-                .setImportant(true).build()
+            val person = Person.Builder().setName(caller).setIcon(photo).setImportant(true).build()
             builder.setStyle(Notification.CallStyle.forIncomingCall(person, decline, answer))
         } else {
             builder.addAction(Notification.Action.Builder(null, res.getString(R.string.decline), decline).build())
@@ -117,8 +158,7 @@ object CallNotifications {
             builder.addExtras(Bundle().apply { putBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING, true) })
             builder.setShortCriticalText(res.getString(R.string.island_incoming)) // see updateOngoing
         }
-        val icon = callerIcon(context, details.handle?.schemeSpecificPart)
-            ?: Icon.createWithResource(context, R.drawable.island_caller) // LetterAvatar's no-photo person
+        val icon = photo ?: Icon.createWithResource(context, R.drawable.island_caller) // LetterAvatar's no-photo person
         if (island && !screenOpening) {
             // Answering here keeps the call in the island; the full call screen is a tap away.
             val answerHere = CallActionReceiver.pendingIntent(context, CallActionReceiver.ACTION_ANSWER_IN_ISLAND, callId)
@@ -139,9 +179,11 @@ object CallNotifications {
             )
         }
 
-        if (!post(manager, ID_INCOMING, builder.build()) && styled) {
+        if (post(manager, ID_INCOMING, builder.build())) {
+            if (oplusCapsule) CapsuleTrace.record(context, ID_INCOMING, requested = !quiet && unlocked)
+        } else if (styled) {
             callStyleRefused = true
-            showIncoming(context, callId, call, screenOpening) // once more, with plain Answer and Decline
+            showIncoming(context, callId, call, screenOpening, refresh) // once more, with plain Answer and Decline
         }
     }
 
@@ -453,16 +495,27 @@ object CallNotifications {
     /** Looked up once per number while calls last; the ongoing notification updates often. */
     private val photos = HashMap<String, Icon?>()
 
-    private fun callerIcon(context: Context, number: String?): Icon? {
+    /**
+     * Starts looking up [number]'s photo before the call rings (the screening service answers
+     * first), so the ringing notification usually has it without waiting.
+     */
+    fun prefetchPhoto(context: Context, number: String?) {
+        if (!number.isNullOrBlank() && number !in photos) photoJob(context, number)
+    }
+
+    /**
+     * [wait]: let the post wait briefly for a photo still being looked up. The ringing notification
+     * never does: it went up 300-600 ms late on a slow contacts provider while the phone already rang.
+     */
+    private fun callerIcon(context: Context, number: String?, wait: Boolean = true): Icon? {
         if (number.isNullOrBlank()) return null
         // Not getOrPut: it treats a cached null (no photo, most callers) as missing and queried
         // contacts again on every update of the ongoing notification.
         if (number in photos) return photos[number]
         // The contacts provider can stall for seconds (an ANR from onCallAdded on realme), so the
-        // lookup runs off the main thread and the post waits briefly; a slow photo shows from the
-        // next update of the notification instead.
-        val app = context.applicationContext
-        val job = photoLookups.getOrPut(number) { photoThreads.submit<Icon?> { lookupPhoto(app, number) } }
+        // lookup runs off the main thread; a slow photo shows from the next update instead.
+        val job = photoJob(context, number)
+        if (!wait) return null
         return try {
             job.get(PHOTO_WAIT_MS, TimeUnit.MILLISECONDS).also {
                 photos[number] = it
@@ -477,8 +530,28 @@ object CallNotifications {
         }
     }
 
+    private fun photoJob(context: Context, number: String): Future<Icon?> {
+        val app = context.applicationContext
+        return photoLookups.getOrPut(number) {
+            photoThreads.submit<Icon?> { lookupPhoto(app, number).also { main.post { photoArrived(app, number, it) } } }
+        }
+    }
+
+    /** On the main thread, like every other use of [photos] and [photoLookups]. */
+    private fun photoArrived(context: Context, number: String, icon: Icon?) {
+        if (photoLookups.remove(number) == null) return // a waiting post took it, or the calls ended
+        photos[number] = icon
+        // vivo pops its island card again on every post (and drops posts too close together).
+        if (icon == null || vivoIsland) return
+        val (id, call) = CallManager.all().firstOrNull { (_, c) ->
+            CallManager.stateOf(c) == Call.STATE_RINGING && c.details.handle?.schemeSpecificPart == number
+        } ?: return
+        showIncoming(context, id, call, screenOpening = postedForScreen, refresh = true)
+    }
+
     private val photoLookups = HashMap<String, Future<Icon?>>()
     private val photoThreads = Executors.newCachedThreadPool()
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
     private const val PHOTO_WAIT_MS = 300L
 
     /** Some skins (ColorOS) show a person's icon as-is, so round it like the call screen's avatar. */

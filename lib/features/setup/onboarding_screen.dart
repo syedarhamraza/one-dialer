@@ -371,6 +371,20 @@ class _HealthCardState extends State<_HealthCard> with WidgetsBindingObserver {
           l10n.fullScreenOffSubtitle,
           () => _telecom.openSystemSettings('fullScreen'),
         ),
+      if (health['ringPopupAllowed'] == false)
+        healthProblem(
+          context,
+          l10n.ringPopupOff,
+          l10n.ringPopupOffSubtitle,
+          () => _telecom.openSystemSettings('ringChannel'),
+        ),
+      if (health['xiaomiPopupsAllowed'] == false)
+        healthProblem(
+          context,
+          l10n.xiaomiPopupsOff,
+          l10n.xiaomiPopupsOffSubtitle,
+          () => _telecom.openSystemSettings('xiaomiPermissions'),
+        ),
       if (!_bluetoothNames)
         healthProblem(context, l10n.bluetoothNamesHidden, l10n.bluetoothNamesHiddenSubtitle, () async {
           await allowBluetoothNames();

@@ -23,6 +23,7 @@ import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
 import android.telecom.VideoProfile
 import com.syedarhamraza.dialer.telecom.BlockingPrefs
+import com.syedarhamraza.dialer.telecom.CallNotifications
 import com.syedarhamraza.dialer.telecom.CallLogSource
 import com.syedarhamraza.dialer.telecom.CallManager
 import com.syedarhamraza.dialer.telecom.ContactsSource
@@ -106,6 +107,7 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
     var pendingContactAction: Map<String, String?>? = null
 
     init {
+        com.syedarhamraza.dialer.telecom.NumberKey.attach(context)
         methods.setMethodCallHandler(this)
         data.setMethodCallHandler { call, result -> readData(call, result) }
         callLogData.setMethodCallHandler { call, result -> readData(call, result) }
@@ -245,6 +247,9 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
                     NumberDisplay.of(context, n).let { mapOf("formatted" to it?.formatted, "location" to it?.location) }
                 }
             }
+            "numberHome" -> result.success(
+                com.syedarhamraza.dialer.telecom.NumberKey.home()?.let { mapOf("code" to it.code, "trunk" to it.trunk) },
+            )
             "formatAsYouType" -> result.success(NumberDisplay.asYouType(context, call.argument<String>("number").orEmpty()))
             "setRingtone" -> inBackground(result) {
                 ContactExtras.setRingtone(context, call.argument<String>("contactId")!!, call.argument<String>("uri"))
@@ -578,7 +583,9 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
         return mapOf(
             "isDefaultDialer" to isDefaultDialer(),
             "notificationsEnabled" to notifications.areNotificationsEnabled(),
-            "fullScreenAllowed" to fullScreenAllowed(notifications),
+            "fullScreenAllowed" to CallNotifications.fullScreenAllowed(context),
+            "ringPopupAllowed" to CallNotifications.ringChannelPopsUp(context),
+            "xiaomiPopupsAllowed" to xiaomiPopupsAllowed(),
             "screensCalls" to roles.isRoleHeld(RoleManager.ROLE_CALL_SCREENING),
             // VIP calls leave Silent, which Android counts as a Do Not Disturb change.
             "dndAccess" to notifications.isNotificationPolicyAccessGranted,
@@ -590,17 +597,23 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
     }
 
     /**
-     * Android 14+ lets users revoke full-screen intents; without them calls only show in the shade.
-     * vivo reports the permission granted but refuses it until its own switch is turned on, which
-     * sets the app op to allowed (it stays "default" until then), so on vivo that's what counts.
+     * Xiaomi (MIUI, HyperOS) keeps the call screen off the lock screen and out of the background
+     * behind its own permissions, Other permissions › Show on lock screen and Display pop-up windows
+     * while running in the background (app ops 10020 and 10021). Only a clear "denied" counts:
+     * a wrong warning would nag on every launch.
      */
-    private fun fullScreenAllowed(notifications: android.app.NotificationManager): Boolean {
-        if (android.os.Build.VERSION.SDK_INT < 34) return true
-        if (!notifications.canUseFullScreenIntent()) return false
-        if (!android.os.Build.MANUFACTURER.equals("vivo", ignoreCase = true)) return true
-        return context.getSystemService(android.app.AppOpsManager::class.java).unsafeCheckOpNoThrow(
-            "android:use_full_screen_intent", android.os.Process.myUid(), context.packageName,
-        ) == android.app.AppOpsManager.MODE_ALLOWED
+    private fun xiaomiPopupsAllowed(): Boolean {
+        if (android.os.Build.MANUFACTURER.lowercase() !in setOf("xiaomi", "redmi", "poco")) return true
+        val ops = context.getSystemService(android.app.AppOpsManager::class.java)
+        val check = runCatching {
+            android.app.AppOpsManager::class.java.getMethod(
+                "checkOpNoThrow", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, String::class.java,
+            )
+        }.getOrNull() ?: return true
+        return listOf(10020, 10021).none { op ->
+            val mode = runCatching { check.invoke(ops, op, android.os.Process.myUid(), context.packageName) as Int }.getOrNull()
+            mode == android.app.AppOpsManager.MODE_IGNORED || mode == android.app.AppOpsManager.MODE_ERRORED
+        }
     }
 
     /** Opens the system screen that fixes a [callHealth] problem, or a web page (`url:` prefix). */
@@ -662,7 +675,26 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
             page != null && page.startsWith("url:") -> android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(page.removePrefix("url:")))
             else -> android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg"))
         }.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-        val intents = if (page == "sim") simPages() else listOf(intent)
+        val intents = when (page) {
+            "sim" -> simPages()
+            // The ringing channel's own page (its Pop on screen switch), else the app's notifications.
+            "ringChannel" -> listOf(
+                android.content.Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, pkg)
+                    .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, CallNotifications.CHANNEL_INCOMING),
+                android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, pkg),
+            )
+            // Xiaomi's Other permissions page for the app, else the app's info page that links to it.
+            "xiaomiPermissions" -> listOf(
+                android.content.Intent("miui.intent.action.APP_PERM_EDITOR")
+                    .setClassName("com.miui.securitycenter", "com.miui.permcenter.permissions.PermissionsEditorActivity")
+                    .putExtra("extra_pkgname", pkg),
+                android.content.Intent("miui.intent.action.APP_PERM_EDITOR").putExtra("extra_pkgname", pkg),
+                intent,
+            )
+            else -> listOf(intent)
+        }
         val opened = intents.any { runCatching { context.startActivity(it.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess }
         if (opened) result.success(null) else result.error("NO_ACTIVITY", page, null)
     }

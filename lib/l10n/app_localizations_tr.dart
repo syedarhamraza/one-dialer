@@ -1339,6 +1339,19 @@ class AppLocalizationsTr extends AppLocalizations {
       'Gelen aramalar yalnızca bildirim olarak görünür';
 
   @override
+  String get ringPopupOff => 'Arama açılır pencereleri kapalı';
+
+  @override
+  String get ringPopupOffSubtitle => 'Gelen aramalar ekranda açılamıyor';
+
+  @override
+  String get xiaomiPopupsOff => 'Arama ekranı engellendi';
+
+  @override
+  String get xiaomiPopupsOffSubtitle =>
+      'Diğer izinler\'de kilit ekranı ve açılır pencerelere izin verin';
+
+  @override
   String get blockingPausedShort =>
       'Aramalarınızı başka bir uygulama denetliyor';
 
@@ -2201,6 +2214,10 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get fullScreenAsk =>
       'Gelen aramalar yalnızca bildirim panelinde görünüyor. Sonraki sayfada One Dialer için tam ekran bildirimleri açın. Zaten açık görünüyorsa kapatıp yeniden açın.';
+
+  @override
+  String get xiaomiPopupsAsk =>
+      'Gelen aramalar arama ekranını açamıyor. Sonraki sayfada, Diğer izinler altında Kilit ekranında göster ve Arka planda çalışırken açılır pencereleri göster seçeneklerine izin verin.';
 
   @override
   String get notNow => 'Şimdi değil';
