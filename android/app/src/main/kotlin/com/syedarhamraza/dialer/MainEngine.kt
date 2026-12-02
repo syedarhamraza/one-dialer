@@ -16,8 +16,8 @@ import io.flutter.embedding.engine.dart.DartExecutor
 object Engines {
     private var group: FlutterEngineGroup? = null
 
-    /** Runs [entrypoint] (`main` when null) in a new engine of the shared group. */
-    fun spawn(context: Context, entrypoint: String? = null): FlutterEngine {
+    /** Runs [entrypoint] (`main` when null) in a new engine of the shared group, passing it [args]. */
+    fun spawn(context: Context, entrypoint: String? = null, args: List<String>? = null): FlutterEngine {
         val app = context.applicationContext
         val group = group ?: FlutterEngineGroup(app).also { group = it }
         // Built only after the group exists: its constructor initializes the Flutter loader, which a
@@ -27,7 +27,7 @@ object Engines {
         } else {
             DartExecutor.DartEntrypoint(FlutterInjector.instance().flutterLoader().findAppBundlePath(), entrypoint)
         }
-        return group.createAndRunEngine(FlutterEngineGroup.Options(app).setDartEntrypoint(dart))
+        return group.createAndRunEngine(FlutterEngineGroup.Options(app).setDartEntrypoint(dart).setDartEntrypointArgs(args))
     }
 }
 

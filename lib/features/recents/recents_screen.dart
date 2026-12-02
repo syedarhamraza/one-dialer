@@ -99,8 +99,10 @@ class _RecentsScreenState extends State<RecentsScreen> {
   /// The newest note taken during one of [group]'s calls.
   String? _noteFor(CallGroup group) {
     final call = group.latest;
-    final notes = _notes[call.isPrivate || numberKey(call.number).isEmpty ? 'private' : numberKey(call.number)];
-    if (notes == null) return null;
+    final keys = call.isPrivate || numberKey(call.number).isEmpty
+        ? {'private'}
+        : {numberKey(call.number), legacyNumberKey(call.number)}; // notes saved before the key knew the country
+    final notes = [for (final key in keys) ...?_notes[key]];
     String? newest;
     DateTime? newestAt;
     for (final (at, text) in notes) {

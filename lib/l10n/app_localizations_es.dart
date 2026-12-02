@@ -1351,6 +1351,20 @@ class AppLocalizationsEs extends AppLocalizations {
       'Las llamadas entrantes solo aparecen como notificación';
 
   @override
+  String get ringPopupOff => 'Llamadas emergentes desactivadas';
+
+  @override
+  String get ringPopupOffSubtitle =>
+      'Las llamadas entrantes no aparecen en pantalla';
+
+  @override
+  String get xiaomiPopupsOff => 'Pantalla de llamada bloqueada';
+
+  @override
+  String get xiaomiPopupsOffSubtitle =>
+      'Permite pantalla de bloqueo y ventanas emergentes en Otros permisos';
+
+  @override
   String get blockingPausedShort => 'Otra app filtra tus llamadas';
 
   @override
@@ -2220,6 +2234,10 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get fullScreenAsk =>
       'Las llamadas entrantes solo aparecen en el panel de notificaciones. En la página siguiente, activa las notificaciones a pantalla completa para One Dialer. Si ya parece activado, desactívalo y vuelve a activarlo.';
+
+  @override
+  String get xiaomiPopupsAsk =>
+      'Las llamadas entrantes no pueden abrir la pantalla de llamada. En la página siguiente, en Otros permisos, permite Mostrar en pantalla de bloqueo y Mostrar ventanas emergentes mientras se ejecuta en segundo plano.';
 
   @override
   String get notNow => 'Ahora no';

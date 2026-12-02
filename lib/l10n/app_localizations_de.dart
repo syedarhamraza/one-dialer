@@ -1353,6 +1353,20 @@ class AppLocalizationsDe extends AppLocalizations {
       'Eingehende Anrufe erscheinen nur als Benachrichtigung';
 
   @override
+  String get ringPopupOff => 'Anruf-Pop-ups sind aus';
+
+  @override
+  String get ringPopupOffSubtitle =>
+      'Eingehende Anrufe erscheinen nicht auf dem Bildschirm';
+
+  @override
+  String get xiaomiPopupsOff => 'Anrufbildschirm blockiert';
+
+  @override
+  String get xiaomiPopupsOffSubtitle =>
+      'Sperrbildschirm und Pop-up-Fenster unter Weitere Berechtigungen erlauben';
+
+  @override
   String get blockingPausedShort => 'Eine andere App prüft deine Anrufe';
 
   @override
@@ -2220,6 +2234,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get fullScreenAsk =>
       'Eingehende Anrufe erscheinen nur in der Benachrichtigungsleiste. Schalte auf der nächsten Seite Vollbild-Benachrichtigungen für One Dialer ein. Wenn es schon an aussieht, schalte es aus und wieder ein.';
+
+  @override
+  String get xiaomiPopupsAsk =>
+      'Eingehende Anrufe können den Anrufbildschirm nicht öffnen. Erlaube auf der nächsten Seite unter Weitere Berechtigungen „Auf Sperrbildschirm anzeigen“ und „Pop-up-Fenster beim Ausführen im Hintergrund anzeigen“.';
 
   @override
   String get notNow => 'Nicht jetzt';

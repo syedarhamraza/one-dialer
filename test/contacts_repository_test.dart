@@ -50,20 +50,31 @@ void main() {
     expect(ContactsRepository.samePhoto(null, changed), sameInstance(changed));
   });
 
-  testWidgets('the call screen keeps its first load when contacts change', (tester) async {
-    var loads = 0;
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('com.syedarhamraza.dialer/data'), (_) async {
-      loads++;
-      return const [];
+  testWidgets('the call screen looks up only its caller, matched as Android matches them', (tester) async {
+    final asked = <MethodCall>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('com.syedarhamraza.dialer/data'), (
+      call,
+    ) async {
+      asked.add(call);
+      return [
+        [
+          '7', 'Ann', null, null, null, false,
+          [
+            ['612 345 678', 'mobile', null, false],
+          ],
+          <String>[],
+        ],
+      ];
     });
-    final repo = ContactsRepository.instance..ignoreChanges = true;
-    repo.reload();
-    await tester.pump(const Duration(seconds: 1));
-    expect(loads, 0);
-    repo.ignoreChanges = false;
-    repo.reload();
-    await tester.pump(const Duration(seconds: 1));
-    expect(loads, 1);
+    final repo = ContactsRepository.instance;
+    // Saved without the country code: numberKey alone wouldn't match (a 9-digit country).
+    await Future.wait([repo.lookUp('+34 612 345 678'), repo.lookUp('+34612345678')]);
+    expect(asked.map((c) => '${c.method} ${(c.arguments as Map)['number']}'), ['lookupContacts +34 612 345 678']);
+    expect(repo.contactFor('+34 612 345 678')?.name, 'Ann');
+    expect(repo.contactFor('612 345 678')?.name, 'Ann');
+    repo.forgetCallers();
+    expect(repo.contactFor('+34 612 345 678'), isNull);
+    expect(repo.contacts.value, isEmpty);
   });
 
   testWidgets('a slow older load never replaces a newer one', (tester) async {
@@ -80,7 +91,7 @@ void main() {
       const MethodChannel('com.syedarhamraza.dialer/data'),
       (_) => ++loads == 1 ? slow.future : Future.value([row('New')]),
     );
-    final repo = ContactsRepository.instance..ignoreChanges = false;
+    final repo = ContactsRepository.instance;
     repo.reload();
     await tester.pump(const Duration(seconds: 1));
     repo.reload();
@@ -109,7 +120,7 @@ void main() {
         ],
       ];
     });
-    final repo = ContactsRepository.instance..ignoreChanges = false;
+    final repo = ContactsRepository.instance;
     repo.reload();
     await tester.pump(const Duration(seconds: 1));
     expect(repo.contacts.value.single.name, 'Ann');
@@ -142,7 +153,7 @@ void main() {
       const MethodChannel('com.syedarhamraza.dialer/data'),
       (_) async => [row('Ann')],
     );
-    final repo = ContactsRepository.instance..ignoreChanges = false;
+    final repo = ContactsRepository.instance;
     repo.reload();
     await tester.pump(const Duration(seconds: 1));
     await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 200))); // the file write

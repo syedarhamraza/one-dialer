@@ -98,8 +98,8 @@ abstract class AppLocalizations {
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
-    Locale('de'),
     Locale('en'),
+    Locale('de'),
     Locale('es'),
     Locale('it'),
     Locale('ru'),
@@ -2356,6 +2356,30 @@ abstract class AppLocalizations {
   /// **'Incoming calls only show as a notification'**
   String get fullScreenOffSubtitle;
 
+  /// No description provided for @ringPopupOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Call pop-ups are off'**
+  String get ringPopupOff;
+
+  /// No description provided for @ringPopupOffSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming calls can\'t pop up on screen'**
+  String get ringPopupOffSubtitle;
+
+  /// No description provided for @xiaomiPopupsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Call screen blocked'**
+  String get xiaomiPopupsOff;
+
+  /// No description provided for @xiaomiPopupsOffSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow lock screen and pop-up windows in Other permissions'**
+  String get xiaomiPopupsOffSubtitle;
+
   /// No description provided for @blockingPausedShort.
   ///
   /// In en, this message translates to:
@@ -3915,6 +3939,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Incoming calls only show in the notification shade. On the next page, turn on full-screen notifications for One Dialer. If it already looks on, turn it off and on again.'**
   String get fullScreenAsk;
+
+  /// No description provided for @xiaomiPopupsAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming calls can\'t open the call screen. On the next page, under Other permissions, allow Show on Lock screen and Display pop-up windows while running in the background.'**
+  String get xiaomiPopupsAsk;
 
   /// No description provided for @notNow.
   ///
