@@ -18,6 +18,7 @@ import 'core/security/app_lock.dart';
 import 'core/telecom/telecom_bridge.dart';
 import 'features/in_call/call_background.dart';
 import 'features/in_call/call_screen_widgets.dart';
+import 'features/recents/call_log.dart';
 import 'features/recents/call_log_repository.dart';
 import 'features/updates/presentation/update_controller.dart';
 import 'theme/one_ui_theme.dart';
@@ -103,19 +104,27 @@ void _profileServiceAddress() {
 }
 
 /// Runs on the pre-warmed engine started by `InCallEngine.kt` for the call screen.
+/// [args]: the phone's font name, then the SIM country's calling code and trunk prefix
+/// (`InCallEngine.kt`); each empty when unknown.
 @pragma('vm:entry-point')
-Future<void> inCallMain() async {
+Future<void> inCallMain(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   _profileServiceAddress();
   // Not awaited: the ringing screen's first frame mustn't wait on Firebase's round trips.
   unawaited(initCrashReporting(engine: 'in_call'));
-  // Awaited, unlike the rest: the theme is built once. One in-memory settings read, a few ms.
-  await _followSystemFont();
+  // Before the theme is built (once). Handed in, not asked for: a call to Android waited on its
+  // main thread, busy with the ringing call.
+  OneUITheme.followSystemFont(args.firstOrNull);
+  // Before the first caller is looked up: number keys depend on the country.
+  if (args case [_, final code, final trunk, ...] when code.isNotEmpty) {
+    numberHome = (code: code, trunk: trunk);
+  } else {
+    unawaited(TelecomBridge.instance.loadNumberHome()); // the SIM wasn't ready
+  }
   // Settings › Call screen effects, never awaited: a ringing call must not wait on storage. It
   // can change while this engine is cached, so it's read again whenever the call screen resumes.
   unawaited(DialerPrefs.instance.loadCallEffects());
   unawaited(DialerPrefs.instance.loadLanguage());
-  unawaited(TelecomBridge.instance.loadNumberHome());
   CallerLookup.start();
   AppLifecycleListener(
     onResume: () {

@@ -469,10 +469,15 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
                     CallLogSource.query(context)
                 }
                 "getContacts" -> ContactsSource.query(context)
+                "lookupContacts" -> ContactsSource.lookup(context, call.argument<String>("number").orEmpty())
                 else -> return result.notImplemented()
             }
         }
-        val query = if (call.method == "getCallLog") "call_log_query" else "contacts_query"
+        val query = when (call.method) {
+            "getCallLog" -> "call_log_query"
+            "lookupContacts" -> "caller_query"
+            else -> "contacts_query"
+        }
         LagDiagnostics.operation(engineName, query, android.os.SystemClock.uptimeMillis() - start)
         outcome.fold(
             onSuccess = { result.success(it) },

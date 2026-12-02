@@ -373,9 +373,9 @@ abstract final class CallerLookup {
   static CallSnapshot? latest;
 
   static void start() {
-    final repo = ContactsRepository.instance..ignoreChanges = true;
-    // Caller lookup must not prevent answering if a contacts provider is unavailable.
-    repo.start().catchError((Object _) {});
+    // Only the callers, never the whole contact list: reading it (seconds on big lists) competed
+    // with the ringing screen. A failed lookup just shows the number.
+    final repo = ContactsRepository.instance;
     final backgrounds = CallBackgrounds.instance;
     // Read now, not when the first call shows: the engine starts as a call arrives.
     backgrounds.load('all').catchError((Object _) {});
@@ -384,6 +384,7 @@ abstract final class CallerLookup {
       if (calls.isNotEmpty) backgrounds.load('all');
       for (final call in calls) {
         if (call.isPrivate || call.isConference) continue;
+        repo.lookUp(call.number ?? ''); // once per number; its answer calls prefetch again
         if (repo.contactFor(call.number ?? '') case final contact?) {
           repo.thumbnail(contact.id);
           // The header loads the full photo anyway; the backdrop shares it.
@@ -397,6 +398,7 @@ abstract final class CallerLookup {
     TelecomBridge.instance.callState.listen((s) {
       latest = s;
       if (s.calls.isEmpty) {
+        repo.forgetCallers();
         repo.forgetPhotos();
         backgrounds.forgetPhotos();
       }
