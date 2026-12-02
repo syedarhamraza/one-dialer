@@ -80,11 +80,13 @@ class DialerInCallService : InCallService() {
                 !getSystemService(KeyguardManager::class.java).isKeyguardLocked
             val openScreen = prefs["incomingStyle"] == "full" && !InCallActivity.isFullScreen && unlocked
             CallOpenTrace.begin(
-                id, style = prefs["incomingStyle"].toString(),
+                id, createdAt = call.details.creationTimeMillis, style = prefs["incomingStyle"].toString(),
                 // Locked, the full-screen intent opens it in either style.
                 screenExpected = openScreen || (!unlocked && !InCallActivity.isFullScreen), locked = !unlocked,
                 engineCold = !FlutterEngineCache.getInstance().contains(InCallEngine.ID),
                 mainEngine = com.syedarhamraza.dialer.MainEngine.running,
+                // The only call, yet the screen counts as up: a flag left on silences the call's pop-up.
+                staleScreen = InCallActivity.isFullScreen && CallManager.all().size == 1,
             )
             CallNotifications.showIncoming(this, id, call, screenOpening = openScreen)
             CallOpenTrace.mark("notified")

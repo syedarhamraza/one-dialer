@@ -10,21 +10,24 @@ import org.json.JSONObject
 class SlowIncomingCall(message: String) : Exception(message)
 
 /**
- * How long a ringing call takes to reach the screen, step by step, in ms after Telecom handed it to
- * us (`onCallAdded`). A slow one goes to Crashlytics as a [SlowIncomingCall] non-fatal, with each
+ * How long a ringing call takes to reach the screen, step by step, in ms after Android created the
+ * call (`Call.Details.creationTimeMillis`). Android rings right after our screening service answers
+ * ([screened]), so `added` minus `screened` is how long it rang before our code even got the call
+ * (Android starting the app's process: `process_started`), and `notified` when the banner or
+ * call-screen notification went up. A slow one goes to Crashlytics as a [SlowIncomingCall] non-fatal, with each
  * step as a custom key. Main thread only. Timings and device state only, never the number.
  * Beta diagnostics: see docs/beta-only.md.
  */
 object CallOpenTrace {
     /** Every step, so a report never carries a stale key from an earlier call (-1 = didn't happen). */
     private val steps = listOf(
-        "notified", "start_requested", "engine_ready", "activity_created", "activity_started",
+        "process_started", "screened", "added", "notified", "start_requested", "engine_ready", "activity_created", "activity_started",
         "first_frame", "fallback_banner", "ringing_ended",
     )
 
     /** A total past this is slow: users notice from about 1 s. */
-    private const val SLOW_SCREEN_MS = 1_200L
-    private const val SLOW_NOTIFICATION_MS = 700L
+    private const val SLOW_SCREEN_MS = 1_500L
+    private const val SLOW_NOTIFICATION_MS = 1_000L
     /** The screen from the moment Android creates it (after a banner tap) to its first frame. */
     private const val SLOW_DRAW_MS = 1_000L
 
@@ -32,19 +35,32 @@ object CallOpenTrace {
     private var origin = 0L
     private var trace = JSONObject()
 
-    /** A call started ringing; [screenExpected] when the call screen should open by itself. */
-    fun begin(id: String, style: String, screenExpected: Boolean, locked: Boolean, engineCold: Boolean, mainEngine: Boolean) {
+    /** When our screening service last answered Telecom (uptime ms); Telecom rings right after. */
+    @Volatile var screened = 0L
+
+    /**
+     * A call started ringing; [createdAt] is its `creationTimeMillis`, [screenExpected] when the
+     * call screen should open by itself.
+     */
+    fun begin(
+        id: String, createdAt: Long, style: String, screenExpected: Boolean, locked: Boolean,
+        engineCold: Boolean, mainEngine: Boolean, staleScreen: Boolean,
+    ) {
         if (callId != null) return // call waiting: keep timing the first one
         callId = id
-        origin = SystemClock.uptimeMillis()
+        val now = SystemClock.uptimeMillis()
+        origin = now - (System.currentTimeMillis() - createdAt).coerceIn(0, 60_000)
         trace = JSONObject()
             .put("style", style)
             .put("screen_expected", screenExpected)
             .put("locked", locked)
             .put("engine_cold", engineCold)
             .put("main_engine_running", mainEngine)
-            // Under ~10 s: Android started the process for this call (OEM killers make most calls this).
-            .put("process_age_ms", origin - Process.getStartUptimeMillis())
+            .put("stale_full_screen", staleScreen)
+            // Positive: Android started the app's process for this call (OEM killers make most calls this).
+            .put("process_started", Process.getStartUptimeMillis() - origin)
+            .put("added", now - origin)
+        screened.takeIf { it >= origin - 1_000 }?.let { trace.put("screened", it - origin) }
     }
 
     fun mark(step: String) {
@@ -74,6 +90,7 @@ object CallOpenTrace {
         val created = t.optLong("activity_created", -1)
         val notified = t.optLong("notified", -1)
         val reason = when {
+            t.optBoolean("stale_full_screen") -> "rang silently: call screen counted as already up"
             t.optBoolean("screen_expected") && frame < 0 -> "screen never drew"
             t.optBoolean("screen_expected") && frame > SLOW_SCREEN_MS -> "screen after ${frame} ms"
             frame >= 0 && created >= 0 && frame - created > SLOW_DRAW_MS -> "screen drew ${frame - created} ms after opening"
@@ -86,10 +103,9 @@ object CallOpenTrace {
             val crashlytics = FirebaseCrashlytics.getInstance()
             steps.forEach { crashlytics.setCustomKey("call_open_$it", t.optLong(it, -1)) }
             listOf("style", "outcome").forEach { crashlytics.setCustomKey("call_open_$it", t.optString(it)) }
-            listOf("screen_expected", "locked", "engine_cold", "main_engine_running").forEach {
+            listOf("screen_expected", "locked", "engine_cold", "main_engine_running", "stale_full_screen").forEach {
                 crashlytics.setCustomKey("call_open_$it", t.optBoolean(it))
             }
-            crashlytics.setCustomKey("call_open_process_age_ms", t.optLong("process_age_ms"))
             crashlytics.log("call_open $t")
             crashlytics.recordException(SlowIncomingCall("${t.optString("style")}: $reason"))
         } // No Firebase (no google-services.json): nothing to send to.
