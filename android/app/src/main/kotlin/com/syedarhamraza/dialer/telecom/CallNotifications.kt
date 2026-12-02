@@ -37,7 +37,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
 object CallNotifications {
-    private const val CHANNEL_INCOMING = "incoming_calls"
+    const val CHANNEL_INCOMING = "incoming_calls"
     private const val CHANNEL_INCOMING_QUIET = "incoming_calls_quiet"
     // shortcut: vivo has no call scene (sic "METTING" = meetings); switch if vivo adds one.
     private const val VIVO_SCENE = "METTING"
@@ -139,7 +139,9 @@ object CallNotifications {
             )
         }
 
-        if (!post(manager, ID_INCOMING, builder.build()) && styled) {
+        if (post(manager, ID_INCOMING, builder.build())) {
+            if (oplusCapsule) CapsuleTrace.record(context, ID_INCOMING, requested = !quiet && unlocked)
+        } else if (styled) {
             callStyleRefused = true
             showIncoming(context, callId, call, screenOpening) // once more, with plain Answer and Decline
         }
