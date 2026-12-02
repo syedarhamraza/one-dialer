@@ -1364,6 +1364,19 @@ class AppLocalizationsRu extends AppLocalizations {
       'Входящие вызовы показываются только как уведомление';
 
   @override
+  String get ringPopupOff => 'Всплывающие вызовы выключены';
+
+  @override
+  String get ringPopupOffSubtitle => 'Входящие вызовы не всплывают на экране';
+
+  @override
+  String get xiaomiPopupsOff => 'Экран вызова заблокирован';
+
+  @override
+  String get xiaomiPopupsOffSubtitle =>
+      'Разрешите экран блокировки и всплывающие окна в «Другие разрешения»';
+
+  @override
   String get blockingPausedShort => 'Вызовы проверяет другое приложение';
 
   @override
@@ -2242,6 +2255,10 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get fullScreenAsk =>
       'Входящие вызовы показываются только в панели уведомлений. На следующей странице включите полноэкранные уведомления для One Dialer. Если уже включено, выключите и включите снова.';
+
+  @override
+  String get xiaomiPopupsAsk =>
+      'Входящие вызовы не могут открыть экран вызова. На следующей странице в разделе «Другие разрешения» разрешите «Экран блокировки» и «Всплывающие окна в фоновом режиме».';
 
   @override
   String get notNow => 'Не сейчас';

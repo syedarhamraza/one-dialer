@@ -42,6 +42,7 @@ class InCallActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        current = java.lang.ref.WeakReference(this)
         WindowCompat.enableEdgeToEdge(window)
         CallManager.addListener(closeWhenIdle)
         answerFrom(intent)
@@ -70,23 +71,19 @@ class InCallActivity : FlutterActivity() {
 
     override fun onStart() {
         super.onStart()
-        setFullScreen(!isInMultiWindowMode)
+        CallManager.service?.updateProximity()
     }
 
     override fun onStop() {
-        setFullScreen(false)
-        CallNotifications.restoreAfterScreen(this)
+        // First, so isFullScreen already reads false below.
         super.onStop()
+        CallNotifications.restoreAfterScreen(this)
+        CallManager.service?.updateProximity()
     }
 
     // vivo's small floating window and picture-in-picture are multi-window: no ear sensor there.
     override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
         super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
-        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) setFullScreen(!isInMultiWindowMode)
-    }
-
-    private fun setFullScreen(shown: Boolean) {
-        isFullScreen = shown
         CallManager.service?.updateProximity()
     }
 
@@ -101,9 +98,24 @@ class InCallActivity : FlutterActivity() {
     override fun shouldDestroyEngineWithHost(): Boolean = false
 
     companion object {
-        /** Whether the call screen is up and full-screen; the ear sensor only runs then. */
-        var isFullScreen = false
-            private set
+        private var current = java.lang.ref.WeakReference<InCallActivity>(null)
+
+        /**
+         * Whether the call screen is up and full-screen; the ear sensor only runs then. Read from the
+         * screen itself: a screen already closing (a call ended, the next one ringing) isn't up, or
+         * the next call would ring without opening it.
+         */
+        val isFullScreen: Boolean
+            get() = current.get()?.let {
+                !it.isFinishing && !it.isDestroyed && !it.isInMultiWindowMode &&
+                    it.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+            } == true
+
+        /** Created and on its way up, not shown yet (a slow phone still attaching the call screen). */
+        val isOpening: Boolean
+            get() = current.get()?.let {
+                !it.isFinishing && !it.isDestroyed && !it.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+            } == true
 
         fun intent(context: Context): Intent =
             Intent(context, InCallActivity::class.java)
