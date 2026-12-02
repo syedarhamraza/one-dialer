@@ -19,12 +19,15 @@ object InCallEngine {
 
         val app = context.applicationContext
         // Spawned from the main engine's group when it runs: no second cold Dart boot. The phone's
-        // font (CallBridge's systemFontName) goes in with it: asking for it from Dart waited on
-        // Android's main thread, busy with the ringing call, before the screen could build.
+        // font (CallBridge's systemFontName) and the SIM's country (numberHome, for number keys) go
+        // in with it: asking for them from Dart waited on Android's main thread, busy with the
+        // ringing call, and the caller's lookup can't wait for the country.
         val font = runCatching {
             android.provider.Settings.System.getString(app.contentResolver, "current_typeface_name")
         }.getOrNull()
-        val engine = Engines.spawn(app, ENTRYPOINT, listOfNotNull(font))
+        com.syedarhamraza.dialer.telecom.NumberKey.attach(app)
+        val home = runCatching { com.syedarhamraza.dialer.telecom.NumberKey.home() }.getOrNull()
+        val engine = Engines.spawn(app, ENTRYPOINT, listOf(font.orEmpty(), home?.code.orEmpty(), home?.trunk.orEmpty()))
         bridge = CallBridge(app, engine.dartExecutor.binaryMessenger, "in_call")
         // The call screen shows carrier video as textures of this engine.
         com.syedarhamraza.dialer.telecom.VideoCalls.textures = engine.renderer
