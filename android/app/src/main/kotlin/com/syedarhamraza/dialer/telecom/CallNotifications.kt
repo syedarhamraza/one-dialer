@@ -120,8 +120,8 @@ object CallNotifications {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         // Answer opens the call screen, as on stock Android. On vivo (any Android, Banner or Full
-        // screen) and in ColorOS's capsule, answering unlocked keeps the call in the notification.
-        val answer = if (unlocked && (vivo || (oplusCapsule && !screenOpening))) {
+        // screen), answering unlocked keeps the call in the notification.
+        val answer = if (unlocked && vivo) {
             CallActionReceiver.pendingIntent(context, CallActionReceiver.ACTION_ANSWER_IN_ISLAND, callId)
         } else {
             CallActionReceiver.answerIntent(context, callId)
@@ -152,12 +152,9 @@ object CallNotifications {
             builder.addAction(Notification.Action.Builder(null, res.getString(R.string.decline), decline).build())
             builder.addAction(Notification.Action.Builder(null, res.getString(R.string.answer), answer).build())
         }
-        if (oplusCapsule && !quiet && unlocked) {
-            // ColorOS's capsule is fed by Live Updates; beside the banner only: with the call screen
-            // up (or opening over the lock screen) it doubled it.
-            builder.addExtras(Bundle().apply { putBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING, true) })
-            builder.setShortCriticalText(res.getString(R.string.island_incoming)) // see updateOngoing
-        }
+        // No Live Update request for ColorOS's capsule (Fluid Cloud, Live Alerts) any more: OnePlus
+        // on Android 16 reported the banner seconds late, and the capsule was all that set it apart
+        // from the stock CallStyle banner every other phone gets.
         val icon = photo ?: Icon.createWithResource(context, R.drawable.island_caller) // LetterAvatar's no-photo person
         if (island && !screenOpening) {
             // Answering here keeps the call in the island; the full call screen is a tap away.
@@ -179,9 +176,7 @@ object CallNotifications {
             )
         }
 
-        if (post(manager, ID_INCOMING, builder.build())) {
-            if (oplusCapsule) CapsuleTrace.record(context, ID_INCOMING, requested = !quiet && unlocked)
-        } else if (styled) {
+        if (!post(manager, ID_INCOMING, builder.build()) && styled) {
             callStyleRefused = true
             showIncoming(context, callId, call, screenOpening, refresh) // once more, with plain Answer and Decline
         }
@@ -264,19 +259,6 @@ object CallNotifications {
     /** Any vivo, island or not; the beta's stock property opts out as for the capsules. */
     private val vivo: Boolean by lazy {
         Build.MANUFACTURER.equals("vivo", ignoreCase = true) && systemProperty("debug.onedialer.stock") != "1"
-    }
-
-    /**
-     * OPPO, OnePlus and realme on Android 16+ share one capsule (Fluid Cloud / Live Alerts), fed by
-     * Live Updates; only the ringing call uses it, a connected call is Android's own notification.
-     * Every other phone (and these below 16) gets Android's own call notifications.
-     */
-    private val oplusCapsule: Boolean by lazy {
-        capsuleAndroid && (
-            Build.MANUFACTURER.lowercase() in setOf("oppo", "oneplus", "realme") ||
-            // ColorOS ported to another maker's phone still reports that maker; its ROM version doesn't.
-            systemProperty("ro.build.version.oplusrom").isNotEmpty()
-            )
     }
 
     /**
