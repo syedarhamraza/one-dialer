@@ -44,6 +44,10 @@ class CallLogRepository {
   /// cold boot) answers, as AOSP Dialer's AnnotatedCallLog does. In the cache folder: never backed up.
   Future<File> _cacheFile() async => File('${(await getApplicationCacheDirectory()).path}/call_log.json');
 
+  /// Before the first frame, so a cold start opens on a full Recents rather than filling it a few
+  /// frames later. Capped: a slow disk never holds the launch screen up.
+  Future<void> preloadCached() => _showCached().timeout(const Duration(milliseconds: 150), onTimeout: () {});
+
   Future<void> _showCached() async {
     final revision = _revision;
     try {

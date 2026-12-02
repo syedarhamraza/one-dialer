@@ -37,7 +37,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
 object CallNotifications {
-    private const val CHANNEL_INCOMING = "incoming_calls"
+    const val CHANNEL_INCOMING = "incoming_calls"
     private const val CHANNEL_INCOMING_QUIET = "incoming_calls_quiet"
     // shortcut: vivo has no call scene (sic "METTING" = meetings); switch if vivo adds one.
     private const val VIVO_SCENE = "METTING"

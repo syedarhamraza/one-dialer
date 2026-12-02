@@ -38,6 +38,7 @@ class DialerScreeningService : CallScreeningService() {
             CallLogSource.rememberBlocked(this, number)
         }
         respondToCall(details, response.build())
+        CallOpenTrace.screened = android.os.SystemClock.uptimeMillis()
         // Telecom rings once screening answers; a VIP's ringer goes up before that.
         if (incoming && !block) runCatching { VipRing.onIncoming(this, number) }
         // Telecom writes the log entry just after; fix it then too (also done on every read).
