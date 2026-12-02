@@ -119,9 +119,12 @@ object CallNotifications {
             context, 0, InCallActivity.intent(context),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        // Answer opens the call screen, as on stock Android. On vivo (any Android, Banner or Full
-        // screen) and in ColorOS's capsule, answering unlocked keeps the call in the notification.
-        val answer = if (unlocked && (vivo || (oplusCapsule && !screenOpening))) {
+        // Answer opens the call screen, as on stock Android. Unlocked, Settings › Keep answered calls
+        // in the banner keeps it in vivo's island, or ColorOS's capsule when Live Alerts may show it
+        // (realme has no such switch, OPPO ships it off: the answered call vanished into the shade).
+        val keep = unlocked && CallPrefs.read(context)["answerInBanner"] != false &&
+            (vivo || (oplusCapsule && !screenOpening && liveAlertsAllowed(manager)))
+        val answer = if (keep) {
             CallActionReceiver.pendingIntent(context, CallActionReceiver.ACTION_ANSWER_IN_ISLAND, callId)
         } else {
             CallActionReceiver.answerIntent(context, callId)
@@ -160,14 +163,13 @@ object CallNotifications {
         }
         val icon = photo ?: Icon.createWithResource(context, R.drawable.island_caller) // LetterAvatar's no-photo person
         if (island && !screenOpening) {
-            // Answering here keeps the call in the island; the full call screen is a tap away.
-            val answerHere = CallActionReceiver.pendingIntent(context, CallActionReceiver.ACTION_ANSWER_IN_ISLAND, callId)
+            // Answering here keeps the call in the island (unless turned off); the call screen is a tap away.
             builder.addExtras(
                 vivoIslandExtras(
                     create = true, caller, res.getString(R.string.incoming_call), icon, fullScreen,
                     buttons = listOf(
                         Icon.createWithResource(context, R.drawable.island_decline) to decline,
-                        Icon.createWithResource(context, R.drawable.island_answer) to answerHere,
+                        Icon.createWithResource(context, R.drawable.island_answer) to answer,
                     ),
                     glyph = Icon.createWithResource(context, R.drawable.island_phone),
                     rightTemplate = 4, // text + image; text only here
@@ -278,6 +280,10 @@ object CallNotifications {
             systemProperty("ro.build.version.oplusrom").isNotEmpty()
             )
     }
+
+    /** One Dialer's "Show in Live Alerts" switch is on: ColorOS answers false until it is. */
+    private fun liveAlertsAllowed(manager: NotificationManager): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA && manager.canPostPromotedNotifications()
 
     /**
      * Android 16+, where the capsules are used. Beta-only (docs/beta-only.md): after

@@ -1179,6 +1179,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get banner => 'Banner';
 
   @override
+  String get answerInBanner => 'Angenommene Anrufe im Banner lassen';
+
+  @override
+  String get answerInBannerSubtitle =>
+      'Nimmst du im Banner an, bleibt der Anruf klein oben auf dem Bildschirm. Aus: Der Anrufbildschirm öffnet sich';
+
+  @override
   String get fullScreen => 'Vollbild';
 
   @override

@@ -2062,6 +2062,18 @@ abstract class AppLocalizations {
   /// **'Banner'**
   String get banner;
 
+  /// No description provided for @answerInBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep answered calls in the banner'**
+  String get answerInBanner;
+
+  /// No description provided for @answerInBannerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Answering on the banner keeps the call small at the top of the screen. Off: the call screen opens'**
+  String get answerInBannerSubtitle;
+
   /// No description provided for @fullScreen.
   ///
   /// In en, this message translates to:

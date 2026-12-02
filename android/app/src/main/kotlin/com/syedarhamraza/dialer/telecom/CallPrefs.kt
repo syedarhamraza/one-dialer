@@ -14,6 +14,7 @@ object CallPrefs {
     /** Every setting with its default; the Dart side reads and writes these keys. */
     val DEFAULTS: Map<String, Any> = mapOf(
         "incomingStyle" to "banner", // or "full": the call screen opens while unlocked
+        "answerInBanner" to true, // Answer on the ringing banner keeps the call in vivo's island or Live Alerts (CallNotifications)
         "vibrateAnswerEnd" to true,
         "speakerDefault" to false,
         "proximitySensor" to true, // screen off at the ear during a call (DialerInCallService)

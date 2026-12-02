@@ -326,6 +326,8 @@
   "incomingCallReminders": "Eingehende Anrufe",
   "incomingFootnote": "Gilt nur für eingehende Anrufe, während dein Gerät entsperrt ist.",
   "banner": "Banner",
+  "answerInBanner": "Angenommene Anrufe im Banner lassen",
+  "answerInBannerSubtitle": "Nimmst du im Banner an, bleibt der Anruf klein oben auf dem Bildschirm. Aus: Der Anrufbildschirm öffnet sich",
   "fullScreen": "Vollbild",
   "announceCalls": "Eingehende Anrufe ansagen",
   "announceCallsSubtitle": "Sagt den Namen des Anrufers, während es klingelt",

@@ -326,6 +326,8 @@
   "incomingCallReminders": "Incoming calls",
   "incomingFootnote": "Applies only to incoming calls received when your device is unlocked.",
   "banner": "Banner",
+  "answerInBanner": "Keep answered calls in the banner",
+  "answerInBannerSubtitle": "Answering on the banner keeps the call small at the top of the screen. Off: the call screen opens",
   "fullScreen": "Full screen",
   "announceCalls": "Announce incoming calls",
   "announceCallsSubtitle": "Says the caller's name while it rings",

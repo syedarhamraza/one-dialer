@@ -326,6 +326,8 @@
   "incomingCallReminders": "Llamadas entrantes",
   "incomingFootnote": "Solo se aplica a las llamadas entrantes recibidas con el dispositivo desbloqueado.",
   "banner": "Banner",
+  "answerInBanner": "Mantener en el banner las llamadas respondidas",
+  "answerInBannerSubtitle": "Al responder desde el banner, la llamada queda pequeña en la parte superior de la pantalla. Si está desactivado, se abre la pantalla de llamada",
   "fullScreen": "Pantalla completa",
   "announceCalls": "Anunciar llamadas entrantes",
   "announceCallsSubtitle": "Dice el nombre de quien llama mientras suena",

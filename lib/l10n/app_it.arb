@@ -326,6 +326,8 @@
   "incomingCallReminders": "Chiamate in arrivo",
   "incomingFootnote": "Si applica solo alle chiamate ricevute quando il dispositivo è sbloccato.",
   "banner": "Banner",
+  "answerInBanner": "Mantieni nel banner le chiamate risposte",
+  "answerInBannerSubtitle": "Se rispondi dal banner, la chiamata resta piccola in cima allo schermo. Se disattivato, si apre la schermata di chiamata",
   "fullScreen": "Schermo intero",
   "announceCalls": "Annuncia chiamate in arrivo",
   "announceCallsSubtitle": "Pronuncia il nome di chi chiama mentre squilla",

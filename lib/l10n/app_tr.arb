@@ -326,6 +326,8 @@
   "incomingCallReminders": "Gelen aramalar",
   "incomingFootnote": "Yalnızca cihazınızın kilidi açıkken gelen aramalar için geçerlidir.",
   "banner": "Afiş",
+  "answerInBanner": "Yanıtlanan aramaları afişte tut",
+  "answerInBannerSubtitle": "Afişte yanıtladığınızda arama ekranın üstünde küçük kalır. Kapalıysa arama ekranı açılır",
   "fullScreen": "Tam ekran",
   "announceCalls": "Gelen aramaları sesli bildir",
   "announceCallsSubtitle": "Çalarken arayanın adını söyler",

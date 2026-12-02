@@ -1179,6 +1179,13 @@ class AppLocalizationsIt extends AppLocalizations {
   String get banner => 'Banner';
 
   @override
+  String get answerInBanner => 'Mantieni nel banner le chiamate risposte';
+
+  @override
+  String get answerInBannerSubtitle =>
+      'Se rispondi dal banner, la chiamata resta piccola in cima allo schermo. Se disattivato, si apre la schermata di chiamata';
+
+  @override
   String get fullScreen => 'Schermo intero';
 
   @override

@@ -258,7 +258,7 @@ class TelecomBridge {
   });
 
   /// Settings › Incoming call reminders and Answer/End calls (`CallPrefs.kt`, read by the call service):
-  /// `incomingStyle`, `vibrateAnswerEnd`, `speakerDefault`, `autoAnswer`, `autoAnswerDelay`.
+  /// `incomingStyle`, `answerInBanner`, `vibrateAnswerEnd`, `speakerDefault`, `autoAnswer`, `autoAnswerDelay`.
   /// Settings › Language: `system` or a language tag (`AppLanguage.kt`).
   /// SHA-256 (lowercase hex) of every certificate in this copy's signing history (`official_build.dart`).
   Future<List<String>?> signingCertHashes() => _methods.invokeListMethod<String>('signingCertHashes');
