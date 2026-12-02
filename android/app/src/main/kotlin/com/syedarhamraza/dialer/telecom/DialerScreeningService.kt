@@ -38,6 +38,8 @@ class DialerScreeningService : CallScreeningService() {
             CallLogSource.rememberBlocked(this, number)
         }
         respondToCall(details, response.build())
+        // Telecom rings right after this: start on the caller's photo for the ringing notification.
+        if (incoming && !block) CallNotifications.prefetchPhoto(this, number)
         // Telecom rings once screening answers; a VIP's ringer goes up before that.
         if (incoming && !block) runCatching { VipRing.onIncoming(this, number) }
         // Telecom writes the log entry just after; fix it then too (also done on every read).
