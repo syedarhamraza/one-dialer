@@ -37,6 +37,7 @@ Future<void> main() async {
     _followSystemFont(),
     AppLock.instance.load(), // and the lock: a locked app mustn't flash its content
     DialerApp.preloadSetup(), // and the role, so the first frame isn't a blank page
+    TelecomBridge.instance.loadNumberHome(), // and the country, before Recents groups by number
   ).wait;
   LagDiagnostics.startup('main_ready');
   DialerPrefs.instance.navStyle.addListener(_warmLiquidGlass);
@@ -99,6 +100,7 @@ Future<void> inCallMain() async {
   // can change while this engine is cached, so it's read again whenever the call screen resumes.
   unawaited(DialerPrefs.instance.loadCallEffects());
   unawaited(DialerPrefs.instance.loadLanguage());
+  unawaited(TelecomBridge.instance.loadNumberHome());
   CallerLookup.start();
   AppLifecycleListener(
     onResume: () {

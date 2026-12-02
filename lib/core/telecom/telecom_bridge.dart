@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../../features/recents/call_log.dart' show numberHome;
 import 'call_info.dart';
 
 /// Dart side of `CallBridge.kt`. Keep channel and method names in sync.
@@ -184,6 +185,16 @@ class TelecomBridge {
     return [
       for (final m in raw ?? const []) (formatted: m['formatted'] as String?, location: m['location'] as String?),
     ];
+  }
+
+  /// Loads [numberHome], the SIM country [numberKey] matches numbers in.
+  Future<void> loadNumberHome() async {
+    try {
+      final home = await _methods.invokeMapMethod<String, String>('numberHome');
+      if (home case {'code': final code, 'trunk': final trunk}) numberHome = (code: code, trunk: trunk);
+    } on PlatformException catch (e) {
+      debugPrint('numberHome: $e');
+    }
   }
 
   /// The keypad's number grouped as it's typed ("0333 333"); digits and a leading + only.
