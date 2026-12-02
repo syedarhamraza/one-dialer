@@ -318,6 +318,10 @@ class TelecomBridge {
   Future<List<List<Object?>>> getContacts() async =>
       await _data.invokeListMethod<List<Object?>>('getContacts') ?? const [];
 
+  /// The saved contacts Android matches to [number] (as Telecom names a caller), as [getContacts] rows.
+  Future<List<List<Object?>>> lookupContacts(String number) async =>
+      await _data.invokeListMethod<List<Object?>>('lookupContacts', {'number': number}) ?? const [];
+
   Future<void> deleteCalls(List<int> ids) => _methods.invokeMethod('deleteCalls', {'ids': ids});
 
   /// Marks missed calls seen and clears the missed-call notification.

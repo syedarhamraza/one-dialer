@@ -87,14 +87,16 @@ void _profileServiceAddress() {
 }
 
 /// Runs on the pre-warmed engine started by `InCallEngine.kt` for the call screen.
+/// [args]: the phone's font name (`InCallEngine.kt`), if it has one.
 @pragma('vm:entry-point')
-Future<void> inCallMain() async {
+Future<void> inCallMain(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   _profileServiceAddress();
   // Not awaited: the ringing screen's first frame mustn't wait on Firebase's round trips.
   unawaited(initCrashReporting(engine: 'in_call'));
-  // Awaited, unlike the rest: the theme is built once. One in-memory settings read, a few ms.
-  await _followSystemFont();
+  // Before the theme is built (once). Handed in, not asked for: a call to Android waited on its
+  // main thread, busy with the ringing call.
+  OneUITheme.followSystemFont(args.firstOrNull);
   // Settings › Call screen effects, never awaited: a ringing call must not wait on storage. It
   // can change while this engine is cached, so it's read again whenever the call screen resumes.
   unawaited(DialerPrefs.instance.loadCallEffects());

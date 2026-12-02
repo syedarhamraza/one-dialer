@@ -78,7 +78,7 @@ class ContactsRepository {
   /// The saved contact for [number], matched by [numberKey].
   DialerContact? contactFor(String number) {
     final key = numberKey(number);
-    return key.isEmpty ? null : _byNumber[key];
+    return key.isEmpty ? null : _byNumber[key] ?? _aliases[key];
   }
 
   /// The saved contact name for [number].
@@ -139,17 +139,50 @@ class ContactsRepository {
 
   /// Reloads once a burst of changes settles.
   void reload() {
-    if (ignoreChanges) return;
     _reload?.cancel();
     _reload = Timer(const Duration(milliseconds: 400), _load);
   }
 
   Timer? _reload;
 
-  /// Set by the cached in-call engine: it keeps its first load. flutter_contacts encodes the whole
-  /// list on Android's main thread, which froze the app for seconds after every call (Android
-  /// rewrites contacts then). Telecom still names a contact saved since (CallInfo.name).
-  bool ignoreChanges = false;
+  final _lookups = <String, Future<void>>{};
+
+  /// [lookUp]'s callers by their own [numberKey], for contacts whose saved number has another key.
+  final _aliases = <String, DialerContact>{};
+  int _lookupRound = 0;
+
+  /// The call screen's engine: adds only the contacts Android matches to [number], as Telecom
+  /// names a caller, instead of reading every contact ([start]), which took up to seconds on big
+  /// lists while the phone rang. Each number is asked once until [forgetCallers]. A contact found
+  /// here is [contactFor] [number] even when [numberKey] alone would miss it (9-digit countries).
+  Future<void> lookUp(String number) {
+    final key = numberKey(number);
+    if (key.isEmpty) return Future.value();
+    return _lookups[key] ??= () async {
+      final round = _lookupRound;
+      try {
+        final prefs = DialerPrefs.instance;
+        final rows = await TelecomBridge.instance.lookupContacts(number);
+        final found = _sorted(rows, prefs.nameOrder.value, prefs.sortBy.value);
+        if (found.isEmpty || round != _lookupRound) return; // nobody, or the calls already ended
+        final ids = {for (final c in contacts.value) c.id};
+        final entries = [...contacts.value, ...found.where((c) => ids.add(c.id))]
+          ..sort((a, b) => a.sortKey.compareTo(b.sortKey));
+        _aliases[key] = found.first;
+        _publish(entries);
+      } on Object {
+        // No contacts access or a provider error: the call shows the number (and Telecom's name).
+      }
+    }();
+  }
+
+  /// The calls ended: the next call looks its callers up again, so an edited contact turns up.
+  void forgetCallers() {
+    _lookupRound++;
+    _lookups.clear();
+    _aliases.clear();
+    _publish(const []);
+  }
 
   final _thumbnails = <String, Uint8List?>{};
   final _thumbnailLoads = <String, Future<Uint8List?>>{};
@@ -186,9 +219,9 @@ class ContactsRepository {
     }
   }();
 
-  /// The call screen's engine never reloads ([ignoreChanges]), so it forgets photos between
-  /// calls instead: a changed photo turns up on the next call, and photos of everyone who ever
-  /// rang don't pile up while the phone app's process lives (days).
+  /// The call screen's engine never reloads, so it forgets photos between calls instead: a changed
+  /// photo turns up on the next call, and photos of everyone who ever rang don't pile up while the
+  /// phone app's process lives (days).
   void forgetPhotos() {
     _fullPhotos.clear();
     _thumbnailLoads.clear();
