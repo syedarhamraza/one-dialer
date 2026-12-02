@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:developer' as developer;
 import 'dart:io';
 
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -72,8 +73,20 @@ Future<void> _followSystemFont() async {
   try {
     final name = await TelecomBridge.instance.systemFontName();
     OneUITheme.followSystemFont(name);
+    unawaited(_logSystemFont(name));
   } catch (error) {
     debugPrint('Could not read the system font: $error');
+  }
+}
+
+/// Reports show the font name the phone gave and the family the app picked for it.
+Future<void> _logSystemFont(String? name) async {
+  try {
+    await crashReportingStarted;
+    await FirebaseCrashlytics.instance.setCustomKey('font_system', name ?? '');
+    await FirebaseCrashlytics.instance.setCustomKey('font_family', OneUITheme.fontFamily);
+  } catch (_) {
+    // Firebase isn't set up (tests, builds without google-services.json).
   }
 }
 
