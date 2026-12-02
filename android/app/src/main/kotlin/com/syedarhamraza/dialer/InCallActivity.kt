@@ -79,7 +79,7 @@ class InCallActivity : FlutterActivity() {
         super.onStop()
     }
 
-    // vivo's small floating window and picture-in-picture are multi-window: no ear sensor there.
+    // vivo's small floating window and picture-in-picture are multi-window, not full screen.
     override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
         super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
         if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) setFullScreen(!isInMultiWindowMode)
@@ -87,7 +87,6 @@ class InCallActivity : FlutterActivity() {
 
     private fun setFullScreen(shown: Boolean) {
         isFullScreen = shown
-        CallManager.service?.updateProximity()
     }
 
     override fun onDestroy() {
@@ -101,7 +100,7 @@ class InCallActivity : FlutterActivity() {
     override fun shouldDestroyEngineWithHost(): Boolean = false
 
     companion object {
-        /** Whether the call screen is up and full-screen; the ear sensor only runs then. */
+        /** Whether the call screen is up and full-screen; the call notifications go quiet then. */
         var isFullScreen = false
             private set
 
