@@ -4,7 +4,7 @@ import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../features/recents/call_log.dart' show numberKey;
+import '../../features/recents/call_log.dart' show legacyNumberKey, numberKey;
 import '../crash_reporting.dart' show crashReportingStarted;
 import '../telecom/telecom_bridge.dart';
 
@@ -100,17 +100,28 @@ class DialerPrefs {
 
   /// Notes taken during calls live under `call_note_<number>_<millis>`, where millis is when the
   /// call's first note was saved; Recents matches them to the logged call by time.
-  static String _notePrefix(String number) {
-    final key = numberKey(number);
+  static String _notePrefix(String number, [String Function(String) keyOf = numberKey]) {
+    final key = keyOf(number);
     return 'call_note_${key.isEmpty ? 'private' : key}_';
   }
 
-  Future<String?> callNote(String number, DateTime at) =>
-      _prefs.getString('${_notePrefix(number)}${at.millisecondsSinceEpoch}');
+  /// [_notePrefix], then the one notes were saved under before [numberKey] knew the country.
+  static Set<String> _notePrefixes(String number) => {_notePrefix(number), _notePrefix(number, legacyNumberKey)};
+
+  Future<String?> callNote(String number, DateTime at) async {
+    for (final prefix in _notePrefixes(number)) {
+      if (await _prefs.getString('$prefix${at.millisecondsSinceEpoch}') case final note?) return note;
+    }
+    return null;
+  }
 
   /// Saves (or, when blank, removes) the note for the call with [number] begun at [at].
   Future<void> setCallNote(String number, DateTime at, String text) async {
     final key = '${_notePrefix(number)}${at.millisecondsSinceEpoch}';
+    // An older note for this call moves to the new key (or goes, when cleared).
+    for (final old in _notePrefixes(number).skip(1)) {
+      await _prefs.remove('$old${at.millisecondsSinceEpoch}');
+    }
     if (text.trim().isEmpty) {
       await _prefs.remove(key);
     } else {
@@ -121,12 +132,12 @@ class DialerPrefs {
 
   /// Every note for [number] with when it was taken, oldest first.
   Future<List<(DateTime, String)>> callNotes(String number) async {
-    final prefix = _notePrefix(number);
-    final keys = (await _prefs.getKeys()).where((k) => k.startsWith(prefix)).toSet();
+    final prefixes = _notePrefixes(number);
+    final keys = (await _prefs.getKeys()).where((k) => prefixes.any(k.startsWith)).toSet();
     if (keys.isEmpty) return const [];
     final notes = [
       for (final MapEntry(:key, :value) in (await _prefs.getAll(allowList: keys)).entries)
-        if ((value, int.tryParse(key.substring(prefix.length))) case (final String text, final int millis?))
+        if ((value, int.tryParse(key.substring(key.lastIndexOf('_') + 1))) case (final String text, final int millis?))
           (DateTime.fromMillisecondsSinceEpoch(millis), text),
     ]..sort((a, b) => a.$1.compareTo(b.$1));
     return notes;
