@@ -207,6 +207,20 @@ void main() {
     expect(nativeCalls.where((call) => call.method == 'placeCall'), isEmpty);
   });
 
+  test('only a copied phone number fills the keypad', () {
+    expect(phoneNumberIn(' +92 300 123-4567\n'), '+923001234567');
+    expect(phoneNumberIn('(0300) 1234567'), '03001234567');
+    expect(phoneNumberIn('tel:+923001234567'), '+923001234567');
+    expect(phoneNumberIn('112'), '112');
+    expect(phoneNumberIn('Call me at 0300 1234567'), isNull);
+    expect(phoneNumberIn('Order #12345'), isNull);
+    expect(phoneNumberIn('*123#'), isNull);
+    expect(phoneNumberIn('3+4'), isNull);
+    expect(phoneNumberIn('12'), isNull);
+    expect(phoneNumberIn('1234567890123456'), isNull);
+    expect(phoneNumberIn(''), isNull);
+  });
+
   test('field offsets skip the grouping spaces', () {
     expect(dialableOf('+92 311-935'), '+92311935');
     expect(rawIndex('0333 333', 6), 5);

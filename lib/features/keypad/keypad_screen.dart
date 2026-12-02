@@ -83,7 +83,7 @@ bool keypadTwoCallButtons(List<SimCard> sims) {
   return prefs.keypadSimButtons.value ?? (rule == 'menu' || (rule == 'phone' && !sims.any((s) => s.isDefault)));
 }
 
-class _KeypadScreenState extends State<KeypadScreen> {
+class _KeypadScreenState extends State<KeypadScreen> with WidgetsBindingObserver {
   final _telecom = TelecomBridge.instance;
   final _callKey = GlobalKey();
   bool _calling = false;
@@ -118,10 +118,36 @@ class _KeypadScreenState extends State<KeypadScreen> {
     widget.input.addListener(_syncField);
     _field.addListener(_onFieldChanged);
     _syncField();
+    WidgetsBinding.instance.addObserver(this);
+    widget.open.addListener(_fillFromClipboard);
+    _fillFromClipboard();
+  }
+
+  @override
+  void didUpdateWidget(KeypadScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive) _fillFromClipboard();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Android lets an app read the clipboard only while it has focus, which resumed means here.
+    if (state == AppLifecycleState.resumed) _fillFromClipboard();
+  }
+
+  /// A phone number copied since the keypad last looked fills the empty keypad, as ColorOS's
+  /// and Samsung's dialers do; each copy is read once (Android 12+ shows a toast for every read).
+  Future<void> _fillFromClipboard() async {
+    if (!widget.isActive || !widget.open.value || widget.input.value.isNotEmpty) return;
+    final text = await _telecom.newClipboardText().catchError((Object _) => null);
+    if (!mounted || widget.input.value.isNotEmpty) return;
+    if (phoneNumberIn(text ?? '') case final number?) widget.input.value = number;
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    widget.open.removeListener(_fillFromClipboard);
     widget.input.removeListener(_syncField);
     _field.dispose();
     _fieldFocus.dispose();
@@ -1039,11 +1065,24 @@ class _CallRow extends StatelessWidget {
   }
 }
 
-/// Appends the clipboard's dialable characters to [input].
+final _numberLike = RegExp(r'^(tel:)?\+?[0-9\s().\-/]+$', caseSensitive: false);
+
+/// The number in [text] (its digits, and a leading +) when the whole text is a phone number,
+/// as "+92 300 123-4567" or "(0300) 1234567" are; null for anything else, so words never paste.
+@visibleForTesting
+String? phoneNumberIn(String text) {
+  final trimmed = text.trim();
+  if (!_numberLike.hasMatch(trimmed)) return null;
+  final digits = trimmed.replaceAll(RegExp(r'[^0-9]'), '');
+  // 3 covers short numbers (112); 15 is the longest E.164 number.
+  if (digits.length < 3 || digits.length > 15) return null;
+  return (trimmed.replaceFirst(RegExp('^tel:', caseSensitive: false), '').startsWith('+') ? '+' : '') + digits;
+}
+
+/// Appends the clipboard's number to [input]; text that isn't a phone number is left out.
 Future<void> pasteNumber(ValueNotifier<String> input) async {
   final data = await Clipboard.getData(Clipboard.kTextPlain);
-  final digits = data?.text?.replaceAll(RegExp(r'[^0-9+*#,;]'), '') ?? '';
-  if (digits.isNotEmpty) input.value += digits;
+  if (phoneNumberIn(data?.text ?? '') case final number?) input.value += number;
 }
 
 /// The sheet's frosted backing: Calls blurred behind the keys, and a solid backing with

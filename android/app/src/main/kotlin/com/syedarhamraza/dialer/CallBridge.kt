@@ -250,6 +250,7 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
             "numberHome" -> result.success(
                 com.syedarhamraza.dialer.telecom.NumberKey.home()?.let { mapOf("code" to it.code, "trunk" to it.trunk) },
             )
+            "newClipboardText" -> result.success(newClipboardText())
             "formatAsYouType" -> result.success(NumberDisplay.asYouType(context, call.argument<String>("number").orEmpty()))
             "setRingtone" -> inBackground(result) {
                 ContactExtras.setRingtone(context, call.argument<String>("contactId")!!, call.argument<String>("uri"))
@@ -768,6 +769,20 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
         val component = ComponentName.unflattenFromString(id.substringBefore('|')) ?: return null
         return PhoneAccountHandle(component, id.substringAfter('|'))
     }
+
+    /**
+     * The clipboard's text, only the first time each copy is seen (by its timestamp, kept across
+     * launches), so Android 12+'s "pasted" toast shows once per copy. Null otherwise, or without focus.
+     */
+    private fun newClipboardText(): String? = runCatching {
+        val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+        val description = clipboard.primaryClipDescription ?: return null
+        if (!description.hasMimeType("text/*")) return null
+        val prefs = context.getSharedPreferences("keypad_clipboard", Context.MODE_PRIVATE)
+        if (prefs.getLong("seen", 0) == description.timestamp) return null
+        prefs.edit().putLong("seen", description.timestamp).apply()
+        clipboard.primaryClip?.getItemAt(0)?.text?.toString()
+    }.getOrNull()
 
     /**
      * `*#*#<digits>#*#*` goes to the app that registered it (Android allows this for the default
