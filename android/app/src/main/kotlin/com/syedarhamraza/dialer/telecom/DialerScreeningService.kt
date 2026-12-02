@@ -40,6 +40,8 @@ class DialerScreeningService : CallScreeningService() {
         }
         respondToCall(details, response.build())
         CallOpenTrace.screened = android.os.SystemClock.uptimeMillis()
+        // Telecom rings right after this: start on the caller's photo for the ringing notification.
+        if (incoming && !block) CallNotifications.prefetchPhoto(this, number)
         // Telecom rings once screening answers; a VIP's ringer goes up before that.
         if (incoming && !block) runCatching { VipRing.onIncoming(this, number) }
         // Telecom writes the log entry just after; fix it then too (also done on every read).
