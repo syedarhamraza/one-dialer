@@ -1043,6 +1043,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get flipCamera => 'Сменить камеру';
 
   @override
+  String get swapVideos => 'Поменять видео местами';
+
+  @override
   String get incomingVideo => 'Видеовызов';
 
   @override

@@ -277,6 +277,7 @@
   "cameraOff": "Turn camera off",
   "cameraOn": "Turn camera on",
   "flipCamera": "Flip camera",
+  "swapVideos": "Swap videos",
   "incomingVideo": "Video call",
   "incomingVideoCall": "Incoming video call",
   "videoUnavailable": "Video calling isn't available",

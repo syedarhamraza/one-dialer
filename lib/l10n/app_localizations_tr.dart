@@ -1018,6 +1018,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get flipCamera => 'Kamerayı çevir';
 
   @override
+  String get swapVideos => 'Videoların yerini değiştir';
+
+  @override
   String get incomingVideo => 'Görüntülü arama';
 
   @override

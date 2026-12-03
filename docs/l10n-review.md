@@ -78,6 +78,7 @@ Written to each language's AOSP Dialer and Contacts terms (glossaries in `docs/l
 | `sameAsKeypad` | Shortened to fit as a grey value: "Wie Wähltastatur", "Как на клавиатуре". |
 | `quick_replies` (`values-xx`) | Android's default quick responses in each language; only shown until edited. |
 | `announce_calling` (`values-xx`) | Spoken by text-to-speech in the phone's TTS language. |
+| `swapVideos` | Screen reader only: the video call's camera tile, which swaps your picture and theirs. |
 | `callButtonLabels*`, `callScreenDetails*`, `proximitySensor*` | Call screen switches: "Proximity sensor" should match Android's own name in each language (de Annäherungssensor, ru Датчик приближения); the details subtitle lists what hides and that the timer stays. |
 
 | `onboarding*`, `feedbackTypeTitle`, `feedbackBug`, `feedbackIdea`, `feedbackQuestion` | First-run pages and the feedback type picker, added after the four languages; de "Los geht’s", ru "Под себя". |

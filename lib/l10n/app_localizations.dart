@@ -1768,6 +1768,12 @@ abstract class AppLocalizations {
   /// **'Flip camera'**
   String get flipCamera;
 
+  /// No description provided for @swapVideos.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap videos'**
+  String get swapVideos;
+
   /// No description provided for @incomingVideo.
   ///
   /// In en, this message translates to:

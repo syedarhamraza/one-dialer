@@ -1024,6 +1024,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get flipCamera => 'Girar cámara';
 
   @override
+  String get swapVideos => 'Intercambiar vídeos';
+
+  @override
   String get incomingVideo => 'Videollamada';
 
   @override
