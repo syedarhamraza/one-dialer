@@ -44,6 +44,9 @@ class SetupActivity : Activity() {
         render()
         RecordingsProvider.notifyStatus(this)
         if (ShellHelper.paired(this)) Watchdog.schedule(this)
+        // Back from switching Wireless debugging on (the stopped notification opens it over Setup): no tap needed.
+        if (ShellHelper.paired(this) && !starting && !ShellHelper.startFailed && ShellHelper.wirelessOn(this) &&
+            !ShellHelper.running(this)) startHelper()
         if (Updates.enabled() && Updates.due(this)) checkForUpdate()
     }
 
@@ -312,10 +315,10 @@ class SetupActivity : Activity() {
             getString(R.string.setup_restart),
             getString(when {
                 canRestart -> R.string.setup_restart_ready
-                helperUp -> R.string.setup_restart_blocked // the grant ran and was refused
+                // The grant ran and was refused. ColorOS renamed the switch with Android 17.
+                helperUp -> if (Build.VERSION.SDK_INT >= 37) R.string.setup_restart_blocked else R.string.setup_restart_blocked_monitoring
                 else -> R.string.setup_restart_detail
             }),
-            subtitleColor = if (helperUp) OneLook.RED else null,
             onTap = if (helperUp) ({ thread { ShellHelper.grantAgain(app); runOnUiThread { if (!isDestroyed) render() } } }) else null,
         ))
         rows += choice(getString(R.string.hide_dev), onOff(RecorderSettings.hideDeveloperOptions(this)), switch,
@@ -340,7 +343,7 @@ class SetupActivity : Activity() {
             }
         }
         rows += choice(getString(R.string.off_wifi), onOff(RecorderSettings.keepRecordingOffWifi(this)), switch,
-            getString(if (canRestart) R.string.off_wifi_detail else R.string.off_wifi_needs_restart)) { value ->
+            getString(R.string.off_wifi_detail)) { value ->
             val on = value == "on"
             RecorderSettings.setKeepRecordingOffWifi(app, on)
             thread {
