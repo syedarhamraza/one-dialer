@@ -1,6 +1,10 @@
 package com.syedarhamraza.dialer.telecom
 
 import android.app.KeyguardManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.os.Build
@@ -14,6 +18,7 @@ import android.telecom.CallAudioState
 import android.telecom.InCallService
 import android.telecom.VideoProfile
 import android.speech.tts.TextToSpeech
+import androidx.core.content.ContextCompat
 import io.flutter.FlutterInjector
 import io.flutter.embedding.engine.FlutterEngineCache
 import java.util.concurrent.Executors
@@ -42,6 +47,25 @@ class DialerInCallService : InCallService() {
         RecorderCompanion.onCallsChanged(this)
     }
 
+    /**
+     * Unlocked while a call still rings with nothing on screen: the phone kept the lock screen's
+     * call screen from opening (Xiaomi's Show on Lock screen, a refused full-screen intent), and
+     * its notification went up locked, with no banner. Pop it up now, as an unlocked ring would.
+     */
+    private val onUnlocked = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (InCallActivity.isFullScreen || InCallActivity.isOpening) return
+            val (id, call) = CallManager.all().firstOrNull { CallManager.stateOf(it.second) == Call.STATE_RINGING } ?: return
+            val service = this@DialerInCallService
+            val openScreen = CallPrefs.read(service)["incomingStyle"] == "full" || !CallNotifications.popsUp(service, unlocked = true)
+            CallNotifications.showIncoming(service, id, call, screenOpening = openScreen)
+            if (openScreen) {
+                InCallActivity.start(service)
+                fallBackToBanner(id, call, secondChance = true)
+            }
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         CallManager.service = this
@@ -50,6 +74,7 @@ class DialerInCallService : InCallService() {
         FlutterInjector.instance().flutterLoader().startInitialization(applicationContext)
         CallManager.addListener(onCallsChanged)
         RecorderCompanion.watch(this)
+        ContextCompat.registerReceiver(this, onUnlocked, IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_NOT_EXPORTED)
         val power = getSystemService(PowerManager::class.java)
         if (power.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK)) {
             proximityLock = power.newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "dialer:proximity")
@@ -64,6 +89,7 @@ class DialerInCallService : InCallService() {
         ttsThread.shutdown()
         CallManager.removeListener(onCallsChanged)
         RecorderCompanion.unwatch(this)
+        unregisterReceiver(onUnlocked)
         CallManager.service = null
         CallNotifications.cancelIncoming(this)
         CallNotifications.cancelOngoing(this)

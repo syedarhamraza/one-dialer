@@ -586,7 +586,7 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
             "notificationsEnabled" to notifications.areNotificationsEnabled(),
             "fullScreenAllowed" to CallNotifications.fullScreenAllowed(context),
             "ringPopupAllowed" to CallNotifications.ringChannelPopsUp(context),
-            "xiaomiPopupsAllowed" to xiaomiPopupsAllowed(),
+            "xiaomiPopupsAllowed" to CallNotifications.xiaomiPopupsAllowed(context),
             "screensCalls" to roles.isRoleHeld(RoleManager.ROLE_CALL_SCREENING),
             // VIP calls leave Silent, which Android counts as a Do Not Disturb change.
             "dndAccess" to notifications.isNotificationPolicyAccessGranted,
@@ -595,26 +595,6 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
             "build" to info.longVersionCode,
             "sdk" to android.os.Build.VERSION.SDK_INT,
         )
-    }
-
-    /**
-     * Xiaomi (MIUI, HyperOS) keeps the call screen off the lock screen and out of the background
-     * behind its own permissions, Other permissions › Show on lock screen and Display pop-up windows
-     * while running in the background (app ops 10020 and 10021). Only a clear "denied" counts:
-     * a wrong warning would nag on every launch.
-     */
-    private fun xiaomiPopupsAllowed(): Boolean {
-        if (android.os.Build.MANUFACTURER.lowercase() !in setOf("xiaomi", "redmi", "poco")) return true
-        val ops = context.getSystemService(android.app.AppOpsManager::class.java)
-        val check = runCatching {
-            android.app.AppOpsManager::class.java.getMethod(
-                "checkOpNoThrow", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, String::class.java,
-            )
-        }.getOrNull() ?: return true
-        return listOf(10020, 10021).none { op ->
-            val mode = runCatching { check.invoke(ops, op, android.os.Process.myUid(), context.packageName) as Int }.getOrNull()
-            mode == android.app.AppOpsManager.MODE_IGNORED || mode == android.app.AppOpsManager.MODE_ERRORED
-        }
     }
 
     /** Opens the system screen that fixes a [callHealth] problem, or a web page (`url:` prefix). */
