@@ -5,6 +5,7 @@ import 'package:dialer/app/layout.dart';
 import 'package:dialer/features/in_call/call_background.dart';
 import 'package:dialer/features/in_call/in_call_screen.dart';
 import 'package:dialer/features/in_call/incoming_controls.dart';
+import 'package:dialer/features/in_call/video_call_view.dart';
 import 'package:dialer/features/in_call/call_screen_widgets.dart';
 import 'package:dialer/widgets/one_ui_floating_modal.dart';
 import 'package:dialer/theme/one_ui_theme.dart';
@@ -169,6 +170,28 @@ void main() {
     // Untouched, they fade on their own.
     await tester.pump(const Duration(seconds: 5));
     expect(opacity(), 0);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a tap on our camera tile swaps it with their picture', (tester) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(const MethodChannel('com.syedarhamraza.dialer/telecom'), (call) async {
+      if (call.method == 'videoTextures') return {'remote': 1, 'local': 2};
+      return null;
+    });
+    await open(tester);
+    await emit(tester, [call('active')..addAll({'video': 'bidirectional', 'peerWidth': 480, 'peerHeight': 640})]);
+    final tile = find.bySemanticsLabel('Swap videos');
+    final full = find.byType(VideoCallView);
+    int shown(Finder f) => tester.widget<Texture>(find.descendant(of: f, matching: find.byType(Texture))).textureId;
+    expect((shown(full), shown(tile)), (1, 2));
+    // Right above the buttons, outside their box: it still takes the tap.
+    await tester.tap(tile);
+    await tester.pump();
+    expect((shown(full), shown(tile)), (2, 1));
+    await tester.tap(tile);
+    await tester.pump();
+    expect((shown(full), shown(tile)), (1, 2));
     await tester.pumpWidget(const SizedBox());
   });
 

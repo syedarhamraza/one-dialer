@@ -1025,6 +1025,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get flipCamera => 'Cambia fotocamera';
 
   @override
+  String get swapVideos => 'Scambia i video';
+
+  @override
   String get incomingVideo => 'Videochiamata';
 
   @override
