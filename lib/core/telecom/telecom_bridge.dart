@@ -201,6 +201,9 @@ class TelecomBridge {
   Future<String> formatAsYouType(String number) async =>
       await _methods.invokeMethod<String>('formatAsYouType', {'number': number}) ?? number;
 
+  /// The clipboard's text the first time this copy is seen, else null (`CallBridge.newClipboardText`).
+  Future<String?> newClipboardText() => _methods.invokeMethod<String>('newClipboardText');
+
   Future<void> setRingtone(String contactId, String? uri) =>
       _methods.invokeMethod('setRingtone', {'contactId': contactId, 'uri': uri});
 
