@@ -84,12 +84,19 @@ object CallOpenTrace {
             val manager = context.getSystemService(NotificationManager::class.java)
             trace.put("notifications_on", manager.areNotificationsEnabled())
                 .put("full_screen_allowed", CallNotifications.fullScreenAllowed(context))
+                .put("xiaomi_popups_allowed", CallNotifications.xiaomiPopupsAllowed(context))
                 // Banner style's channel; -1 until a banner was first posted.
                 .put("ring_channel_importance", manager.getNotificationChannel(CallNotifications.CHANNEL_INCOMING)?.importance ?: -1)
                 .put("standby_bucket", context.getSystemService(UsageStatsManager::class.java).appStandbyBucket)
                 .put("background_restricted", context.getSystemService(ActivityManager::class.java).isBackgroundRestricted)
         }
     }
+
+    /**
+     * The last ringing call's trace, sent or not, for Settings › Report lag: a call that rang with
+     * nothing on screen may not have reached Crashlytics on its own. Any thread (the lag watchdog).
+     */
+    fun last(): JSONObject? = runCatching { JSONObject(trace.toString()) }.getOrNull()
 
     /** The call screen drew its first frame: the trace is complete. */
     fun shown() {
@@ -120,6 +127,7 @@ object CallOpenTrace {
             frame < 0 && t.optBoolean("locked") && !t.optBoolean("full_screen_allowed", true) -> "rang silently: full-screen calls not allowed"
             frame < 0 && banner && !t.optBoolean("locked") && importance in 0 until NotificationManager.IMPORTANCE_HIGH ->
                 "rang silently: ringing pop-up turned down (importance $importance)"
+            frame < 0 && !t.optBoolean("xiaomi_popups_allowed", true) -> "rang silently: Xiaomi lock screen or background pop-ups off"
             t.optBoolean("screen_expected") && frame < 0 -> "screen never drew"
             t.optBoolean("screen_expected") && frame > SLOW_SCREEN_MS -> "screen after ${frame} ms"
             frame >= 0 && created >= 0 && frame - created > SLOW_DRAW_MS -> "screen drew ${frame - created} ms after opening"
@@ -134,7 +142,7 @@ object CallOpenTrace {
             listOf("style", "outcome").forEach { crashlytics.setCustomKey("call_open_$it", t.optString(it)) }
             listOf(
                 "screen_expected", "locked", "engine_cold", "main_engine_running", "stale_full_screen",
-                "notifications_on", "full_screen_allowed", "background_restricted",
+                "notifications_on", "full_screen_allowed", "xiaomi_popups_allowed", "background_restricted",
             ).forEach { crashlytics.setCustomKey("call_open_$it", t.optBoolean(it)) }
             listOf("ring_channel_importance", "standby_bucket").forEach { crashlytics.setCustomKey("call_open_$it", t.optInt(it, -1)) }
             crashlytics.log("call_open $t")

@@ -72,6 +72,26 @@ object CallNotifications {
     }
 
     /**
+     * Xiaomi (MIUI, HyperOS) keeps the call screen off the lock screen and out of the background
+     * behind its own permissions, Other permissions › Show on lock screen and Display pop-up windows
+     * while running in the background (app ops 10020 and 10021). Only a clear "denied" counts:
+     * a wrong warning would nag on every launch.
+     */
+    fun xiaomiPopupsAllowed(context: Context): Boolean {
+        if (Build.MANUFACTURER.lowercase() !in setOf("xiaomi", "redmi", "poco")) return true
+        val ops = context.getSystemService(android.app.AppOpsManager::class.java)
+        val check = runCatching {
+            android.app.AppOpsManager::class.java.getMethod(
+                "checkOpNoThrow", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, String::class.java,
+            )
+        }.getOrNull() ?: return true
+        return listOf(10020, 10021).none { op ->
+            val mode = runCatching { check.invoke(ops, op, android.os.Process.myUid(), context.packageName) as Int }.getOrNull()
+            mode == android.app.AppOpsManager.MODE_IGNORED || mode == android.app.AppOpsManager.MODE_ERRORED
+        }
+    }
+
+    /**
      * Whether the ringing notification puts the call on screen by itself: a banner while [unlocked]
      * (vivo's island card there), the call screen over the lock screen. With notifications off,
      * the channel turned down or full-screen intents refused, the call would only ring.

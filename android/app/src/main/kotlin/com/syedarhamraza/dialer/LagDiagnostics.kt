@@ -258,6 +258,7 @@ internal object LagDiagnostics {
             .put("mainHeartbeatAgeMs", now - mainBeat).put("dartHeartbeatAgeMs", now - state.beat)
         if (engine == "main") payload.put("startup", StartupTrace.json())
         payload.put("capsule", CapsuleTrace.json(context))
+        if (category == "UserReportedLag") payload.put("lastCall", com.syedarhamraza.dialer.telecom.CallOpenTrace.last())
         if (category == "NativeMainStall") payload.put("mainStack",
             Looper.getMainLooper().thread.stackTrace.take(64).joinToString("\n"))
         store?.add(PendingDiagnostic(id, at, payload.toString()), at) ?: return null
