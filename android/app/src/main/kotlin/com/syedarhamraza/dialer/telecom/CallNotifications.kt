@@ -39,8 +39,8 @@ import java.util.concurrent.TimeoutException
 object CallNotifications {
     const val CHANNEL_INCOMING = "incoming_calls"
     private const val CHANNEL_INCOMING_QUIET = "incoming_calls_quiet"
-    // shortcut: vivo has no call scene (sic "METTING" = meetings); switch if vivo adds one.
-    private const val VIVO_SCENE = "METTING"
+    // vivo's own call screen's scene; its SystemUI ranks call islands above the others by it.
+    private const val VIVO_SCENE = "INCALLING"
     private const val ID_INCOMING = 1
     private const val ANSWER_GREEN = 0xFF2FAE52.toInt() // answerGreen in lib/features/in_call/call_controls.dart
 
@@ -98,7 +98,7 @@ object CallNotifications {
      */
     fun popsUp(context: Context, unlocked: Boolean): Boolean {
         if (!context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()) return false
-        if (unlocked && vivoIsland) return true // the island card rides the quiet channel
+        if (unlocked && islandOn(context)) return true // the island card rides the quiet channel
         return ringChannelPopsUp(context) && (unlocked || fullScreenAllowed(context))
     }
 
@@ -115,7 +115,8 @@ object CallNotifications {
         // (call waiting) the screen itself rings; a heads-up banner would double either.
         val unlocked = context.getSystemService(PowerManager::class.java).isInteractive &&
             !context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
-        val island = vivoIsland && unlocked
+        val islandPhone = islandOn(context)
+        val island = islandPhone && unlocked
         val quiet = screenOpening || island || InCallActivity.isFullScreen
         val channel = if (quiet) CHANNEL_INCOMING_QUIET else CHANNEL_INCOMING
         ensureChannel(
@@ -163,11 +164,9 @@ object CallNotifications {
             .setFullScreenIntent(fullScreen, !quiet)
             .setOnlyAlertOnce(refresh)
 
-        // On an unlocked vivo our island card is the pop-up (below), and a CallStyle call would get
-        // vivo's own call island next to it, so it's plain actions there, as in updateOngoing.
-        // Locked it's a plain CallStyle call with no island extras: vivo hides a notification with
-        // them on the lock screen, which left no way back after leaving the call screen there.
-        val styled = callStyle(manager) && !(island && !screenOpening)
+        // With vivo's island our island is the call's notification (below), and a CallStyle call
+        // would get vivo's own call island next to it, so it's plain actions there, as in updateOngoing.
+        val styled = callStyle(manager) && !(islandPhone && !screenOpening)
         if (styled) {
             val person = Person.Builder().setName(caller).setIcon(photo).setImportant(true).build()
             builder.setStyle(Notification.CallStyle.forIncomingCall(person, decline, answer))
@@ -182,11 +181,14 @@ object CallNotifications {
             builder.setShortCriticalText(res.getString(R.string.island_incoming)) // see updateOngoing
         }
         val icon = photo ?: Icon.createWithResource(context, R.drawable.island_caller) // LetterAvatar's no-photo person
-        if (island && !screenOpening) {
+        if (islandPhone && !screenOpening) {
+            // As vivo's own: the card pops open only unlocked; locked, the full-screen intent opens the
+            // call screen and the island stays on the lock screen to come back to it.
             // Answering here keeps the call in the island (unless turned off); the call screen is a tap away.
             builder.addExtras(
                 vivoIslandExtras(
-                    create = true, caller, res.getString(R.string.incoming_call), icon, fullScreen,
+                    forceCard = unlocked, caller, res.getString(R.string.incoming_call), icon,
+                    CallActionReceiver.pendingIntent(context, CallActionReceiver.ACTION_OPEN, callId),
                     buttons = listOf(
                         Icon.createWithResource(context, R.drawable.island_decline) to decline,
                         Icon.createWithResource(context, R.drawable.island_answer) to answer,
@@ -228,29 +230,37 @@ object CallNotifications {
     }
 
     /**
-     * vivo's Atomic Island extras (dev.vivo.com.cn/documentCenter/doc/896): the expanded card is
-     * vivo's basic template with [buttons] as its tappable images, the collapsed island [glyph] on
-     * the left and [rightTemplate]/[rightInfo] on the right. [create] starts an island item and pops
-     * its card; later posts update it. vivo collapses the card after a few seconds itself.
+     * vivo's Atomic Island extras, set as vivo's own call screen sets them (its incallui 17's
+     * AtomicNotificationFactory and BaseNotificationAdapter): the expanded card is vivo's basic
+     * template with [buttons] as its tappable images, the collapsed island [glyph] on the left and
+     * [rightTemplate]/[rightInfo] on the right; a tap on the island opens the call screen.
+     * [forceCard] pops the card open (vivo: only a ringing call on an unlocked phone). Every tap
+     * target, [open] included, is a broadcast: on the lock screen vivo's SystemUI sends those at
+     * once but holds an activity intent until the phone is unlocked.
      */
     private fun vivoIslandExtras(
-        create: Boolean, title: String, content: String, icon: Icon, open: PendingIntent,
+        forceCard: Boolean, title: String, content: String, icon: Icon, open: PendingIntent,
         buttons: List<Pair<Icon, PendingIntent>>, glyph: Icon, rightTemplate: Int, rightInfo: Bundle,
     ) = Bundle().apply {
-        putInt("notification.superx.operation", if (create) 0 else 1)
-        putBoolean("notification.superx.showNotify", true)
-        putBoolean("notification.superx.sound", false) // Telecom rings
-        putInt("notification.superx.template", 4) // basic card: the only one with several tappable images
-        putString("notification.superx.scene", VIVO_SCENE)
-        putParcelable("notification.superx.clickResp", open)
-        putBundle("notification.superx.baseInfos", Bundle().apply {
+        val card = Bundle().apply {
             putParcelable("notification.superx.baseInfos.icon", icon)
             putCharSequence("notification.superx.baseInfos.title", title)
             putCharSequence("notification.superx.baseInfos.content", content)
             putInt("notification.superx.baseInfos.subInfo", 4) // image list, each with its own tap
             putParcelableArrayList("notification.superx.baseInfos.subImageList", ArrayList(buttons.map { it.first }))
             putParcelableArrayList("notification.superx.baseInfos.subInfoClickRespList", ArrayList(buttons.map { it.second }))
-        })
+        }
+        putInt("notification.superx.operation", 0) // vivo posts every update as 0 too
+        putBoolean("notification.superx.dismissWhenKill", true)
+        putBoolean("notification.superx.islandNotify", false)
+        putBoolean("notification.superx.showNotify", false) // the island and its card only, no shade card
+        putBoolean("notification.superx.sound", false) // Telecom rings
+        putInt("notification.superx.template", 4) // basic card: the only one with several tappable images
+        putInt("notification.superx.displays", 273)
+        putString("notification.superx.scene", VIVO_SCENE)
+        putBoolean("notification.superx.disableInvertColor", true)
+        putParcelable("notification.superx.clickResp", open)
+        putBundle("notification.superx.baseInfos", card)
         putBundle("notification.superx.shortInfos", Bundle().apply {
             putParcelable("notification.superx.shortInfos.image", icon)
             putParcelable("notification.superx.shortInfos.imageClickResp", open)
@@ -259,18 +269,45 @@ object CallNotifications {
         })
         putBundle("notification.superx.capsule", Bundle().apply {
             putInt("notification.superx.capsule.state", 1)
+            putInt("notification.superx.capsule.showTime", -1)
+            putBoolean("notification.superx.capsule.keyguardShow", true)
             putParcelable("notification.superx.capsule.icon", icon)
+            putParcelable("notification.superx.capsule.clickResp", open)
             putString("notification.superx.capsule.content", title)
         })
         putBundle("notification.superx.island", Bundle().apply {
+            if (forceCard) {
+                putBoolean("island.superx.forceShowCard", true)
+                putInt("island.superx.forceShowCardInt", 1)
+                putBundle("island.superx.baseInfos", card)
+            }
+            // vivo shows an app's island on the lock screen only as a "system icon" island (its own
+            // call screen is let through by package name); priority 3 is what vivo's call island has.
+            putString("island.superx.business", "BUSINESS_SYSTEM_ICON")
+            putInt("island.superx.priority", 3)
+            putInt("island.superx.template", 4) // supports the large card
             putInt("island.superx.leftTemplate", 1) // image + text
             putBundle("island.superx.leftInfo", Bundle().apply { putParcelable("island.superx.leftInfo.icon", glyph) })
             putInt("island.superx.rightTemplate", rightTemplate)
             putBundle("island.superx.rightInfo", rightInfo)
-            putInt("island.superx.islandClick", 0) // tap opens the card
-            putInt("island.superx.template", 4) // supports the large card
-            putBoolean("island.superx.forceShowCard", create) // push API's "show card now"; undocumented locally
+            putParcelable("island.superx.clickResp", open)
+            putInt("island.superx.showTime", -1) // stays until the call ends
+            putBoolean("island.superx.forceShow", false)
+            putInt("island.superx.islandClick", 1) // tap opens the call screen, as vivo's
+            putInt("notification.superx.lightEffect.isLight", 0)
         })
+    }
+
+    /**
+     * vivo's island is on: an island phone with both of its switches on (Settings.System, unset =
+     * on), the check vivo's own call screen makes; off, it posts ordinary call notifications.
+     */
+    fun islandOn(context: Context): Boolean {
+        if (!vivoIsland) return false
+        val resolver = context.contentResolver
+        return listOf("superx_statusbar_notification", "superx_notification_selector").all {
+            runCatching { android.provider.Settings.System.getInt(resolver, it, 1) }.getOrDefault(1) == 1
+        }
     }
 
     /**
@@ -339,6 +376,7 @@ object CallNotifications {
         val res = AppLanguage.localized(context).resources
         val manager = context.getSystemService(NotificationManager::class.java)
         val (callId, call) = shownOngoing(calls) ?: return removeOngoing(manager)
+        val island = islandOn(context)
         if (calls.any { CallManager.stateOf(it.second) == Call.STATE_RINGING }) return removeOngoing(manager)
 
         // Not IMPORTANCE_LOW: Android 12+ and vivo hide silent notifications on the lock screen,
@@ -369,7 +407,7 @@ object CallNotifications {
         val builder = Notification.Builder(context, CHANNEL_ONGOING)
             // vivo's call island shows this as-is: the same green glyph as the incoming island.
             // Elsewhere it's the status bar icon, which draws only the alpha: the colour PNG was a blank.
-            .setSmallIcon(if (vivoIsland) R.drawable.island_phone else R.drawable.ic_stat_call)
+            .setSmallIcon(if (island) R.drawable.island_phone else R.drawable.ic_stat_call)
             .setColor(ANSWER_GREEN)
             .setContentTitle(caller)
             .setContentText(status)
@@ -386,7 +424,7 @@ object CallNotifications {
             builder.setUsesChronometer(true).setWhen(details.connectTimeMillis).setShowWhen(true)
         }
         // On vivo a CallStyle call gets vivo's own call island next to ours, so it's a plain action there.
-        val styled = callStyle(manager) && !vivoIsland
+        val styled = callStyle(manager) && !island
         if (styled) {
             val person = Person.Builder().setName(caller).setIcon(callerIcon(context, details.handle?.schemeSpecificPart))
                 .setImportant(true).build()
@@ -398,7 +436,7 @@ object CallNotifications {
             builder.addExtras(Bundle().apply { putBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING, true) })
         }
         // vivo's island card has its own Speaker button (below).
-        if (!vivoIsland) {
+        if (!island) {
             @Suppress("DEPRECATION") // CallAudioState still reports the route on API 34+
             val onSpeaker = CallManager.service?.callAudioState?.route == CallAudioState.ROUTE_SPEAKER
             builder.addAction(
@@ -421,13 +459,12 @@ object CallNotifications {
                 }.build()
             )
         }
-        if (vivoIsland) {
+        if (island) {
             @Suppress("DEPRECATION") // CallAudioState still reports the route on API 34+
             val onSpeaker = CallManager.service?.callAudioState?.route == CallAudioState.ROUTE_SPEAKER
             // vivo drops island updates closer than 10 s apart, so only repost when the island changes.
             val key = listOf(callId, state, caller, onSpeaker, details.connectTimeMillis > 0).toString()
             if (key == islandKey) return
-            val create = islandKey == null
             islandKey = key
             // vivo's SuperXChronometer ticks text holding this JSON (read from its SystemUI plugin);
             // base is on the elapsedRealtime clock like Chronometer's. Keep the format fields: without
@@ -446,10 +483,10 @@ object CallNotifications {
             }
             builder.addExtras(
                 vivoIslandExtras(
-                    create, caller, timer ?: status,
+                    forceCard = false, caller, timer ?: status,
                     callerIcon(context, details.handle?.schemeSpecificPart)
                         ?: Icon.createWithResource(context, R.drawable.island_caller),
-                    open,
+                    CallActionReceiver.pendingIntent(context, CallActionReceiver.ACTION_OPEN, callId),
                     buttons = listOf(
                         Icon.createWithResource(
                             context, if (onSpeaker) R.drawable.island_speaker_on else R.drawable.island_speaker,
