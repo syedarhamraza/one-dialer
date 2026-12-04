@@ -175,9 +175,9 @@ object CallNotifications {
             builder.addAction(Notification.Action.Builder(null, res.getString(R.string.decline), decline).build())
             builder.addAction(Notification.Action.Builder(null, res.getString(R.string.answer), answer).build())
         }
-        if (oplusCapsule && !quiet && unlocked) {
-            // ColorOS's capsule is fed by Live Updates; beside the banner only: with the call screen
-            // up (or opening over the lock screen) it doubled it.
+        if ((oplusCapsule || xiaomiIsland) && !quiet && unlocked) {
+            // ColorOS's capsule and HyperOS's island are fed by Live Updates; beside the banner only:
+            // with the call screen up (or opening over the lock screen) it doubled it.
             builder.addExtras(Bundle().apply { putBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING, true) })
             builder.setShortCriticalText(res.getString(R.string.island_incoming)) // see updateOngoing
         }
@@ -301,6 +301,14 @@ object CallNotifications {
             )
     }
 
+    /**
+     * Xiaomi, Redmi and POCO on Android 16+ (HyperOS 3): its island shows Live Updates, for the
+     * ringing call and the connected one (1.0.0 asked on every phone, and Redmi users missed it).
+     */
+    private val xiaomiIsland: Boolean by lazy {
+        capsuleAndroid && Build.MANUFACTURER.lowercase() in setOf("xiaomi", "redmi", "poco")
+    }
+
     /** One Dialer's "Show in Live Alerts" switch is on: ColorOS answers false until it is. */
     private fun liveAlertsAllowed(manager: NotificationManager): Boolean =
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA && manager.canPostPromotedNotifications()
@@ -385,6 +393,9 @@ object CallNotifications {
             builder.setStyle(Notification.CallStyle.forOngoingCall(person, hangUp))
         } else {
             builder.addAction(Notification.Action.Builder(null, res.getString(R.string.hang_up), hangUp).build())
+        }
+        if (xiaomiIsland) {
+            builder.addExtras(Bundle().apply { putBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING, true) })
         }
         // vivo's island card has its own Speaker button (below).
         if (!vivoIsland) {
