@@ -492,6 +492,7 @@
   "feedbackBug": "Sorun bildir",
   "feedbackIdea": "Fikir öner",
   "feedbackQuestion": "Soru sor",
+  "feedbackBugBody": "Ne oldu?\n\n\nNe olmasını bekliyordunuz?\n\n\nTekrar olması için adımlar:\n\n\nHer seferinde mi oluyor?\n\n\nEkran kaydı veya ekran görüntüsü çok yardımcı olur.",
   "developer": "Geliştirici",
   "community": "Topluluk",
   "joinDiscord": "One Dialer Discord'una katıl",

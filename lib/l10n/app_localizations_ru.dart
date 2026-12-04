@@ -1739,6 +1739,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get feedbackQuestion => 'Задать вопрос';
 
   @override
+  String get feedbackBugBody =>
+      'Что произошло?\n\n\nЧто вы ожидали?\n\n\nКак это повторить, по шагам:\n\n\nЭто происходит каждый раз?\n\n\nЗапись экрана или скриншот очень помогут.';
+
+  @override
   String get developer => 'Разработчик';
 
   @override

@@ -1728,6 +1728,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get feedbackQuestion => 'Fai una domanda';
 
   @override
+  String get feedbackBugBody =>
+      'Cosa è successo?\n\n\nCosa ti aspettavi che succedesse?\n\n\nPassaggi per farlo succedere di nuovo:\n\n\nSuccede ogni volta?\n\n\nUna registrazione dello schermo o uno screenshot aiuta molto.';
+
+  @override
   String get developer => 'Sviluppatore';
 
   @override

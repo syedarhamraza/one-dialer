@@ -1729,6 +1729,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get feedbackQuestion => 'Frage stellen';
 
   @override
+  String get feedbackBugBody =>
+      'Was ist passiert?\n\n\nWas hast du erwartet?\n\n\nSchritte, um es erneut auszulösen:\n\n\nPassiert es jedes Mal?\n\n\nEine Bildschirmaufnahme oder ein Screenshot hilft sehr.';
+
+  @override
   String get developer => 'Entwickler';
 
   @override
