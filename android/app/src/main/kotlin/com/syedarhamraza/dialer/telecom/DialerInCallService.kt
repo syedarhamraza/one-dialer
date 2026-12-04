@@ -1,5 +1,6 @@
 package com.syedarhamraza.dialer.telecom
 
+import android.app.ActivityManager
 import android.app.KeyguardManager
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -109,8 +110,11 @@ class DialerInCallService : InCallService() {
             // turned off, full-screen intents refused): it used to ring with nothing to answer.
             val unlocked = getSystemService(PowerManager::class.java).isInteractive &&
                 !getSystemService(KeyguardManager::class.java).isKeyguardLocked
+            // vivo's SystemUI hides an app's island while that app is in front, so with One Dialer
+            // open a ringing call opens the call screen, as vivo's island card would have popped.
+            val islandHidden = unlocked && CallNotifications.islandOn(this) && appInFront()
             val openScreen = !InCallActivity.isFullScreen &&
-                ((prefs["incomingStyle"] == "full" && unlocked) || !CallNotifications.popsUp(this, unlocked))
+                ((prefs["incomingStyle"] == "full" && unlocked) || islandHidden || !CallNotifications.popsUp(this, unlocked))
             CallOpenTrace.begin(
                 id, createdAt = call.details.creationTimeMillis, style = prefs["incomingStyle"].toString(),
                 // Locked, the full-screen intent opens it in either style.
@@ -255,6 +259,11 @@ class DialerInCallService : InCallService() {
     override fun onCallAudioStateChanged(audioState: CallAudioState) {
         CallManager.notifyChanged()
     }
+
+    /** One of our activities is the one on screen. */
+    private fun appInFront() = ActivityManager.RunningAppProcessInfo().also {
+        ActivityManager.getMyMemoryState(it)
+    }.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
 
     /** Screen off at the ear; see [proximityWanted]. */
     fun updateProximity() {
