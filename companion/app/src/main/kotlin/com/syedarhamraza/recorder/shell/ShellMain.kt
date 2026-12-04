@@ -132,10 +132,10 @@ object ShellMain {
             }
             Request.QUIT -> log("quit: asked to").also { exitProcess(0) }
             // Debugging stays on: some phones restart adbd when it goes off, which would end the helper.
-            Request.HIDE -> if (settings("development_settings_enabled", 0)) ok(it)
-            Request.SHOW -> if (settings("development_settings_enabled", 1)) ok(it)
-            Request.USB_ON -> if (settings("adb_enabled", 1)) ok(it)
-            Request.USB_OFF -> if (settings("adb_enabled", 0)) ok(it)
+            Request.HIDE -> if (settings("development_settings_enabled", 0).also { done -> log("hide: $done") }) ok(it)
+            Request.SHOW -> if (settings("development_settings_enabled", 1).also { done -> log("show: $done") }) ok(it)
+            Request.USB_ON -> if (settings("adb_enabled", 1).also { done -> log("USB debugging on: $done") }) ok(it)
+            Request.USB_OFF -> if (settings("adb_enabled", 0).also { done -> log("USB debugging off: $done") }) ok(it)
             Request.LOG -> it.getOutputStream().write(runCatching { File(LOG_PATH).readBytes() }.getOrDefault(ByteArray(0)))
             null -> {}
         }
