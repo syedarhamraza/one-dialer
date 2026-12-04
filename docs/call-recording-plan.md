@@ -36,6 +36,7 @@ Banking apps refuse to open while Developer options, USB or Wireless debugging i
 - **The helper leaves adbd's cgroup.** `ShellMain.leaveAdbdCgroup()` writes its pid to the root `cgroup.procs` of `/acct`, `/sys/fs/cgroup`, `/dev/cg2_bpf` and `/dev/memcg/apps`, as Shizuku's starter does. When debugging goes off, init stops adbd and kills everything in its cgroup, and `setsid` doesn't change the cgroup.
 - **Turn off Developer options (on by default).** This is a Setup row. After every start, `ShellHelper.hideNow` writes `adb_wifi_enabled`, `adb_enabled` and `development_settings_enabled` to 0 with WRITE_SECURE_SETTINGS.
   - If the helper dies with them, `hideNow` puts them back and sets `hideUnsupported`, so that phone keeps them on.
+  - Without the grant the helper turns Developer options off itself, and nothing can put them back. If it dies with them, `hideUnsupported` is still set. ColorOS seems to forget Wireless debugging's paired keys along with them (Android 15 OPPO report): that phone needs pairing again once, and Setup's Start goes back to the pairing steps when the key is refused.
   - A restart (reboot, update, Wi-Fi) switches Developer options and Wireless debugging on just long enough to start the helper, then hides them again.
   - A failed start hides them again too.
   - Turning the row off shows Developer options again.

@@ -14,6 +14,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
+import com.syedarhamraza.recorder.shell.Adb
 import com.syedarhamraza.recorder.shell.NoWifiStart
 import com.syedarhamraza.recorder.shell.PairingAccessibilityService
 import com.syedarhamraza.recorder.shell.ShellHelper
@@ -372,7 +373,9 @@ class SetupActivity : Activity() {
         starting = true
         render()
         thread {
-            ShellHelper.start(applicationContext)
+            val app = applicationContext
+            // Wireless debugging no longer trusts this key (ColorOS forgets it with Developer options): back to the pairing steps.
+            if (!ShellHelper.start(app) && Adb.get(app).refused) ShellHelper.forgetPairing(app)
             runOnUiThread {
                 starting = false
                 if (!isDestroyed) render()
