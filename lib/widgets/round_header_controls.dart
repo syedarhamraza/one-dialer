@@ -34,8 +34,8 @@ class RoundIconButton extends StatelessWidget {
   }
 }
 
-/// Segmented tabs in a grey pill (All | Missed), the selected one on a lighter thumb
-/// that slides between them.
+/// Segmented tabs in a grey pill (All | Missed), the selected one on a lighter thumb that
+/// moves like ColorOS 17's (see [thumbAt]).
 class FilterTabs extends StatefulWidget {
   const FilterTabs({
     super.key,
@@ -56,8 +56,42 @@ class FilterTabs extends StatefulWidget {
   /// False skips the backdrop blur ([CallGlass.blur]), for tabs on the plain page.
   final bool blur;
 
-  /// The thumb's spring; the floating menu's highlight moves on it too.
+  /// A springy curve, once the thumb's; the floating menu's highlight and the Calls and
+  /// Contacts headers still move on it.
   static Curve get thumbSpring => _FilterTabsState.thumbSpring;
+
+  /// How long a move of the thumb takes to settle.
+  static const thumbMove = Duration(milliseconds: 600);
+
+  // Fitted to a 120 fps ColorOS 17 recording (zero start velocity each).
+  static final _lead = GlassSpringCurve(
+    SpringDescription.withDampingRatio(mass: 1, stiffness: 296, ratio: .86),
+    thumbMove,
+  );
+  static final _trail = GlassSpringCurve(
+    SpringDescription.withDampingRatio(mass: 1, stiffness: 166, ratio: .92),
+    thumbMove,
+  );
+
+  /// The thumb [v] of the way through a move from edges [fromLeft]..[fromRight] to tab [to]
+  /// (edges in tab widths): its left and right edges, and how much of its height it's
+  /// squashed by. Like ColorOS 17's, its leading edge sets off first (half way at ~95 ms) and
+  /// the trailing one follows (a third of the way then), so it stretches toward the tab,
+  /// never more than a quarter tab, and lands with no swing. It squashes ~13% at once and
+  /// fills back out as its trailing edge arrives.
+  @visibleForTesting
+  static (double, double, double) thumbAt(double fromLeft, double fromRight, int to, double v) {
+    final rightwards = to > fromLeft;
+    final lead = _lead.transform(v), trail = _trail.transform(v);
+    var left = fromLeft + (to - fromLeft) * (rightwards ? trail : lead);
+    var right = fromRight + (to + 1 - fromRight) * (rightwards ? lead : trail);
+    const stretch = 1.25;
+    if (right - left > stretch) rightwards ? left = right - stretch : right = left + stretch;
+    final seconds = v * thumbMove.inMicroseconds / Duration.microsecondsPerSecond;
+    final squash =
+        .127 * Curves.easeOut.transform((seconds / .027).clamp(0.0, 1.0)) * ((1 - trail) / .3).clamp(0.0, 1.0);
+    return (left, right, squash);
+  }
 
   /// The pill's size for these [labels].
   static Size sizeFor(BuildContext context, List<String> labels) =>
@@ -94,20 +128,45 @@ class FilterTabs extends StatefulWidget {
   State<FilterTabs> createState() => _FilterTabsState();
 }
 
-class _FilterTabsState extends State<FilterTabs> {
+class _FilterTabsState extends State<FilterTabs> with SingleTickerProviderStateMixin {
   late int _index = widget.index;
+  late final _move = AnimationController(vsync: this, duration: FilterTabs.thumbMove, value: 1);
+
+  /// The thumb's edges, in tab widths, where the current move began.
+  late double _fromLeft = _index.toDouble(), _fromRight = _index + 1.0;
 
   @override
   void didUpdateWidget(FilterTabs oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.index != oldWidget.index) _index = widget.index;
+    if (widget.index != oldWidget.index && widget.index != _index) _moveTo(widget.index);
   }
 
-  /// Moves the highlight this frame and hands the (heavier) list change to the next,
-  /// so the slide starts without waiting on the rebuild.
+  @override
+  void dispose() {
+    _move.dispose();
+    super.dispose();
+  }
+
+  (double, double, double) get _thumb => FilterTabs.thumbAt(_fromLeft, _fromRight, _index, _move.value);
+
+  /// Starts the thumb's move from wherever it is now (mid-move too).
+  void _moveTo(int i) {
+    final (left, right, _) = _thumb;
+    _fromLeft = left;
+    _fromRight = right;
+    setState(() => _index = i);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _move.value = 1;
+    } else {
+      _move.forward(from: 0);
+    }
+  }
+
+  /// On touch down, as ColorOS does: moves the highlight this frame and hands the (heavier)
+  /// list change to the next, so the move starts without waiting on the rebuild.
   void _select(int i) {
     if (i == _index) return;
-    setState(() => _index = i);
+    _moveTo(i);
     WidgetsBinding.instance.addPostFrameCallback((_) => widget.onChanged(i));
   }
 
@@ -115,19 +174,14 @@ class _FilterTabsState extends State<FilterTabs> {
   static const double _height = 48; // as tall as the round buttons
   static const double _inset = 4;
 
-  /// Springier than the call screen's toggle: it swings past the tab and settles back.
+  /// Springier than the call screen's toggle: swings past and settles back.
   static final thumbSpring = GlassSpringCurve(
     SpringDescription.withDampingRatio(mass: 1, stiffness: 260, ratio: .6),
     const Duration(milliseconds: 600),
   );
 
-  static const _thumb = RoundedSuperellipseBorder(
-    borderRadius: BorderRadius.all(Radius.circular(_height / 2 - _inset)),
-  );
-
   @override
   Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final tabWidth = FilterTabs._tabWidthFor(context, widget.labels);
     final content = Container(
       height: _height,
@@ -137,24 +191,16 @@ class _FilterTabsState extends State<FilterTabs> {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            // Slid by a paint-only transform on its own layer, so the move doesn't
-            // re-lay out the pill or repaint the blur behind it each frame.
-            Positioned(
-              left: 0,
-              top: 0,
-              bottom: 0,
-              width: tabWidth,
+            // Painted on its own layer as it moves, so the move doesn't re-lay out the pill or
+            // repaint the blur behind it each frame.
+            Positioned.fill(
               child: RepaintBoundary(
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(end: _index * tabWidth),
-                  duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 600),
-                  curve: thumbSpring,
-                  builder: (context, x, child) => Transform.translate(offset: Offset(x, 0), child: child),
-                  child: DecoratedBox(
-                    decoration: ShapeDecoration(
-                      color: context.palette.isLight ? const Color(0x14000000) : const Color(0x3DFFFFFF),
-                      shape: _thumb,
-                    ),
+                child: CustomPaint(
+                  painter: _ThumbPainter(
+                    this,
+                    _index,
+                    tabWidth,
+                    context.palette.isLight ? const Color(0x14000000) : const Color(0x3DFFFFFF),
                   ),
                 ),
               ),
@@ -167,6 +213,8 @@ class _FilterTabsState extends State<FilterTabs> {
                     selected: i == _index,
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
+                      onTapDown: (_) => _select(i),
+                      // Accessibility's tap (a touch has already selected it on the way down).
                       onTap: () => _select(i),
                       child: SizedBox(
                         width: tabWidth,
@@ -193,6 +241,31 @@ class _FilterTabsState extends State<FilterTabs> {
     );
     return widget.bare ? content : CallGlass(radius: _height / 2, blur: widget.blur, child: content);
   }
+}
+
+class _ThumbPainter extends CustomPainter {
+  _ThumbPainter(this.tabs, this.index, this.tabWidth, this.color) : super(repaint: tabs._move);
+
+  final _FilterTabsState tabs;
+  final int index;
+  final double tabWidth;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final (left, right, squash) = tabs._thumb;
+    final inset = size.height * squash / 2;
+    final rect = Rect.fromLTRB(left * tabWidth, inset, right * tabWidth, size.height - inset);
+    final radius = math.min(_FilterTabsState._height / 2 - _FilterTabsState._inset, rect.shortestSide / 2);
+    canvas.drawPath(
+      RoundedSuperellipseBorder(borderRadius: BorderRadius.all(Radius.circular(radius))).getOuterPath(rect),
+      Paint()..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ThumbPainter old) =>
+      old.index != index || old.tabWidth != tabWidth || old.color != color || old.tabs != tabs;
 }
 
 /// A selection-mode header pill's label (Cancel, Select all / Deselect all): ColorOS's text
