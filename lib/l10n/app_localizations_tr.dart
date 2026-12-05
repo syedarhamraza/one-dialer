@@ -1714,6 +1714,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get feedbackQuestion => 'Soru sor';
 
   @override
+  String get feedbackBugBody =>
+      'Ne oldu?\n\n\nNe olmasını bekliyordunuz?\n\n\nTekrar olması için adımlar:\n\n\nHer seferinde mi oluyor?\n\n\nEkran kaydı veya ekran görüntüsü çok yardımcı olur.';
+
+  @override
   String get developer => 'Geliştirici';
 
   @override

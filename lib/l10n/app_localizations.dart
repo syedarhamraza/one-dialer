@@ -3058,6 +3058,12 @@ abstract class AppLocalizations {
   /// **'Ask a question'**
   String get feedbackQuestion;
 
+  /// No description provided for @feedbackBugBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened?\n\n\nWhat did you expect to happen?\n\n\nSteps to make it happen again:\n\n\nDoes it happen every time?\n\n\nA screen recording or screenshot helps a lot.'**
+  String get feedbackBugBody;
+
   /// No description provided for @developer.
   ///
   /// In en, this message translates to:

@@ -492,6 +492,7 @@
   "feedbackBug": "Segnala un problema",
   "feedbackIdea": "Suggerisci un'idea",
   "feedbackQuestion": "Fai una domanda",
+  "feedbackBugBody": "Cosa è successo?\n\n\nCosa ti aspettavi che succedesse?\n\n\nPassaggi per farlo succedere di nuovo:\n\n\nSuccede ogni volta?\n\n\nUna registrazione dello schermo o uno screenshot aiuta molto.",
   "developer": "Sviluppatore",
   "community": "Community",
   "joinDiscord": "Unisciti al Discord di One Dialer",
