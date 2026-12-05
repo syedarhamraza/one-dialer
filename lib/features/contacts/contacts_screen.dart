@@ -44,6 +44,7 @@ class ContactsScreen extends StatefulWidget {
 class _ContactsScreenState extends State<ContactsScreen> {
   final _scroll = ScrollController();
   final _menuKey = GlobalKey();
+  final _searchKey = GlobalKey();
   final _currentLetter = ValueNotifier<String?>(null);
   Set<String>? _selected; // null when not selecting
 
@@ -294,6 +295,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                           onToggleSelectAll: _toggleSelectAll,
                           onCancel: _endSelection,
                           menuKey: _menuKey,
+                          searchKey: _searchKey,
                           onMenu: _openMenu,
                         ),
                       ),
@@ -422,6 +424,7 @@ class _Header extends StatelessWidget {
     required this.onToggleSelectAll,
     required this.onCancel,
     required this.menuKey,
+    required this.searchKey,
     required this.onMenu,
   });
 
@@ -430,6 +433,7 @@ class _Header extends StatelessWidget {
   final VoidCallback onToggleSelectAll;
   final VoidCallback onCancel;
   final GlobalKey menuKey;
+  final GlobalKey searchKey;
   final VoidCallback onMenu;
 
   static const double _button = 48;
@@ -483,10 +487,18 @@ class _Header extends StatelessWidget {
                     left: lerpDouble(searchLeft, menuLeft, sel),
                     child: IgnorePointer(
                       ignoring: selecting,
-                      child: CallGlass(
-                        child: Opacity(
-                          opacity: (1 - sel * 1.5).clamp(0.0, 1.0),
-                          child: _icon(context, Icons.search_rounded, context.l10n.search, () => openSearch(context)),
+                      child: SearchMorphSource(
+                        key: searchKey,
+                        child: CallGlass(
+                          child: Opacity(
+                            opacity: (1 - sel * 1.5).clamp(0.0, 1.0),
+                            child: _icon(
+                              context,
+                              Icons.search_rounded,
+                              context.l10n.search,
+                              () => openSearch(context, searchKey: searchKey),
+                            ),
+                          ),
                         ),
                       ),
                     ),

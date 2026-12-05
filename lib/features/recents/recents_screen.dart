@@ -57,6 +57,7 @@ class _RecentsScreenState extends State<RecentsScreen> {
   static final _noInput = ValueNotifier('');
   final _repo = CallLogRepository.instance;
   final _menuKey = GlobalKey();
+  final _searchKey = GlobalKey();
   CallFilter _filter = CallFilter.all;
 
   /// Only calls VoIP apps (WhatsApp...) shared with the call log; combines with All/Missed.
@@ -366,6 +367,7 @@ class _RecentsScreenState extends State<RecentsScreen> {
                   onToggleSelectAll: _toggleSelectAll,
                   onCancel: _endSelection,
                   menuKey: _menuKey,
+                  searchKey: _searchKey,
                   menuItems: _menuItems,
                 );
                 return LayoutBuilder(
@@ -578,6 +580,7 @@ class _HeaderControls extends StatelessWidget {
     required this.onToggleSelectAll,
     required this.onCancel,
     required this.menuKey,
+    required this.searchKey,
     required this.menuItems,
   });
 
@@ -588,6 +591,7 @@ class _HeaderControls extends StatelessWidget {
   final VoidCallback onToggleSelectAll;
   final VoidCallback onCancel;
   final GlobalKey menuKey;
+  final GlobalKey searchKey;
   final List<OneUIFloatingMenuItem> Function() menuItems;
 
   static const double _button = 48;
@@ -661,15 +665,18 @@ class _HeaderControls extends StatelessWidget {
                   left: _lerp(searchLeft, menuLeft, sel),
                   child: IgnorePointer(
                     ignoring: selecting,
-                    child: CallGlass(
-                      child: SizedBox.square(
-                        dimension: _button,
-                        child: Opacity(
-                          opacity: (1 - sel * 1.5).clamp(0.0, 1.0),
-                          child: _glassIcon(
-                            icon: Icons.search_rounded,
-                            tooltip: context.l10n.search,
-                            onTap: () => openSearch(context),
+                    child: SearchMorphSource(
+                      key: searchKey,
+                      child: CallGlass(
+                        child: SizedBox.square(
+                          dimension: _button,
+                          child: Opacity(
+                            opacity: (1 - sel * 1.5).clamp(0.0, 1.0),
+                            child: _glassIcon(
+                              icon: Icons.search_rounded,
+                              tooltip: context.l10n.search,
+                              onTap: () => openSearch(context, searchKey: searchKey),
+                            ),
                           ),
                         ),
                       ),
