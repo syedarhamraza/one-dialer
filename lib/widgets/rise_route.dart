@@ -120,15 +120,21 @@ class _BackGestureState extends State<_BackGesture> with WidgetsBindingObserver 
   Widget build(BuildContext context) => widget.child;
 }
 
-/// ColorOS 17's Contacts + opening (measured from a recording): the button's green circle
-/// grows into the page on a fast spring, about 80% of the way 90 ms in and settled by
-/// ~350 ms. The green fades out as the page shows through and the + fades first. Behind it
+/// ColorOS 17's Contacts + opening (measured from a recording, then slowed to taste): the
+/// button's green circle grows into the page on a soft spring, about 80% of the way 190 ms in
+/// and settled by ~400 ms. The green fades out as the page shows through and the + fades first. Behind it
 /// the tab blurs (dims below full visual effects). It closes back into the button, shrinking
 /// around the screen's middle before heading there and turning green once it's small, and
 /// follows Android's back swipe.
 final kGrow = GlassSpringCurve(
+  SpringDescription.withDampingRatio(mass: 1, stiffness: 260, ratio: 1),
+  const Duration(milliseconds: 600),
+);
+
+/// [kGrow]'s close: quicker, as the recording's is.
+final kGrowBack = GlassSpringCurve(
   SpringDescription.withDampingRatio(mass: 1, stiffness: 900, ratio: 1),
-  const Duration(milliseconds: 450),
+  const Duration(milliseconds: 400),
 );
 
 /// A page that grows out of [from] (in the navigator's coordinates), a [color] circle such
@@ -165,7 +171,7 @@ class GrowPageRoute<T> extends PageRoute<T> {
   bool get _still => navigator != null && MediaQuery.maybeDisableAnimationsOf(navigator!.context) == true;
 
   @override
-  Duration get transitionDuration => _still ? Duration.zero : const Duration(milliseconds: 450);
+  Duration get transitionDuration => _still ? Duration.zero : const Duration(milliseconds: 600);
 
   @override
   Duration get reverseTransitionDuration => _still ? Duration.zero : const Duration(milliseconds: 400);
@@ -200,7 +206,7 @@ class GrowPageRoute<T> extends PageRoute<T> {
       // Linear during Android's back swipe, so the card follows the finger.
       animation: popGestureInProgress
           ? animation
-          : CurvedAnimation(parent: animation, curve: kGrow, reverseCurve: kGrow.flipped),
+          : CurvedAnimation(parent: animation, curve: kGrow, reverseCurve: kGrowBack.flipped),
       from: from,
       color: color,
       icon: icon,
@@ -304,7 +310,8 @@ class _GrowState extends State<_Grow> {
                             child: plus > 0
                                 ? Opacity(
                                     opacity: plus,
-                                    child: Center(child: CallGlyph(widget.icon, size: 42)),
+                                    // The button's glyph: 42 on its 56 dp, at the size it's drawn.
+                                    child: Center(child: CallGlyph(widget.icon, size: widget.from.shortestSide * .75)),
                                   )
                                 : null,
                           ),

@@ -291,7 +291,8 @@ class _RoundAction extends StatelessWidget {
               () {
                 final box = context.findRenderObject()! as RenderBox;
                 final navigator = Navigator.of(context).context.findRenderObject();
-                onPressedAt!(box.localToGlobal(Offset.zero, ancestor: navigator) & box.size);
+                // Through any scale above it (the bar's display size), size included.
+                onPressedAt!(MatrixUtils.transformRect(box.getTransformTo(navigator), Offset.zero & box.size));
               },
           // Switching tabs keeps the button and cross-fades its icon.
           child: AnimatedSwitcher(
