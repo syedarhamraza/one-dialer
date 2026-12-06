@@ -853,7 +853,8 @@ class _CallRow extends StatelessWidget {
             const SizedBox(height: 61),
             AppBadged(
               package: call.appPackage,
-              child: CallerAvatar(number: call.number, name: name, isPrivate: call.isPrivate),
+              // ColorOS's 46 dp, which puts the name where its rows have it.
+              child: CallerAvatar(number: call.number, name: name, isPrivate: call.isPrivate, size: 46),
             ),
             const SizedBox(width: 14),
             Expanded(
