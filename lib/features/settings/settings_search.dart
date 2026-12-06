@@ -1,17 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../app/app_info.dart';
-import '../../app/layout.dart';
 import '../../core/prefs/dialer_prefs.dart';
 import '../../core/telecom/telecom_bridge.dart';
 import '../../l10n/l10n.dart';
-import '../../theme/one_ui_scroll.dart';
 import '../../theme/one_ui_theme.dart';
-import '../../widgets/call_glass.dart';
 import '../../widgets/one_ui_group_card.dart';
-import '../../widgets/one_ui_status_bar_scrim.dart';
-import '../../widgets/search_bar_row.dart';
 import '../blocking/blocking_screen.dart';
+import '../search/search_screen.dart';
 import '../keypad/speed_dial_screen.dart';
 import 'about_screen.dart';
 import 'backup_screen.dart';
@@ -165,131 +161,46 @@ List<SettingsEntry> settingsIndex(AppLocalizations l10n, {bool recorder = false,
   return entries;
 }
 
-/// The glass search pill at the top of Settings; opens [SettingsSearchScreen].
-class SettingsSearchPill extends StatelessWidget {
-  const SettingsSearchPill({super.key, required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-    child: Semantics(
-      button: true,
-      child: CallGlass(
-        radius: 24,
-        child: InkWell(
-          onTap: onTap,
-          customBorder: const StadiumBorder(),
-          child: SizedBox(
-            height: 48,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  Icon(Icons.search_rounded, size: 26, color: context.palette.textSecondary),
-                  const SizedBox(width: 10),
-                  Text(
-                    context.l10n.searchSettings,
-                    style: TextStyle(fontSize: 17, color: context.palette.textSecondary),
-                  ),
-                ],
+/// Settings' search results: every page and row whose title or subtitle has the query, as
+/// title over where it lives.
+SearchResults settingsSearchResults({bool recorder = false, bool appCallLog = false}) => (context, query) {
+  final l10n = context.l10n;
+  final q = query.toLowerCase();
+  if (q.isEmpty) return const [];
+  final hits = settingsIndex(
+    l10n,
+    recorder: recorder,
+    appCallLog: appCallLog,
+  ).where((e) => e.title.toLowerCase().contains(q) || (e.subtitle?.toLowerCase().contains(q) ?? false)).toList();
+  return [
+    SliverToBoxAdapter(
+      child: hits.isEmpty
+          ? Padding(
+              padding: const EdgeInsets.only(top: 48),
+              child: Text(
+                l10n.noResultsFound,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 16, color: context.palette.textSecondary),
               ),
+            )
+          : OneUIGroupCard(
+              items: [
+                for (final e in hits) OneUIGroupItem(title: e.title, subtitle: e.path, onTap: () => e.open(context)),
+              ],
             ),
-          ),
-        ),
-      ),
     ),
-  );
-}
+  ];
+};
 
-/// Settings › Search: the field across the top (as Calls search), matches as title over path.
-class SettingsSearchScreen extends StatefulWidget {
+/// Settings › Search on its own page; Settings opens it with [openSearch], out of its search button.
+class SettingsSearchScreen extends StatelessWidget {
   const SettingsSearchScreen({super.key, this.recorder = false, this.appCallLog = false});
 
   final bool recorder, appCallLog;
 
   @override
-  State<SettingsSearchScreen> createState() => _SettingsSearchScreenState();
-}
-
-class _SettingsSearchScreenState extends State<SettingsSearchScreen> {
-  final _query = TextEditingController();
-
-  @override
-  void dispose() {
-    _query.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final padding = MediaQuery.paddingOf(context);
-    final l10n = context.l10n;
-    return Scaffold(
-      body: Stack(
-        children: [
-          ValueListenableBuilder(
-            valueListenable: _query,
-            builder: (context, value, _) {
-              final q = value.text.trim().toLowerCase();
-              final hits = q.isEmpty
-                  ? const <SettingsEntry>[]
-                  : settingsIndex(l10n, recorder: widget.recorder, appCallLog: widget.appCallLog)
-                        .where(
-                          (e) => e.title.toLowerCase().contains(q) || (e.subtitle?.toLowerCase().contains(q) ?? false),
-                        )
-                        .toList();
-              return CustomScrollView(
-                physics: const OneUIScrollPhysics(),
-                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                slivers: [
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(
-                      16,
-                      padding.top + 8 + 48 * headerScale(context) + 16,
-                      16,
-                      padding.bottom + 32,
-                    ),
-                    sliver: SliverToBoxAdapter(
-                      child: q.isEmpty
-                          ? const SizedBox.shrink()
-                          : hits.isEmpty
-                          ? Padding(
-                              padding: const EdgeInsets.only(top: 48),
-                              child: Text(
-                                l10n.noResultsFound,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(fontSize: 16, color: context.palette.textSecondary),
-                              ),
-                            )
-                          : OneUIGroupCard(
-                              items: [
-                                for (final e in hits)
-                                  OneUIGroupItem(title: e.title, subtitle: e.path, onTap: () => e.open(context)),
-                              ],
-                            ),
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
-          const Positioned(left: 0, right: 0, top: 0, child: OneUIStatusBarScrim()),
-          Positioned(
-            left: 16,
-            right: 16,
-            top: padding.top + 8,
-            child: HeaderScaled(
-              child: SearchBarRow(
-                controller: _query,
-                hint: l10n.searchSettings,
-                onCancel: () => Navigator.of(context).maybePop(),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SearchScreen(
+    hint: context.l10n.searchSettings,
+    results: settingsSearchResults(recorder: recorder, appCallLog: appCallLog),
+  );
 }
