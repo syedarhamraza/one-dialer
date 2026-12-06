@@ -1,12 +1,11 @@
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter, lerpDouble;
+import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show PredictiveBackEvent;
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../features/in_call/call_controls.dart';
-import '../theme/one_ui_theme.dart';
 import 'call_glyph.dart';
 import 'press_glow.dart';
 
@@ -123,19 +122,19 @@ class _BackGestureState extends State<_BackGesture> with WidgetsBindingObserver 
 
 /// ColorOS 17's Contacts + opening (measured from a recording, then slowed to taste): the
 /// button's green circle grows into the page on a soft spring, about 80% of the way 190 ms in
-/// and settled by ~400 ms. The green fades out as the page shows through and the + fades first. Behind it
-/// the tab blurs (dims below full visual effects). It closes back into the button, shrinking
-/// around the screen's middle before heading there and turning green once it's small, and
-/// follows Android's back swipe.
+/// and settled by ~400 ms. The green fades out as the page shows through and the + fades first.
+/// Behind it the tab dims (no blur: a full-screen backdrop read every frame cost too much). It
+/// closes back into the button, shrinking around the screen's middle before heading there and
+/// turning green once it's small, and follows Android's back swipe.
 final kGrow = GlassSpringCurve(
   SpringDescription.withDampingRatio(mass: 1, stiffness: 260, ratio: 1),
   const Duration(milliseconds: 600),
 );
 
-/// [kGrow]'s close: quicker, as the recording's is.
+/// [kGrow]'s close: a little quicker.
 final kGrowBack = GlassSpringCurve(
-  SpringDescription.withDampingRatio(mass: 1, stiffness: 900, ratio: 1),
-  const Duration(milliseconds: 400),
+  SpringDescription.withDampingRatio(mass: 1, stiffness: 360, ratio: 1),
+  const Duration(milliseconds: 550),
 );
 
 /// A page that grows out of [from] (in the navigator's coordinates), a [color] circle such
@@ -154,7 +153,6 @@ class GrowPageRoute<T> extends PageRoute<T> {
 
   @override
   TickerFuture didPush() {
-    hiding?.value = true;
     animation!.addStatusListener(_landed);
     return super.didPush();
   }
@@ -175,9 +173,9 @@ class GrowPageRoute<T> extends PageRoute<T> {
   Duration get transitionDuration => _still ? Duration.zero : const Duration(milliseconds: 600);
 
   @override
-  Duration get reverseTransitionDuration => _still ? Duration.zero : const Duration(milliseconds: 400);
+  Duration get reverseTransitionDuration => _still ? Duration.zero : const Duration(milliseconds: 550);
 
-  // See-through, as RisePageRoute is: the tab shows (blurred) around the growing card.
+  // See-through, as RisePageRoute is: the tab shows (dimmed) around the growing card.
   @override
   bool get opaque => false;
 
@@ -202,6 +200,13 @@ class GrowPageRoute<T> extends PageRoute<T> {
     Widget child,
   ) {
     child = _BackGesture(route: this, child: child);
+    // The button hides only once the card has been drawn over it (a new route's first frame is
+    // offstage), else one frame shows neither.
+    if (!offstage && hiding?.value == false && animation.status == AnimationStatus.forward) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (animation.status != AnimationStatus.dismissed) hiding?.value = true;
+      });
+    }
     if (MediaQuery.disableAnimationsOf(context)) return FadeTransition(opacity: animation, child: child);
     return _Grow(
       // Linear during Android's back swipe, so the card follows the finger.
@@ -247,7 +252,6 @@ class _GrowState extends State<_Grow> {
 
   @override
   Widget build(BuildContext context) {
-    final fx = OneUIEffectsController.instance;
     // The page stays one child throughout (identity at rest), so it keeps its state.
     final page = SnapshotWidget(controller: _snapshot, mode: SnapshotMode.permissive, child: widget.child);
     return AnimatedBuilder(
@@ -281,21 +285,16 @@ class _GrowState extends State<_Grow> {
         // page stays itself until it's under half the screen, then turns green quickly with its +.
         final green = 1 - (closing ? (p - .3) / .15 : (p - .15) / .55).clamp(0.0, 1.0);
         final plus = 1 - (closing ? (p - .15) / .2 : p / .35).clamp(0.0, 1.0);
-        // The tab behind is fully blurred by 30% of the way, and stays so until the card is
+        // The tab behind is fully dimmed by 30% of the way, and stays so until the card is
         // nearly back to the button.
-        final blur = (p / .3).clamp(0.0, 1.0);
+        final dim = (p / .3).clamp(0.0, 1.0);
         return Stack(
           children: [
             Positioned.fill(
               child: !moving
                   ? const SizedBox.shrink()
                   : IgnorePointer(
-                      child: fx.isFull
-                          ? BackdropFilter(
-                              filter: ImageFilter.blur(sigmaX: 16 * blur, sigmaY: 16 * blur),
-                              child: ColoredBox(color: Colors.black.withValues(alpha: .3 * blur)),
-                            )
-                          : ColoredBox(color: Colors.black.withValues(alpha: .5 * blur)),
+                      child: ColoredBox(color: Colors.black.withValues(alpha: .5 * dim)),
                     ),
             ),
             Positioned.fill(

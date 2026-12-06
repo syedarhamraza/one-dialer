@@ -273,14 +273,14 @@ class _RoundAction extends StatelessWidget {
   }
 
   Widget _button(BuildContext context) {
-    return SizedBox.square(
-      dimension: kFloatingNavBarHeight,
-      child: LitButton(
-        color: _green,
-        shape: const CircleBorder(),
-        // Builder: the press measures the 56 dp button drawn centred in the 58 dp slot, not the slot.
-        child: Builder(
-          builder: (button) => FloatingActionButton(
+    // Builder: the press measures the slot, not the button, which the press has swollen by then.
+    return Builder(
+      builder: (slot) => SizedBox.square(
+        dimension: kFloatingNavBarHeight,
+        child: LitButton(
+          color: _green,
+          shape: const CircleBorder(),
+          child: FloatingActionButton(
             heroTag: null,
             tooltip: tooltip,
             backgroundColor: Colors.transparent,
@@ -291,10 +291,12 @@ class _RoundAction extends StatelessWidget {
             onPressed:
                 onPressed ??
                 () {
-                  final box = button.findRenderObject()! as RenderBox;
+                  final box = slot.findRenderObject()! as RenderBox;
                   final navigator = Navigator.of(context).context.findRenderObject();
                   // Through any scale above it (the bar's display size), size included.
-                  onPressedAt!(MatrixUtils.transformRect(box.getTransformTo(navigator), Offset.zero & box.size));
+                  final at = MatrixUtils.transformRect(box.getTransformTo(navigator), Offset.zero & box.size);
+                  // The 56 dp button drawn centred in the 58 dp slot.
+                  onPressedAt!(at.deflate(at.width / kFloatingNavBarHeight));
                 },
             // Switching tabs keeps the button and cross-fades its icon.
             child: AnimatedSwitcher(

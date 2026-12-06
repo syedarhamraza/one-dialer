@@ -26,7 +26,8 @@ void main() {
       ),
     );
     await tester.pump();
-    // A new route's first frame is built offstage.
+    // The button stays until the card has been drawn over it: a new route's first frame is offstage.
+    expect(hiding.value, isFalse);
     await tester.pump(Duration.zero);
     return navigator.currentState!;
   }
@@ -66,10 +67,10 @@ void main() {
     // Still the page, not green yet, and shrinking around the middle rather than at the button.
     expect(cover, findsNothing);
     expect(shrinking.center.dx, lessThan(from.center.dx - 60));
-    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 300));
     expect(tester.getRect(cover).width, lessThan(screen.width / 2));
     // It lands on the button itself, which stays hidden until then.
-    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pump(const Duration(milliseconds: 200));
     final landing = tester.getRect(cover);
     expect((landing.center - from.center).distance, lessThan(2));
     expect(hiding.value, isTrue);
