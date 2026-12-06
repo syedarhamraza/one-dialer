@@ -11,6 +11,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
@@ -270,7 +271,9 @@ void main() {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           theme: OneUITheme.darkTheme,
-          home: Scaffold(body: KeypadScreen(open: ValueNotifier(true), input: input)),
+          home: Scaffold(
+            body: KeypadScreen(open: ValueNotifier(true), input: input),
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -353,6 +356,37 @@ void main() {
     expect(opening, greaterThan(opened));
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(panel).dy, opened);
+  });
+
+  testWidgets('the rise ends in a swell upwards, never lifting off the bottom', (tester) async {
+    final open = ValueNotifier(true);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: OneUITheme.darkTheme,
+        home: Scaffold(
+          body: KeypadScreen(open: open, input: ValueNotifier('')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final panel = find.byKey(const ValueKey('keypad-panel'));
+    final rest = tester.getRect(panel);
+    open.value = false;
+    await tester.pumpAndSettle();
+    open.value = true;
+    await tester.pump();
+    var highest = double.infinity;
+    for (var ms = 0; ms < 700; ms += 10) {
+      await tester.pump(const Duration(milliseconds: 10));
+      final now = tester.getRect(panel);
+      expect(now.bottom, greaterThanOrEqualTo(rest.bottom - .01));
+      highest = math.min(highest, now.top);
+    }
+    // ~2% of its height past its place, like the floating menu.
+    expect(rest.top - highest, closeTo(rest.height * .02, rest.height * .01));
+    expect(tester.getRect(panel), rest);
   });
 
   testWidgets('inactive keypad does not block route back', (tester) async {

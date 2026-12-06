@@ -2,6 +2,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import '../../app/layout.dart';
@@ -417,14 +418,19 @@ class _KeypadScreenState extends State<KeypadScreen> with WidgetsBindingObserver
                     left: 0,
                     right: 0,
                     bottom: 0,
-                    // Rises on a soft spring that settles without a bounce, and drops away
-                    // quickly, speeding up as it goes.
-                    child: AnimatedSlide(
-                      offset: Offset(0, open ? 0 : 1),
+                    // Rises on a spring and ends in the floating menu's swell, and drops away
+                    // quickly, speeding up as it goes. Past its place the spring grows the sheet
+                    // from the bottom instead of lifting it, so no gap opens under it.
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(end: open ? 1 : 0),
                       duration: MediaQuery.disableAnimationsOf(context)
                           ? Duration.zero
-                          : Duration(milliseconds: open ? 450 : 240),
-                      curve: open ? kSheetRise : kSheetDrop,
+                          : open
+                          ? _sheetSwellDuration
+                          : const Duration(milliseconds: 240),
+                      curve: open ? _sheetSwell : kSheetDrop,
+                      builder: (context, v, child) =>
+                          FractionalTranslation(translation: Offset(0, 1 - v.clamp(0.0, 1.0)), child: child),
                       child: IgnorePointer(
                         ignoring: !open,
                         child: ExcludeSemantics(
@@ -445,28 +451,31 @@ class _KeypadScreenState extends State<KeypadScreen> with WidgetsBindingObserver
                                       color: _sheetColor(context).withValues(alpha: blur ? .75 : 1),
                                       borderRadius: sheetCorners,
                                     ),
-                                    // Scrolls only when a small or landscape screen can't fit it.
-                                    child: SingleChildScrollView(
-                                      physics: const HoldStillScrollPhysics(),
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          _Handle(onHide: _hide),
-                                          _keys = _keys?.keyHeight == keyHeight
-                                              ? _keys!
-                                              : _Keypad(onKey: _type, onLongPress: _longPress, keyHeight: keyHeight),
-                                          const SizedBox(height: _gap),
-                                          _CallRow(
-                                            keyHeight: keyHeight,
-                                            callKey: _callKey,
-                                            sims: _askSims,
-                                            onHide: _hide,
-                                            onCall: _calling ? null : _call,
-                                            onBackspace: _backspace,
-                                            onClear: () => widget.input.value = '',
-                                          ),
-                                          SizedBox(height: 12 + clearance),
-                                        ],
+                                    child: _Swell(
+                                      open: open,
+                                      // Scrolls only when a small or landscape screen can't fit it.
+                                      child: SingleChildScrollView(
+                                        physics: const HoldStillScrollPhysics(),
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            _Handle(onHide: _hide),
+                                            _keys = _keys?.keyHeight == keyHeight
+                                                ? _keys!
+                                                : _Keypad(onKey: _type, onLongPress: _longPress, keyHeight: keyHeight),
+                                            const SizedBox(height: _gap),
+                                            _CallRow(
+                                              keyHeight: keyHeight,
+                                              callKey: _callKey,
+                                              sims: _askSims,
+                                              onHide: _hide,
+                                              onCall: _calling ? null : _call,
+                                              onBackspace: _backspace,
+                                              onClear: () => widget.input.value = '',
+                                            ),
+                                            SizedBox(height: 12 + clearance),
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -1112,6 +1121,99 @@ Color _sheetColor(BuildContext context) {
   final fx = OneUIEffectsController.instance;
   if (!fx.isFull || fx.glassStyle == 'classic') return palette.card;
   return Color.lerp(palette.card, Colors.black, .5)!;
+}
+
+/// The keypad sheet's rise: the floating menu's height spring (~2% past its size, then back).
+const _sheetSwellDuration = Duration(milliseconds: 600);
+final _sheetSwell = GlassSpringCurve(
+  SpringDescription.withDampingRatio(mass: 1, stiffness: 370, ratio: .77),
+  _sheetSwellDuration,
+);
+
+/// The end of the sheet's rise: while [_sheetSwell] runs past 1 the contents grow from the
+/// bottom by that much and the sheet's top edge rises with them, so the sheet swells upwards
+/// like the floating menu instead of lifting off the screen's bottom. Laid out at the swollen
+/// height (the blur above isn't under the scale); the contents scale on their own layer.
+class _Swell extends StatelessWidget {
+  const _Swell({required this.open, required this.child});
+  final bool open;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final content = RepaintBoundary(child: child);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: open ? 1 : 0),
+      duration: MediaQuery.disableAnimationsOf(context) || !open ? Duration.zero : _sheetSwellDuration,
+      curve: _sheetSwell,
+      child: content,
+      // Always wrapped (identity at rest), so the contents keep their state as it starts and ends.
+      builder: (context, v, child) => _SwellLayout(swell: v > 1 ? v - 1 : 0, child: child!),
+    );
+  }
+}
+
+/// Lays [child] out at its own size, then grows its box upwards by [swell] of that height and
+/// scales the child by 1 + [swell] about its bottom centre to fill it.
+class _SwellLayout extends SingleChildRenderObjectWidget {
+  const _SwellLayout({required this.swell, required super.child});
+  final double swell;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderSwell(swell);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderSwell renderObject) => renderObject.swell = swell;
+}
+
+class _RenderSwell extends RenderProxyBox {
+  _RenderSwell(this._swell);
+  double _swell;
+  set swell(double value) {
+    if (value == _swell) return;
+    _swell = value;
+    markNeedsLayout();
+  }
+
+  double get _scale => 1 + _swell;
+
+  @override
+  void performLayout() {
+    child!.layout(constraints, parentUsesSize: true);
+    final natural = child!.size;
+    size = constraints.constrain(Size(natural.width, natural.height * _scale));
+  }
+
+  Matrix4 get _transform {
+    final natural = child!.size;
+    // Bottom centre stays put; everything above it grows.
+    final pivot = Offset(natural.width / 2, size.height);
+    return Matrix4.identity()
+      ..translateByDouble(pivot.dx, pivot.dy, 0, 1)
+      ..scaleByDouble(_scale, _scale, 1, 1)
+      ..translateByDouble(-pivot.dx, -natural.height, 0, 1);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    layer = context.pushTransform(
+      needsCompositing,
+      offset,
+      _transform,
+      super.paint,
+      oldLayer: layer as TransformLayer?,
+    );
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) => result.addWithPaintTransform(
+    transform: _transform,
+    position: position,
+    hitTest: (result, position) => super.hitTestChildren(result, position: position),
+  );
+
+  @override
+  void applyPaintTransform(RenderObject child, Matrix4 transform) => transform.multiply(_transform);
 }
 
 class _Frosted extends StatelessWidget {
