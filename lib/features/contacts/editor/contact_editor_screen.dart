@@ -30,16 +30,24 @@ import '../../../app/layout.dart';
 
 /// Opens the editor: a new contact (optionally with [number] and [name], as another app's
 /// "add contact" sends) or [contactId] (optionally adding [number] to it). Returns the saved contact's id, or null if cancelled. With
-/// [rise] slides it up from the bottom like the keypad sheet (the Contacts tab's +).
+/// [rise] slides it up from the bottom like the keypad sheet; [growFrom] grows it out of the
+/// Contacts tab's green + there (in the navigator's coordinates).
 Future<String?> openContactEditor(
   BuildContext context, {
   String? contactId,
   String? number,
   String? name,
   bool rise = false,
+  Rect? growFrom,
 }) {
   Widget page(BuildContext _) => ContactEditorScreen(contactId: contactId, initialNumber: number, initialName: name);
-  return Navigator.of(context).push<String>(rise ? RisePageRoute(builder: page) : MaterialPageRoute(builder: page));
+  return Navigator.of(context).push<String>(
+    growFrom != null
+        ? GrowPageRoute(builder: page, from: growFrom, color: OneUITheme.callGreen, icon: Icons.add_rounded)
+        : rise
+        ? RisePageRoute(builder: page)
+        : MaterialPageRoute(builder: page),
+  );
 }
 
 /// Google's built-in groups that aren't real user groups.

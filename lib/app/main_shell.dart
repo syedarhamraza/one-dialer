@@ -212,8 +212,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                             key: const ValueKey('action'),
                             icon: Icons.add_rounded,
                             tooltip: context.l10n.createContact,
-                            // New contact rises from the bottom, like the keypad sheet.
-                            onPressed: () => openContactEditor(context, rise: true),
+                            // New contact grows out of the button, as on ColorOS 17.
+                            onPressedAt: (at) => openContactEditor(context, growFrom: at),
                           )
                         : _keypadOpen.value
                         ? null
@@ -236,10 +236,14 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
 /// The green round button beside the nav bar, lit like the keypad's Call button.
 class _RoundAction extends StatelessWidget {
-  const _RoundAction({super.key, required this.icon, required this.tooltip, required this.onPressed});
+  const _RoundAction({super.key, required this.icon, required this.tooltip, this.onPressed, this.onPressedAt})
+    : assert((onPressed == null) != (onPressedAt == null));
   final IconData icon;
   final String tooltip;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
+
+  /// Like [onPressed], given where the button is in the navigator, for a page that grows out of it.
+  final void Function(Rect at)? onPressedAt;
 
   static const _green = OneUITheme.callGreen;
 
@@ -258,7 +262,13 @@ class _RoundAction extends StatelessWidget {
           shape: const CircleBorder(),
           elevation: 0,
           highlightElevation: 0,
-          onPressed: onPressed,
+          onPressed:
+              onPressed ??
+              () {
+                final box = context.findRenderObject()! as RenderBox;
+                final navigator = Navigator.of(context).context.findRenderObject();
+                onPressedAt!(box.localToGlobal(Offset.zero, ancestor: navigator) & box.size);
+              },
           // Switching tabs keeps the button and cross-fades its icon.
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 200),

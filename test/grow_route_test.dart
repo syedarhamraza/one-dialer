@@ -1,0 +1,62 @@
+import 'package:dialer/theme/one_ui_theme.dart';
+import 'package:dialer/widgets/rise_route.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  const from = Rect.fromLTWH(340, 820, 56, 56);
+  const screen = Rect.fromLTWH(0, 0, 420, 900);
+  final cover = find.byKey(const ValueKey('grow-cover'));
+
+  Future<NavigatorState> open(WidgetTester tester) async {
+    tester.view.physicalSize = screen.size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(MaterialApp(navigatorKey: navigator, theme: OneUITheme.darkTheme, home: const Scaffold()));
+    navigator.currentState!.push(
+      GrowPageRoute<void>(
+        builder: (_) => const Scaffold(body: TextField(key: ValueKey('field'))),
+        from: from,
+        color: OneUITheme.callGreen,
+        icon: Icons.add_rounded,
+      ),
+    );
+    await tester.pump();
+    // A new route's first frame is built offstage.
+    await tester.pump(Duration.zero);
+    return navigator.currentState!;
+  }
+
+  testWidgets('the page grows out of the button and keeps its state once open', (tester) async {
+    await open(tester);
+    expect(tester.getRect(cover), from);
+
+    await tester.pump(const Duration(milliseconds: 60));
+    final mid = tester.getRect(cover);
+    expect(mid.width, greaterThan(from.width));
+    expect(mid.width, lessThan(screen.width));
+    expect(mid.bottom, greaterThan(from.top)); // grows from the button's corner of the screen
+    final field = tester.state(find.byKey(const ValueKey('field')));
+
+    await tester.pumpAndSettle();
+    expect(cover, findsNothing);
+    expect(tester.getRect(find.byKey(const ValueKey('field'))).width, screen.width);
+    expect(tester.state(find.byKey(const ValueKey('field'))), same(field));
+  });
+
+  testWidgets('closing shrinks it back into the button, turning green as it lands', (tester) async {
+    final navigator = await open(tester);
+    await tester.pumpAndSettle();
+    navigator.pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 40));
+    final shrinking = tester.getRect(find.byKey(const ValueKey('field')));
+    expect(shrinking.width, lessThan(screen.width));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(tester.getRect(cover).width, lessThan(screen.width / 2));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('field')), findsNothing);
+  });
+}
