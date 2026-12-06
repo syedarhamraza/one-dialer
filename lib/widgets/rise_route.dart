@@ -264,11 +264,17 @@ class _GrowState extends State<_Grow> {
         final card = Rect.fromCenter(
           center: Offset.lerp(widget.from.center, screen.center, closing ? 1 - math.pow(1 - p, 3).toDouble() : p)!,
           width: lerpDouble(widget.from.width, size.width, p)!,
-          height: lerpDouble(widget.from.height, size.height, p)!,
+          // Its height trails its width, so it grows as a square at first and only then stretches
+          // to the page's shape (about 1.7 times as tall as wide halfway, as on ColorOS).
+          height: lerpDouble(widget.from.height, size.height, math.pow(p, 1.3).toDouble())!,
         );
         // The page scales with the card's width, its top in the card's top, cut off below.
         final scale = card.width / size.width;
-        final radius = Radius.circular(lerpDouble(widget.from.shortestSide / 2, 40, p)!);
+        // The button's circle tightens to a rounded square within the first tenth of the way, then
+        // the corners open up to the screen's as it fills it.
+        final radius = Radius.circular(
+          p < .1 ? lerpDouble(widget.from.shortestSide / 2, 20, p / .1)! : lerpDouble(20, 40, (p - .1) / .9)!,
+        );
         // Opening, the green covers the page at first and is gone by 70% of the way. Closing, the
         // page stays itself until it's under half the screen, then turns green quickly with its +.
         final green = 1 - (closing ? (p - .3) / .15 : (p - .15) / .55).clamp(0.0, 1.0);

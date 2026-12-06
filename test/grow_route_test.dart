@@ -36,7 +36,13 @@ void main() {
     expect(tester.getRect(cover), from);
     expect(hiding.value, isTrue);
 
-    await tester.pump(const Duration(milliseconds: 60));
+    // First a square that grows, not a pill stretching to the page's height.
+    await tester.pump(const Duration(milliseconds: 30));
+    final early = tester.getRect(cover);
+    expect(early.width, greaterThan(from.width * 1.3));
+    expect(early.height / early.width, lessThan(1.2));
+
+    await tester.pump(const Duration(milliseconds: 30));
     final mid = tester.getRect(cover);
     expect(mid.width, greaterThan(from.width));
     expect(mid.width, lessThan(screen.width));
