@@ -66,7 +66,9 @@ void main() {
     expect(at(50, 41), const Color(0xFFE3E3E3)); // head
     expect(at(50, 58), const Color(0xFF828282)); // the neck gap
     expect(at(50, 80), const Color(0xFFE3E3E3)); // shoulders
-    expect(at(50, 97), const Color(0xFFE3E3E3)); // down to the edge
+    expect(at(50, 97), const Color(0xFF828282)); // grey under the shoulders
+    expect(at(20, 79), const Color(0xFFE3E3E3)); // the shoulders, near their widest
+    expect(at(14, 79), const Color(0xFF828282)); // grey beside them
     expect(at(1, 1).a, 0); // round
   });
 }

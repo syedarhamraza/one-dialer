@@ -62,24 +62,19 @@ class LetterAvatar extends StatelessWidget {
   }
 }
 
-/// ColorOS's avatar for a number with no name: a light head and shoulders on grey, the
-/// shoulders running out at the circle's edge (proportions measured from its Phone app).
+/// ColorOS's avatar for a number with no name: a light head and an oval of shoulders on grey,
+/// both inside the circle (proportions measured row by row from its Phone app).
 class _Silhouette extends CustomPainter {
   const _Silhouette();
 
   @override
   void paint(Canvas canvas, Size size) {
     final d = size.width;
-    final circle = Offset.zero & size;
-    canvas.drawOval(circle, Paint()..color = const Color(0xFF828282));
     final light = Paint()..color = const Color(0xFFE3E3E3);
-    canvas.drawCircle(Offset(d / 2, d * .41), d * .15, light);
-    // Clipped on the canvas, not with a clip widget: no layer per row while lists scroll.
     canvas
-      ..save()
-      ..clipPath(Path()..addOval(circle))
-      ..drawOval(Rect.fromLTWH(d * .2, d * .65, d * .6, d * .4), light)
-      ..restore();
+      ..drawOval(Offset.zero & size, Paint()..color = const Color(0xFF828282))
+      ..drawCircle(Offset(d / 2, d * .41), d * .15, light)
+      ..drawOval(Rect.fromCenter(center: Offset(d / 2, d * .79), width: d * .64, height: d * .31), light);
   }
 
   @override
