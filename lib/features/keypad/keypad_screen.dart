@@ -354,6 +354,8 @@ class _KeypadScreenState extends State<KeypadScreen> with WidgetsBindingObserver
               final keyHeight = ((constraints.maxHeight - clearance) * 0.08).clamp(44.0, 60.0);
               // Handle, five rows of keys and their gaps, then the nav bar.
               final sheetHeight = 24 + keyHeight * 5 + _gap * 4 + 12 + clearance;
+              // Concentric with the corner keys' round ends: their radius plus the margin around them.
+              final sheetCorners = BorderRadius.vertical(top: Radius.circular(keyHeight / 2 + _sideMargin));
               final top = MediaQuery.paddingOf(context).top;
               return Stack(
                 children: [
@@ -435,13 +437,13 @@ class _KeypadScreenState extends State<KeypadScreen> with WidgetsBindingObserver
                               // Frosted like the nav bar: Calls shows blurred behind the keys. Costs a
                               // blur only on frames where something animates.
                               child: ClipRSuperellipse(
-                                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                                borderRadius: sheetCorners,
                                 child: _Frosted(
                                   builder: (blur) => DecoratedBox(
                                     key: const ValueKey('keypad-panel'),
                                     decoration: BoxDecoration(
                                       color: _sheetColor(context).withValues(alpha: blur ? .75 : 1),
-                                      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                                      borderRadius: sheetCorners,
                                     ),
                                     // Scrolls only when a small or landscape screen can't fit it.
                                     child: SingleChildScrollView(
