@@ -994,6 +994,12 @@ abstract class AppLocalizations {
   /// **'Manage contacts'**
   String get manageContacts;
 
+  /// No description provided for @reorderFavourites.
+  ///
+  /// In en, this message translates to:
+  /// **'Reorder favourites'**
+  String get reorderFavourites;
+
   /// No description provided for @contactsAccessMessage.
   ///
   /// In en, this message translates to:

@@ -17,6 +17,13 @@ void main() {
     expect(s.last.$2.length, 2);
   });
 
+  test('favourites follow the saved order, new ones after by name, missing ids skipped', () {
+    final favs = [c('Ali'), c('Bilal'), c('Sara'), c('Zara')];
+    final ordered = orderFavourites(favs, ['Zara', 'Gone', 'Ali', 'Zara']);
+    expect(ordered.map((x) => x.name), ['Zara', 'Ali', 'Bilal', 'Sara']);
+    expect(orderFavourites(favs, const []), favs);
+  });
+
   test('search matches name or unformatted number digits', () {
     final all = [c('Ali', '+92 300 111 2222'), c('Bilal', '0321-5550000')];
     expect(searchContacts(all, 'al').length, 2);

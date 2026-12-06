@@ -16,6 +16,15 @@ List<(String, List<DialerContact>)> sectionContacts(List<DialerContact> contacts
   return [for (final l in letters) (l, byLetter[l]!)];
 }
 
+/// [favourites] in the saved [order] (contact ids); those not in it keep their place after.
+List<DialerContact> orderFavourites(List<DialerContact> favourites, List<String> order) {
+  final byId = {for (final c in favourites) c.id: c};
+  return [
+    for (final id in order) ?byId.remove(id),
+    ...byId.values,
+  ];
+}
+
 /// Name or any number contains [query] (digits compared without formatting).
 List<DialerContact> searchContacts(List<DialerContact> contacts, String query) {
   final q = query.trim().toLowerCase();

@@ -148,6 +148,7 @@
   "deleteContactsTitle": "{count, plural, one{Удалить {count} контакт?} few{Удалить {count} контакта?} many{Удалить {count} контактов?} other{Удалить {count} контакта?}}",
   "deleteContactsMessage": "Они будут удалены с этого телефона и из своих аккаунтов.",
   "manageContacts": "Управление контактами",
+  "reorderFavourites": "Порядок избранных",
   "contactsAccessMessage": "Разрешите доступ к контактам, чтобы видеть их здесь и показывать имена при вызовах",
   "alphabetIndex": "Алфавитный указатель",
   "createNewContact": "Создать новый контакт",

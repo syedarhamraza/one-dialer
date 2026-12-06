@@ -572,6 +572,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get manageContacts => 'Manage contacts';
 
   @override
+  String get reorderFavourites => 'Reorder favourites';
+
+  @override
   String get contactsAccessMessage =>
       'Allow access to your contacts to see them here and show names for calls';
 

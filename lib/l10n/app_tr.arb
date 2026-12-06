@@ -148,6 +148,7 @@
   "deleteContactsTitle": "{count, plural, =1{Kişi silinsin mi?} other{{count} kişi silinsin mi?}}",
   "deleteContactsMessage": "Bu telefondan ve hesaplarından kaldırılacaklar.",
   "manageContacts": "Kişileri yönet",
+  "reorderFavourites": "Favorileri sırala",
   "contactsAccessMessage": "Kişilerinizi burada görmek ve aramalarda adları göstermek için kişilere erişime izin verin",
   "alphabetIndex": "Alfabe dizini",
   "createNewContact": "Yeni kişi oluştur",

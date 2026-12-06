@@ -28,6 +28,7 @@ import 'contact_details_screen.dart';
 import 'contact_sections.dart';
 import 'contacts_widgets.dart';
 import 'manage_contacts_screen.dart';
+import 'reorder_favourites_screen.dart';
 import '../../l10n/l10n.dart';
 
 /// The Contacts tab in the Calls tab's style (ColorOS layout): glass search and menu,
@@ -74,7 +75,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
 
   // --- Sections, recomputed only when the contacts change ----------------------------
 
-  (List<DialerContact>, Set<String>)? _builtFor;
+  (List<DialerContact>, Set<String>, List<String>)? _builtFor;
   List<DialerContact> _shown = const [];
   List<DialerContact> _favourites = const [];
   List<(String, List<DialerContact>)> _sections = const [];
@@ -87,18 +88,22 @@ class _ContactsScreenState extends State<ContactsScreen> {
     final repo = ContactsRepository.instance;
     final source = prefs.onlyWithNumbers.value ? repo.contacts.value : repo.allContacts.value;
     final hidden = prefs.hiddenAccounts.value;
-    if (_builtFor case (final s, final h) when identical(s, source) && identical(h, hidden)) return;
-    _builtFor = (source, hidden);
+    final order = prefs.favouriteOrder.value;
+    if (_builtFor case (final s, final h, final o)
+        when identical(s, source) && identical(h, hidden) && identical(o, order)) {
+      return;
+    }
+    _builtFor = (source, hidden, order);
     final all = _shown = hidden.isEmpty
         ? source
         : [
             for (final c in source)
               if (!(c.accounts.isEmpty ? hidden.contains('|') : c.accounts.every(hidden.contains))) c,
           ];
-    _favourites = [
+    _favourites = orderFavourites([
       for (final c in all)
         if (c.isFavorite) c,
-    ];
+    ], order);
     _sections = [if (_favourites.isNotEmpty) (kFavoritesMark, _favourites), ...sectionContacts(all)];
     // Offsets are measured below the pinned header, which is what `jumpTo` scrolls under.
     var y = _titleHeight;
@@ -212,6 +217,12 @@ class _ContactsScreenState extends State<ContactsScreen> {
     items: [
       OneUIFloatingMenuItem(label: context.l10n.select, onTap: _startSelection),
       OneUIFloatingMenuItem(label: context.l10n.privateVault, onTap: () => PrivateVault.open(context)),
+      if (_favourites.length > 1)
+        OneUIFloatingMenuItem(
+          label: context.l10n.reorderFavourites,
+          onTap: () =>
+              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ReorderFavouritesScreen())),
+        ),
       OneUIFloatingMenuItem(
         label: context.l10n.manageContacts,
         onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ManageContactsScreen())),
@@ -239,6 +250,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
           ContactsRepository.instance.hasAccess,
           DialerPrefs.instance.onlyWithNumbers,
           DialerPrefs.instance.hiddenAccounts,
+          DialerPrefs.instance.favouriteOrder,
           DialerPrefs.instance.swipeToCall,
         ]),
         builder: (context, _) => _build(context),

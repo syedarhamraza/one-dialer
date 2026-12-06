@@ -325,6 +325,7 @@
   },
   "deleteContactsMessage": "They will be removed from this phone and from their accounts.",
   "manageContacts": "Manage contacts",
+  "reorderFavourites": "Reorder favourites",
   "contactsAccessMessage": "Allow access to your contacts to see them here and show names for calls",
   "alphabetIndex": "Alphabet index",
   "createNewContact": "Create new contact",
