@@ -27,7 +27,7 @@ object CallOpenTrace {
     /** Every step, so a report never carries a stale key from an earlier call (-1 = didn't happen). */
     private val steps = listOf(
         "process_started", "screened", "added", "notified", "start_requested", "engine_ready", "activity_created", "activity_started",
-        "first_frame", "fallback_banner", "ringing_ended",
+        "activity_resumed", "first_frame", "fallback_banner", "ringing_ended",
     )
 
     /** A total past this is slow: users notice from about 1 s. */
@@ -49,7 +49,7 @@ object CallOpenTrace {
      */
     fun begin(
         id: String, createdAt: Long, style: String, screenExpected: Boolean, locked: Boolean,
-        engineCold: Boolean, mainEngine: Boolean, staleScreen: Boolean,
+        engineCold: Boolean, mainEngine: Boolean, staleScreen: Boolean, screenOff: Boolean,
     ) {
         if (callId != null) return // call waiting: keep timing the first one
         callId = id
@@ -62,6 +62,8 @@ object CallOpenTrace {
             .put("engine_cold", engineCold)
             .put("main_engine_running", mainEngine)
             .put("stale_full_screen", staleScreen)
+            // The screen was off: a locked call screen waits for it to turn on, Android's time, not ours.
+            .put("screen_off", screenOff)
             // Positive: Android started the app's process for this call (OEM killers make most calls this).
             .put("process_started", Process.getStartUptimeMillis() - origin)
             .put("added", now - origin)
@@ -141,7 +143,7 @@ object CallOpenTrace {
             steps.forEach { crashlytics.setCustomKey("call_open_$it", t.optLong(it, -1)) }
             listOf("style", "outcome").forEach { crashlytics.setCustomKey("call_open_$it", t.optString(it)) }
             listOf(
-                "screen_expected", "locked", "engine_cold", "main_engine_running", "stale_full_screen",
+                "screen_expected", "locked", "screen_off", "engine_cold", "main_engine_running", "stale_full_screen",
                 "notifications_on", "full_screen_allowed", "xiaomi_popups_allowed", "background_restricted",
             ).forEach { crashlytics.setCustomKey("call_open_$it", t.optBoolean(it)) }
             listOf("ring_channel_importance", "standby_bucket").forEach { crashlytics.setCustomKey("call_open_$it", t.optInt(it, -1)) }

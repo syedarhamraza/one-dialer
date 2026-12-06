@@ -17,7 +17,10 @@ void main() {
     expect(pick('OPPO Serif'), 'sys-serif');
   });
 
-  test('a font applied from Themes stays on sans-serif', () {
-    expect(pick('Fake Handwriting'), 'sans-serif');
+  test('a font applied from Themes uses whichever family Roboto is not drawing', () {
+    OneUITheme.followSystemFont('Fake Handwriting', sansSerifIsRoboto: () => false);
+    expect(OneUITheme.fontFamily, 'sans-serif'); // OPPO with zFont: the theme reached sans-serif
+    OneUITheme.followSystemFont('Fake Handwriting', sansSerifIsRoboto: () => true);
+    expect(OneUITheme.fontFamily, 'sys-sans-en'); // realme UI: sans-serif is still Roboto
   });
 }

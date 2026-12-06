@@ -76,15 +76,37 @@ class OneUITheme {
   /// The theme's font family, set from the phone's choice before the first frame (the themes
   /// below are built on first use). OPPO Sans is ColorOS's 'sys-sans-en' (falling back to
   /// sans-serif on phones without it) and OPPO Serif its 'sys-serif'. A font applied from the
-  /// Themes app reaches sans-serif, so any other name stays there.
+  /// Themes app reaches sans-serif on some phones (OPPO with zFont) and only 'sys-sans-en' on
+  /// others (realme UI), so for any other name the app asks for whichever one Roboto isn't drawing.
   static String fontFamily = 'sys-sans-en';
-  static void followSystemFont(String? name) {
+  static void followSystemFont(String? name, {bool Function() sansSerifIsRoboto = _sansSerifIsRoboto}) {
     final n = name?.toLowerCase().trim() ?? '';
     fontFamily = n.isEmpty || n.contains('oppo sans')
         ? 'sys-sans-en'
         : n.contains('serif') && !n.contains('sans')
         ? 'sys-serif'
+        : sansSerifIsRoboto()
+        ? 'sys-sans-en'
         : 'sans-serif';
+  }
+
+  /// Whether sans-serif still draws Roboto, measured against the bundled Roboto Bold
+  /// ('GlassNumeral'), which no font theme can replace. 3% covers Roboto's own versions.
+  static bool _sansSerifIsRoboto() {
+    double width(String family) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: 'Hamburgefonstiv 0123456789',
+          style: TextStyle(fontFamily: family, fontSize: 40, fontWeight: FontWeight.w700),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final w = painter.width;
+      painter.dispose();
+      return w;
+    }
+
+    return (width('sans-serif') / width('GlassNumeral') - 1).abs() < 0.03;
   }
 
   static final ThemeData darkTheme = _theme(Brightness.dark);
