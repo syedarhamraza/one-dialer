@@ -353,7 +353,7 @@ class _KeypadScreenState extends State<KeypadScreen> with WidgetsBindingObserver
               final clearance = navBarClearance(context);
               final keyHeight = ((constraints.maxHeight - clearance) * 0.08).clamp(44.0, 60.0);
               // Handle, five rows of keys and their gaps, then the nav bar.
-              final sheetHeight = 24 + keyHeight * 5 + _gap * 4 + 12 + clearance;
+              final sheetHeight = _sideMargin + keyHeight * 5 + _gap * 4 + 12 + clearance;
               // Concentric with the corner keys' round ends: their radius plus the margin around them.
               final sheetCorners = BorderRadius.vertical(top: Radius.circular(keyHeight / 2 + _sideMargin));
               final top = MediaQuery.paddingOf(context).top;
@@ -780,7 +780,7 @@ class _Handle extends StatelessWidget {
         if ((d.primaryVelocity ?? 0) > 0) onHide();
       },
       child: SizedBox(
-        height: 24,
+        height: _sideMargin, // as deep as the side margin, so the sheet corners stay concentric
         width: double.infinity,
         child: Center(
           child: Container(
