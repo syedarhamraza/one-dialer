@@ -134,12 +134,33 @@ final kGrow = GlassSpringCurve(
 /// A page that grows out of [from] (in the navigator's coordinates), a [color] circle such
 /// as the Contacts tab's green +, and shrinks back into it when closed.
 class GrowPageRoute<T> extends PageRoute<T> {
-  GrowPageRoute({required this.builder, required this.from, required this.color, required this.icon});
+  GrowPageRoute({required this.builder, required this.from, required this.color, required this.icon, this.hiding});
 
   final WidgetBuilder builder;
   final Rect from;
   final Color color;
   final IconData icon;
+
+  /// True from the push until the page is fully back in the button: the button hides meanwhile,
+  /// since the card is it (else two show while the card lands).
+  final ValueNotifier<bool>? hiding;
+
+  @override
+  TickerFuture didPush() {
+    hiding?.value = true;
+    animation!.addStatusListener(_landed);
+    return super.didPush();
+  }
+
+  void _landed(AnimationStatus status) {
+    if (status == AnimationStatus.dismissed) hiding?.value = false;
+  }
+
+  @override
+  void dispose() {
+    hiding?.value = false;
+    super.dispose();
+  }
 
   bool get _still => navigator != null && MediaQuery.maybeDisableAnimationsOf(navigator!.context) == true;
 
@@ -234,7 +255,7 @@ class _GrowState extends State<_Grow> {
         // button only once it's small: its position runs behind its size.
         final closing = widget.animation.status == AnimationStatus.reverse;
         final card = Rect.fromCenter(
-          center: Offset.lerp(widget.from.center, screen.center, closing ? math.pow(p, .4).toDouble() : p)!,
+          center: Offset.lerp(widget.from.center, screen.center, closing ? 1 - math.pow(1 - p, 3).toDouble() : p)!,
           width: lerpDouble(widget.from.width, size.width, p)!,
           height: lerpDouble(widget.from.height, size.height, p)!,
         );

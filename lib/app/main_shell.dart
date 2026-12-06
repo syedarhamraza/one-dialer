@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
@@ -38,6 +39,8 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   final _input = ValueNotifier('');
   final _keypadOpen = ValueNotifier(true);
+  // While New contact is out of the + (the card is the button).
+  final _addHidden = ValueNotifier(false);
   int _tab = 0;
   final _backdrop = BackdropKey();
 
@@ -137,6 +140,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     TelecomBridge.instance.onContactAction = null;
     _input.dispose();
     _keypadOpen.dispose();
+    _addHidden.dispose();
     super.dispose();
   }
 
@@ -213,7 +217,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                             icon: Icons.add_rounded,
                             tooltip: context.l10n.createContact,
                             // New contact grows out of the button, as on ColorOS 17.
-                            onPressedAt: (at) => openContactEditor(context, growFrom: at),
+                            hidden: _addHidden,
+                            onPressedAt: (at) => openContactEditor(context, growFrom: at, hiding: _addHidden),
                           )
                         : _keypadOpen.value
                         ? null
@@ -236,9 +241,19 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
 /// The green round button beside the nav bar, lit like the keypad's Call button.
 class _RoundAction extends StatelessWidget {
-  const _RoundAction({super.key, required this.icon, required this.tooltip, this.onPressed, this.onPressedAt})
-    : assert((onPressed == null) != (onPressedAt == null));
+  const _RoundAction({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    this.onPressed,
+    this.onPressedAt,
+    this.hidden,
+  }) : assert((onPressed == null) != (onPressedAt == null));
   final IconData icon;
+
+  /// Hides the button while true (a page grown out of it stands in for it).
+  final ValueListenable<bool>? hidden;
+  static final _shown = ValueNotifier(false);
   final String tooltip;
   final VoidCallback? onPressed;
 
@@ -249,6 +264,15 @@ class _RoundAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Always wrapped, so switching tabs keeps the button and cross-fades its icon.
+    return ValueListenableBuilder<bool>(
+      valueListenable: hidden ?? _shown,
+      child: _button(context),
+      builder: (context, hidden, button) => Opacity(opacity: hidden ? 0 : 1, child: button),
+    );
+  }
+
+  Widget _button(BuildContext context) {
     return SizedBox.square(
       dimension: kFloatingNavBarHeight,
       child: LitButton(

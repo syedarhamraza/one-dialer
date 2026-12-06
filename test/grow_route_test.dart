@@ -7,6 +7,7 @@ void main() {
   const from = Rect.fromLTWH(340, 820, 56, 56);
   const screen = Rect.fromLTWH(0, 0, 420, 900);
   final cover = find.byKey(const ValueKey('grow-cover'));
+  late ValueNotifier<bool> hiding;
 
   Future<NavigatorState> open(WidgetTester tester) async {
     tester.view.physicalSize = screen.size;
@@ -21,6 +22,7 @@ void main() {
         from: from,
         color: OneUITheme.callGreen,
         icon: Icons.add_rounded,
+        hiding: hiding = ValueNotifier(false),
       ),
     );
     await tester.pump();
@@ -32,6 +34,7 @@ void main() {
   testWidgets('the page grows out of the button and keeps its state once open', (tester) async {
     await open(tester);
     expect(tester.getRect(cover), from);
+    expect(hiding.value, isTrue);
 
     await tester.pump(const Duration(milliseconds: 60));
     final mid = tester.getRect(cover);
@@ -59,7 +62,13 @@ void main() {
     expect(shrinking.center.dx, lessThan(from.center.dx - 60));
     await tester.pump(const Duration(milliseconds: 200));
     expect(tester.getRect(cover).width, lessThan(screen.width / 2));
+    // It lands on the button itself, which stays hidden until then.
+    await tester.pump(const Duration(milliseconds: 150));
+    final landing = tester.getRect(cover);
+    expect((landing.center - from.center).distance, lessThan(2));
+    expect(hiding.value, isTrue);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('field')), findsNothing);
+    expect(hiding.value, isFalse);
   });
 }

@@ -31,7 +31,7 @@ import '../../../app/layout.dart';
 /// Opens the editor: a new contact (optionally with [number] and [name], as another app's
 /// "add contact" sends) or [contactId] (optionally adding [number] to it). Returns the saved contact's id, or null if cancelled. With
 /// [rise] slides it up from the bottom like the keypad sheet; [growFrom] grows it out of the
-/// Contacts tab's green + there (in the navigator's coordinates).
+/// Contacts tab's green + there (in the navigator's coordinates), which [hiding] hides meanwhile.
 Future<String?> openContactEditor(
   BuildContext context, {
   String? contactId,
@@ -39,11 +39,18 @@ Future<String?> openContactEditor(
   String? name,
   bool rise = false,
   Rect? growFrom,
+  ValueNotifier<bool>? hiding,
 }) {
   Widget page(BuildContext _) => ContactEditorScreen(contactId: contactId, initialNumber: number, initialName: name);
   return Navigator.of(context).push<String>(
     growFrom != null
-        ? GrowPageRoute(builder: page, from: growFrom, color: OneUITheme.callGreen, icon: Icons.add_rounded)
+        ? GrowPageRoute(
+            builder: page,
+            from: growFrom,
+            color: OneUITheme.callGreen,
+            icon: Icons.add_rounded,
+            hiding: hiding,
+          )
         : rise
         ? RisePageRoute(builder: page)
         : MaterialPageRoute(builder: page),
