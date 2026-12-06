@@ -270,10 +270,12 @@ class _GrowState extends State<_Grow> {
         );
         // The page scales with the card's width, its top in the card's top, cut off below.
         final scale = card.width / size.width;
-        // The button's circle tightens to a rounded square within the first tenth of the way, then
-        // the corners open up to the screen's as it fills it.
+        // The button's circle tightens to a rounded square within the first tenth of the way, keeps
+        // those 20 dp corners while it grows, and opens them to the screen's as it fills it.
         final radius = Radius.circular(
-          p < .1 ? lerpDouble(widget.from.shortestSide / 2, 20, p / .1)! : lerpDouble(20, 40, (p - .1) / .9)!,
+          p < .1
+              ? lerpDouble(widget.from.shortestSide / 2, 20, p / .1)!
+              : lerpDouble(20, 40, ((p - .8) / .2).clamp(0.0, 1.0))!,
         );
         // Opening, the green covers the page at first and is gone by 70% of the way. Closing, the
         // page stays itself until it's under half the screen, then turns green quickly with its +.
