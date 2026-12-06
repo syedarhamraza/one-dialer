@@ -8,6 +8,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import '../features/in_call/call_controls.dart';
 import '../theme/one_ui_theme.dart';
 import 'call_glyph.dart';
+import 'press_glow.dart';
 
 /// The keypad sheet's motion, shared by pages that rise like it: up on a soft spring that
 /// settles without a bounce, down quickly, speeding up as it goes (Material's emphasized
@@ -300,27 +301,33 @@ class _GrowState extends State<_Grow> {
                       transform: Matrix4.translationValues(card.left, card.top, 0)..scaleByDouble(scale, scale, 1, 1),
                       child: page,
                     ),
-                    if (green > 0)
-                      Positioned.fromRect(
-                        key: const ValueKey('grow-cover'),
-                        rect: card,
-                        child: IgnorePointer(
-                          child: ColoredBox(
-                            color: widget.color.withValues(alpha: green),
-                            child: plus > 0
-                                ? Opacity(
-                                    opacity: plus,
-                                    // The button's glyph: 42 on its 56 dp, at the size it's drawn.
-                                    child: Center(child: CallGlyph(widget.icon, size: widget.from.shortestSide * .75)),
-                                  )
-                                : null,
-                          ),
-                        ),
-                      ),
                   ],
                 ),
               ),
             ),
+            // The button itself, lit like it (rim and glow, so nothing changes as it lands), over
+            // the card and outside its clip, which would cut off the glow.
+            if (green > 0)
+              Positioned.fromRect(
+                key: const ValueKey('grow-cover'),
+                rect: card,
+                child: IgnorePointer(
+                  child: Opacity(
+                    opacity: green,
+                    child: LitButton(
+                      color: widget.color,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(radius)),
+                      child: plus > 0
+                          ? Opacity(
+                              opacity: plus,
+                              // The button's glyph: 42 on its 56 dp, at the size it's drawn.
+                              child: Center(child: CallGlyph(widget.icon, size: widget.from.shortestSide * .75)),
+                            )
+                          : const SizedBox.expand(),
+                    ),
+                  ),
+                ),
+              ),
           ],
         );
       },
