@@ -22,6 +22,8 @@ class InCallActivity : FlutterActivity() {
 
     override fun onResume() {
         super.onResume()
+        // Locked, Android resumes it only once the screen is on and the lock screen lets it show.
+        CallOpenTrace.mark("activity_resumed")
         ContactExtras.front = java.lang.ref.WeakReference(this)
         LagDiagnostics.foreground("in_call", true)
         // Again on each resume: OPPO resets it, and the user may have changed it in Settings.
