@@ -54,6 +54,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 40));
     final shrinking = tester.getRect(find.byKey(const ValueKey('field')));
     expect(shrinking.width, lessThan(screen.width));
+    // Still the page, not green yet, and shrinking around the middle rather than at the button.
+    expect(cover, findsNothing);
+    expect(shrinking.center.dx, lessThan(from.center.dx - 60));
     await tester.pump(const Duration(milliseconds: 200));
     expect(tester.getRect(cover).width, lessThan(screen.width / 2));
     await tester.pumpAndSettle();

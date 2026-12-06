@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter, lerpDouble;
 
 import 'package:flutter/material.dart';
@@ -122,8 +123,9 @@ class _BackGestureState extends State<_BackGesture> with WidgetsBindingObserver 
 /// ColorOS 17's Contacts + opening (measured from a recording): the button's green circle
 /// grows into the page on a fast spring, about 80% of the way 90 ms in and settled by
 /// ~350 ms. The green fades out as the page shows through and the + fades first. Behind it
-/// the tab blurs (dims below full visual effects). It closes the same way back into the
-/// button, the page turning green as it lands, and follows Android's back swipe.
+/// the tab blurs (dims below full visual effects). It closes back into the button, shrinking
+/// around the screen's middle before heading there and turning green once it's small, and
+/// follows Android's back swipe.
 final kGrow = GlassSpringCurve(
   SpringDescription.withDampingRatio(mass: 1, stiffness: 900, ratio: 1),
   const Duration(milliseconds: 450),
@@ -227,13 +229,25 @@ class _GrowState extends State<_Grow> {
         final moving = !widget.animation.isCompleted;
         _snapshot.allowSnapshotting = moving;
         final size = MediaQuery.sizeOf(context);
-        final card = Rect.lerp(widget.from, Offset.zero & size, p)!;
+        final screen = Offset.zero & size;
+        // Closing, ColorOS shrinks the page around the screen's middle first and heads for the
+        // button only once it's small: its position runs behind its size.
+        final closing = widget.animation.status == AnimationStatus.reverse;
+        final card = Rect.fromCenter(
+          center: Offset.lerp(widget.from.center, screen.center, closing ? math.pow(p, .4).toDouble() : p)!,
+          width: lerpDouble(widget.from.width, size.width, p)!,
+          height: lerpDouble(widget.from.height, size.height, p)!,
+        );
         // The page scales with the card's width, its top in the card's top, cut off below.
         final scale = card.width / size.width;
         final radius = Radius.circular(lerpDouble(widget.from.shortestSide / 2, 40, p)!);
-        // The green covers the page at first and is gone by 70% of the way.
-        final green = 1 - ((p - .15) / .55).clamp(0.0, 1.0);
-        final plus = 1 - (p / .35).clamp(0.0, 1.0);
+        // Opening, the green covers the page at first and is gone by 70% of the way. Closing, the
+        // page stays itself until it's under half the screen, then turns green quickly with its +.
+        final green = 1 - (closing ? (p - .3) / .15 : (p - .15) / .55).clamp(0.0, 1.0);
+        final plus = 1 - (closing ? (p - .15) / .2 : p / .35).clamp(0.0, 1.0);
+        // The tab behind is fully blurred by 30% of the way, and stays so until the card is
+        // nearly back to the button.
+        final blur = (p / .3).clamp(0.0, 1.0);
         return Stack(
           children: [
             Positioned.fill(
@@ -242,10 +256,10 @@ class _GrowState extends State<_Grow> {
                   : IgnorePointer(
                       child: fx.isFull
                           ? BackdropFilter(
-                              filter: ImageFilter.blur(sigmaX: 16 * p, sigmaY: 16 * p),
-                              child: ColoredBox(color: Colors.black.withValues(alpha: .3 * p)),
+                              filter: ImageFilter.blur(sigmaX: 16 * blur, sigmaY: 16 * blur),
+                              child: ColoredBox(color: Colors.black.withValues(alpha: .3 * blur)),
                             )
-                          : ColoredBox(color: Colors.black.withValues(alpha: .5 * p)),
+                          : ColoredBox(color: Colors.black.withValues(alpha: .5 * blur)),
                     ),
             ),
             Positioned.fill(
