@@ -1123,7 +1123,7 @@ Color _sheetColor(BuildContext context) {
   return Color.lerp(palette.card, Colors.black, .5)!;
 }
 
-/// The keypad sheet's rise: the floating menu's height spring (~2% past its size, then back).
+/// The keypad sheet's rise: the floating menu's height spring (~2% past its size, then back; the sheet swells half that).
 const _sheetSwellDuration = Duration(milliseconds: 600);
 final _sheetSwell = GlassSpringCurve(
   SpringDescription.withDampingRatio(mass: 1, stiffness: 370, ratio: .77),
@@ -1148,7 +1148,7 @@ class _Swell extends StatelessWidget {
       curve: _sheetSwell,
       child: content,
       // Always wrapped (identity at rest), so the contents keep their state as it starts and ends.
-      builder: (context, v, child) => _SwellLayout(swell: v > 1 ? v - 1 : 0, child: child!),
+      builder: (context, v, child) => _SwellLayout(swell: v > 1 ? (v - 1) / 2 : 0, child: child!),
     );
   }
 }

@@ -384,8 +384,8 @@ void main() {
       expect(now.bottom, greaterThanOrEqualTo(rest.bottom - .01));
       highest = math.min(highest, now.top);
     }
-    // ~2% of its height past its place, like the floating menu.
-    expect(rest.top - highest, closeTo(rest.height * .02, rest.height * .01));
+    // ~1% of its height past its place: half the floating menu's swell.
+    expect(rest.top - highest, closeTo(rest.height * .01, rest.height * .005));
     expect(tester.getRect(panel), rest);
   });
 
