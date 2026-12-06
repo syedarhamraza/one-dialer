@@ -10,6 +10,7 @@ import '../../core/telecom/telecom_bridge.dart';
 import '../../theme/one_ui_theme.dart';
 import '../../widgets/cos_subpage.dart';
 import '../../widgets/one_ui_subpage.dart';
+import '../../widgets/round_header_controls.dart';
 import '../../widgets/choice_row.dart';
 import '../contacts/manage_contacts_screen.dart';
 import '../../widgets/one_ui_toast.dart';
@@ -24,6 +25,7 @@ import 'call_settings_pages.dart';
 import 'dialing_settings_screen.dart';
 import 'display_settings_screen.dart';
 import 'help_feedback_screen.dart';
+import '../search/search_screen.dart';
 import 'settings_search.dart';
 import 'software_update_screen.dart';
 import 'privacy_screen.dart';
@@ -41,6 +43,7 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObserver {
   final _telecom = TelecomBridge.instance;
+  final _searchKey = GlobalKey();
   Map<Object?, Object?> _health = const {};
   bool _bluetoothNames = true;
 
@@ -190,10 +193,21 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     // Headed sections, each entry naming what's inside it, and a search over every row.
     return OneUISubpage(
       title: l10n.callSettings,
-      builder: (context) => [
-        SettingsSearchPill(
-          onTap: () => _push(SettingsSearchScreen(recorder: _recorder != null, appCallLog: _appCallLog)),
+      // Search grows out of the button, as on Calls and Contacts.
+      action: SearchMorphSource(
+        key: _searchKey,
+        child: RoundIconButton(
+          icon: Icons.search_rounded,
+          tooltip: l10n.searchSettings,
+          onTap: () => openSearch(
+            context,
+            searchKey: _searchKey,
+            hint: l10n.searchSettings,
+            results: settingsSearchResults(recorder: _recorder != null, appCallLog: _appCallLog),
+          ).then((_) => mounted ? setState(() {}) : null),
         ),
+      ),
+      builder: (context) => [
         if (problems.isNotEmpty) OneUIGroupCard(headerTitle: l10n.needsAttention, items: problems),
         OneUIGroupCard(
           headerTitle: l10n.sectionCalls,

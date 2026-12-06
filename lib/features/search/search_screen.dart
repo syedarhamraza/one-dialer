@@ -20,8 +20,8 @@ import '../../app/layout.dart';
 
 /// Opens search. From a header's search button ([searchKey]) the button morphs into the search
 /// field and Cancel, as ColorOS 17's does (see [SearchScreen.morphAt]); without one the page
-/// fades in.
-Future<void> openSearch(BuildContext context, {GlobalKey? searchKey}) {
+/// fades in. [hint] and [results] search something other than contacts (see [SearchScreen.results]).
+Future<void> openSearch(BuildContext context, {GlobalKey? searchKey, String? hint, SearchResults? results}) {
   final navigator = Navigator.of(context);
   Rect? button() {
     final box = searchKey?.currentContext?.findRenderObject() as RenderBox?;
@@ -30,7 +30,9 @@ Future<void> openSearch(BuildContext context, {GlobalKey? searchKey}) {
     return box.localToGlobal(Offset.zero, ancestor: navigator.context.findRenderObject()) & box.size;
   }
 
-  return navigator.push(_SearchRoute(button, searchKey, still: MediaQuery.disableAnimationsOf(context)));
+  return navigator.push(
+    _SearchRoute(button, searchKey, still: MediaQuery.disableAnimationsOf(context), hint: hint, results: results),
+  );
 }
 
 /// A header's search button, which hides while search morphs out of it and is open (give it
@@ -61,10 +63,12 @@ class SearchMorphSource extends StatelessWidget {
 
 /// Search over the page that opened it: that page stays put and dims away under it.
 class _SearchRoute extends PageRoute<void> {
-  _SearchRoute(this._button, this._key, {required this.still});
+  _SearchRoute(this._button, this._key, {required this.still, this.hint, this.results});
 
   final Rect? Function() _button;
   final GlobalKey? _key;
+  final String? hint;
+  final SearchResults? results;
 
   /// Android's Remove animations: no morph.
   final bool still;
@@ -145,7 +149,7 @@ class _SearchRoute extends PageRoute<void> {
 
   @override
   Widget buildPage(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation) =>
-      SearchScreen(morphFrom: () => _from, turnedAt: () => _turnedAt);
+      SearchScreen(morphFrom: () => _from, turnedAt: () => _turnedAt, hint: hint, results: results);
 
   // Its glass shares one backdrop read, as every page's does (DialerApp's page transition).
   @override
@@ -157,13 +161,22 @@ class _SearchRoute extends PageRoute<void> {
   ) => BackdropGroup(child: GlassBackdropGroup(child: child));
 }
 
+/// What a search finds for a (trimmed) query, as slivers.
+typedef SearchResults = List<Widget> Function(BuildContext context, String query);
+
 /// The search morph's state at one moment (see [SearchScreen.morphAt]).
 typedef SearchMorph = ({Rect field, Rect cancel, double blur, double dim, double cancelOpacity});
 
 /// The Phone app's contact search: Recent searches, then matching contacts by name or
 /// number, under ColorOS's glass search field and Cancel.
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key, this.morphFrom, this.turnedAt});
+  const SearchScreen({super.key, this.morphFrom, this.turnedAt, this.hint, this.results});
+
+  /// The field's hint; Search contacts by default.
+  final String? hint;
+
+  /// Instead of contacts and recent searches, these results (Settings' search).
+  final SearchResults? results;
 
   /// The header's search button (in the page's coordinates) that the field and Cancel grow
   /// out of and go back into.
@@ -278,7 +291,7 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   void initState() {
     super.initState();
-    _loadRecent();
+    if (widget.results == null) _loadRecent();
   }
 
   @override
@@ -353,7 +366,9 @@ class _SearchScreenState extends State<SearchScreen> {
                       16,
                       padding.bottom + 32,
                     ),
-                    sliver: SliverMainAxisGroup(slivers: _results(context)),
+                    sliver: SliverMainAxisGroup(
+                      slivers: widget.results?.call(context, _query.text.trim()) ?? _results(context),
+                    ),
                   ),
                 ],
               ),
@@ -404,8 +419,8 @@ class _SearchScreenState extends State<SearchScreen> {
     final fieldContent = SearchField(
       bare: true,
       controller: _query,
-      onSubmitted: (_) => _remember(),
-      hint: context.l10n.searchContacts,
+      onSubmitted: widget.results == null ? (_) => _remember() : null,
+      hint: widget.hint ?? context.l10n.searchContacts,
     );
     final cancelLabel = SearchBarRow.cancelLabel(context, () => Navigator.of(context).maybePop());
     return AnimatedBuilder(
