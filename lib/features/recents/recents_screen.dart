@@ -18,7 +18,6 @@ import '../../widgets/call_glass.dart';
 import '../../widgets/letter_avatar.dart';
 import '../../widgets/one_ui_floating_action_bar.dart';
 import '../../widgets/one_ui_floating_menu.dart';
-import '../../widgets/one_ui_status_bar_scrim.dart';
 import '../../widgets/round_header_controls.dart';
 import '../../widgets/place_call.dart';
 import '../../widgets/swipe_action.dart';
@@ -337,153 +336,158 @@ class _RecentsScreenState extends State<RecentsScreen> {
     final groups = [for (final (_, g) in _groupedDays) ...g];
     final now = DateTime.now();
     final selecting = _selected != null;
-    return NotificationListener<ScrollUpdateNotification>(
-      onNotification: _collapse.track,
-      child: CustomScrollView(
-        physics: const OneUIScrollPhysics(),
-        slivers: [
-          SliverAppBar(
-            pinned: true,
-            automaticallyImplyLeading: false,
-            backgroundColor: Colors.transparent,
-            // The page's top blur sits behind the header's pills, not over them.
-            // Ends at the bar's bottom: the big title right under it stays sharp.
-            flexibleSpace: OneUIStatusBarScrim(height: MediaQuery.paddingOf(context).top + headerBarHeight(context)),
-            surfaceTintColor: Colors.transparent,
-            scrolledUnderElevation: 0,
-            toolbarHeight: headerBarHeight(context),
-            // The glass press stretches the pills past the bar; don't cut it off.
-            clipBehavior: Clip.none,
-            titleSpacing: 0,
-            title: ListenableBuilder(
-              listenable: Listenable.merge([widget.dialInput ?? _noInput, _selectionChanged]),
-              builder: (context, _) {
-                final number = (widget.dialInput ?? _noInput).value;
-                final controls = _HeaderControls(
-                  selecting: selecting,
-                  filterIndex: _filter == CallFilter.missed ? 1 : 0,
-                  onFilter: (i) => setState(() => _filter = i == 1 ? CallFilter.missed : CallFilter.all),
-                  allSelected: _allSelected,
-                  onToggleSelectAll: _toggleSelectAll,
-                  onCancel: _endSelection,
-                  menuKey: _menuKey,
-                  searchKey: _searchKey,
-                  menuItems: _menuItems,
-                );
-                return LayoutBuilder(
-                  builder: (context, box) {
-                    final scale = headerScale(context);
-                    // With big top buttons (a small App size) All | Missed slides left beside Search; the small title
-                    // gives way if it would reach it. The controls are laid out at width / scale.
-                    final tabsLeft = _HeaderControls.tabsLeftFor(context, box.maxWidth / scale) * scale;
-                    final clash = HeaderTitle.rightEdge(context, context.l10n.navCalls) + 8 > tabsLeft;
-                    return Stack(
-                      children: [
-                        HeaderTitle(
-                          collapse: _collapse,
-                          text: context.l10n.navCalls,
-                          hidden: selecting || number.isNotEmpty || clash,
-                        ),
-                        HeaderTitle(
-                          collapse: _collapse,
-                          text: _selectionTitle(context),
-                          centered: true,
-                          hidden: !selecting,
-                        ),
-                        // While typing the keypad's number takes the header's place (ColorOS). Faded
-                        // only mid-change: at rest the glass has no opacity layer over it (which would
-                        // cut it off from the shared blur), and while typing it isn't built at all.
-                        IgnorePointer(
-                          ignoring: number.isNotEmpty,
-                          child: TweenAnimationBuilder<double>(
-                            tween: Tween(end: number.isEmpty ? 1 : 0),
-                            duration: MediaQuery.disableAnimationsOf(context)
-                                ? Duration.zero
-                                : const Duration(milliseconds: 220),
-                            // Keyed so moving in and out of the fade keeps their state.
-                            child: KeyedSubtree(key: _headerKey, child: scaledToWidth(scale, controls)),
-                            builder: (context, t, controls) => switch (t) {
-                              1 => controls!,
-                              0 => const SizedBox.shrink(),
-                              _ => Opacity(opacity: t, child: controls),
-                            },
-                          ),
-                        ),
-                      ],
+    return Stack(
+      children: [
+        NotificationListener<ScrollUpdateNotification>(
+          onNotification: _collapse.track,
+          child: CustomScrollView(
+            physics: const OneUIScrollPhysics(),
+            slivers: [
+              SliverAppBar(
+                pinned: true,
+                automaticallyImplyLeading: false,
+                backgroundColor: Colors.transparent,
+                // The page's top blur sits behind the header's pills, not over them, and reaches down
+                // to the big title's bottom as it shifts up, so rows sliding under it blur (ColorOS).
+                flexibleSpace: TitleScrim(collapse: _collapse),
+                surfaceTintColor: Colors.transparent,
+                scrolledUnderElevation: 0,
+                toolbarHeight: headerBarHeight(context),
+                // The glass press stretches the pills past the bar; don't cut it off.
+                clipBehavior: Clip.none,
+                titleSpacing: 0,
+                title: ListenableBuilder(
+                  listenable: Listenable.merge([widget.dialInput ?? _noInput, _selectionChanged]),
+                  builder: (context, _) {
+                    final number = (widget.dialInput ?? _noInput).value;
+                    final controls = _HeaderControls(
+                      selecting: selecting,
+                      filterIndex: _filter == CallFilter.missed ? 1 : 0,
+                      onFilter: (i) => setState(() => _filter = i == 1 ? CallFilter.missed : CallFilter.all),
+                      allSelected: _allSelected,
+                      onToggleSelectAll: _toggleSelectAll,
+                      onCancel: _endSelection,
+                      menuKey: _menuKey,
+                      searchKey: _searchKey,
+                      menuItems: _menuItems,
+                    );
+                    return LayoutBuilder(
+                      builder: (context, box) {
+                        final scale = headerScale(context);
+                        return Stack(
+                          children: [
+                            HeaderTitle(collapse: _collapse, text: _selectionTitle(context), hidden: !selecting),
+                            // While typing the keypad's number takes the header's place (ColorOS). Faded
+                            // only mid-change: at rest the glass has no opacity layer over it (which would
+                            // cut it off from the shared blur), and while typing it isn't built at all.
+                            IgnorePointer(
+                              ignoring: number.isNotEmpty,
+                              child: TweenAnimationBuilder<double>(
+                                tween: Tween(end: number.isEmpty ? 1 : 0),
+                                duration: MediaQuery.disableAnimationsOf(context)
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 220),
+                                // Keyed so moving in and out of the fade keeps their state.
+                                child: KeyedSubtree(key: _headerKey, child: scaledToWidth(scale, controls)),
+                                builder: (context, t, controls) => switch (t) {
+                                  1 => controls!,
+                                  0 => const SizedBox.shrink(),
+                                  _ => Opacity(opacity: t, child: controls),
+                                },
+                              ),
+                            ),
+                          ],
+                        );
+                      },
                     );
                   },
-                );
-              },
-            ),
-          ),
-          // While a number is typed the keypad's results take this space: the list fades
-          // out under them (their backdrop is clear, so the header's press isn't covered).
-          ValueListenableBuilder(
-            valueListenable: widget.dialInput ?? _noInput,
-            builder: (context, number, list) => SliverIgnorePointer(
-              ignoring: number.isNotEmpty,
-              sliver: SliverAnimatedOpacity(
-                opacity: number.isEmpty ? 1 : 0,
-                duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 220),
-                sliver: list!,
+                ),
               ),
-            ),
-            child: SliverMainAxisGroup(
-              slivers: [
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                    child: ValueListenableBuilder(
-                      valueListenable: _selectionChanged,
-                      builder: (context, _, _) => AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 220),
-                        layoutBuilder: (current, previous) =>
-                            Stack(alignment: Alignment.centerLeft, children: [...previous, ?current]),
-                        child: BigTitle(
-                          collapse: _collapse,
-                          text: selecting ? _selectionTitle(context) : context.l10n.navCalls,
-                          // Keyed on the mode only, so the count updates in place.
-                          key: ValueKey(selecting),
-                        ),
-                      ),
-                    ),
+              // While a number is typed the keypad's results take this space: the list fades
+              // out under them (their backdrop is clear, so the header's press isn't covered).
+              ValueListenableBuilder(
+                valueListenable: widget.dialInput ?? _noInput,
+                builder: (context, number, list) => SliverIgnorePointer(
+                  ignoring: number.isNotEmpty,
+                  sliver: SliverAnimatedOpacity(
+                    opacity: number.isEmpty ? 1 : 0,
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 220),
+                    sliver: list!,
                   ),
                 ),
-                if (!_repo.hasAccess.value)
-                  _Empty(
-                    icon: Icons.lock_outline_rounded,
-                    text: context.l10n.recentsSetDefaultMessage,
-                    action: (
-                      context.l10n.setAsDefault,
-                      () async {
-                        await TelecomBridge.instance.requestDefaultDialer();
-                        await _repo.start();
-                      },
+                child: SliverMainAxisGroup(
+                  slivers: [
+                    SliverToBoxAdapter(
+                      // The big title's place; it's drawn over the list (ShiftingTitle).
+                      child: Padding(padding: const EdgeInsets.only(bottom: 8), child: ShiftingTitle.spacer(context)),
                     ),
-                  )
-                else if (groups.isEmpty && !_repo.loaded.value)
-                  const SliverToBoxAdapter() // first read still on its way
-                else if (groups.isEmpty)
-                  _Empty(
-                    text: _appsOnly
-                        ? context.l10n.recentsNoAppCalls
-                        : _filter == CallFilter.all
-                        ? context.l10n.recentsNoRecentCalls
-                        : context.l10n.recentsNoMissedCalls, // the tabs offer only All and Missed
-                  )
-                else
-                  // Lazy: only the rows on screen are built.
-                  SliverList.builder(
-                    itemCount: groups.length,
-                    itemBuilder: (context, i) => _row(context, groups, i, now),
-                  ),
-                SliverToBoxAdapter(child: SizedBox(height: navBarClearance(context) + 8)),
-              ],
-            ),
+                    if (!_repo.hasAccess.value)
+                      _Empty(
+                        icon: Icons.lock_outline_rounded,
+                        text: context.l10n.recentsSetDefaultMessage,
+                        action: (
+                          context.l10n.setAsDefault,
+                          () async {
+                            await TelecomBridge.instance.requestDefaultDialer();
+                            await _repo.start();
+                          },
+                        ),
+                      )
+                    else if (groups.isEmpty && !_repo.loaded.value)
+                      const SliverToBoxAdapter() // first read still on its way
+                    else if (groups.isEmpty)
+                      _Empty(
+                        text: _appsOnly
+                            ? context.l10n.recentsNoAppCalls
+                            : _filter == CallFilter.all
+                            ? context.l10n.recentsNoRecentCalls
+                            : context.l10n.recentsNoMissedCalls, // the tabs offer only All and Missed
+                      )
+                    else
+                      // Lazy: only the rows on screen are built.
+                      SliverList.builder(
+                        itemCount: groups.length,
+                        itemBuilder: (context, i) => _row(context, groups, i, now),
+                      ),
+                    SliverToBoxAdapter(child: SizedBox(height: navBarClearance(context) + 8)),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+        // Over the list, so a pull past the top leaves it put; it fades with the list while a number is typed.
+        ListenableBuilder(
+          listenable: Listenable.merge([widget.dialInput ?? _noInput, _selectionChanged]),
+          builder: (context, _) {
+            final number = (widget.dialInput ?? _noInput).value;
+            return LayoutBuilder(
+              builder: (context, box) => AnimatedOpacity(
+                opacity: number.isEmpty ? 1 : 0,
+                duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 220),
+                child: ShiftingTitle(
+                  collapse: _collapse,
+                  text: selecting ? _selectionTitle(context) : context.l10n.navCalls,
+                  // Keyed on the mode only, so the count updates in place.
+                  switchKey: ValueKey(selecting),
+                  hidden: selecting || number.isNotEmpty || _titleClash(context, box.maxWidth),
+                ),
+              ),
+            );
+          },
+        ),
+      ],
     );
+  }
+
+  /// With big top buttons (a small App size) All | Missed slides left beside Search; the docked
+  /// title gives way if it would reach it. The controls are laid out at width / scale.
+  bool _titleClash(BuildContext context, double width) {
+    final scale = headerScale(context);
+    final tabsLeft = _HeaderControls.tabsLeftFor(context, width / scale) * scale;
+    return ShiftingTitle.rightEdge(context, context.l10n.navCalls) + 8 > tabsLeft;
   }
 
   Widget _row(BuildContext context, List<CallGroup> groups, int i, DateTime now) {

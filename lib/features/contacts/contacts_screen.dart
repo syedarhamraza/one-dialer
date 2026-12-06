@@ -13,7 +13,6 @@ import '../../theme/one_ui_theme.dart';
 import '../../widgets/cos_dialog.dart';
 import '../../widgets/one_ui_floating_action_bar.dart';
 import '../../widgets/one_ui_floating_menu.dart';
-import '../../widgets/one_ui_status_bar_scrim.dart';
 import '../../widgets/call_glass.dart';
 import '../in_call/call_controls.dart';
 import '../../widgets/round_header_controls.dart';
@@ -265,11 +264,9 @@ class _ContactsScreenState extends State<ContactsScreen> {
                 pinned: true,
                 automaticallyImplyLeading: false,
                 backgroundColor: Colors.transparent,
-                // The page's top blur sits behind the header's pills, not over them.
-                // Ends at the bar's bottom: the big title right under it stays sharp.
-                flexibleSpace: OneUIStatusBarScrim(
-                  height: MediaQuery.paddingOf(context).top + headerBarHeight(context),
-                ),
+                // The page's top blur sits behind the header's pills, not over them, and follows
+                // the big title down as it shifts up (ColorOS).
+                flexibleSpace: TitleScrim(collapse: _collapse),
                 surfaceTintColor: Colors.transparent,
                 scrolledUnderElevation: 0,
                 toolbarHeight: headerBarHeight(context),
@@ -280,13 +277,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                   valueListenable: _selectionChanged,
                   builder: (context, _, _) => Stack(
                     children: [
-                      HeaderTitle(collapse: _collapse, text: context.l10n.navContacts, hidden: selecting),
-                      HeaderTitle(
-                        collapse: _collapse,
-                        text: _selectionTitle(context),
-                        centered: true,
-                        hidden: !selecting,
-                      ),
+                      HeaderTitle(collapse: _collapse, text: _selectionTitle(context), hidden: !selecting),
                       scaledToWidth(
                         headerScale(context),
                         _Header(
@@ -313,20 +304,8 @@ class _ContactsScreenState extends State<ContactsScreen> {
                       builder: (context, _, _) => Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Cross-faded between modes, as on Calls.
-                          AnimatedSwitcher(
-                            duration: MediaQuery.disableAnimationsOf(context)
-                                ? Duration.zero
-                                : const Duration(milliseconds: 220),
-                            layoutBuilder: (current, previous) =>
-                                Stack(alignment: Alignment.centerLeft, children: [...previous, ?current]),
-                            child: BigTitle(
-                              collapse: _collapse,
-                              text: selecting ? _selectionTitle(context) : context.l10n.navContacts,
-                              // Keyed on the mode only, so the count updates in place.
-                              key: ValueKey(selecting),
-                            ),
-                          ),
+                          // The big title's place; it's drawn over the list (ShiftingTitle).
+                          ShiftingTitle.spacer(context),
                           const SizedBox(height: 2),
                           Text(
                             context.l10n.contactsCount(all.length),
@@ -395,6 +374,17 @@ class _ContactsScreenState extends State<ContactsScreen> {
               ],
               SliverToBoxAdapter(child: SizedBox(height: navBarClearance(context) + 8)),
             ],
+          ),
+        ),
+        // Over the list, so a pull past the top leaves it put.
+        ValueListenableBuilder(
+          valueListenable: _selectionChanged,
+          builder: (context, _, _) => ShiftingTitle(
+            collapse: _collapse,
+            text: selecting ? _selectionTitle(context) : context.l10n.navContacts,
+            // Keyed on the mode only, so the count updates in place.
+            switchKey: ValueKey(selecting),
+            hidden: selecting,
           ),
         ),
         if (_sections.length > 1)

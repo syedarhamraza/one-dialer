@@ -2,11 +2,13 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../app/layout.dart';
 import '../core/haptics/haptics.dart';
 import '../l10n/l10n.dart';
 import '../features/in_call/call_controls.dart';
 import '../theme/one_ui_theme.dart';
 import 'call_glass.dart';
+import 'one_ui_status_bar_scrim.dart';
 
 /// A header icon on its own round grey background (search, menu, cancel).
 class RoundIconButton extends StatelessWidget {
@@ -506,76 +508,143 @@ class SubpageHeader extends StatelessWidget {
   }
 }
 
-/// How far a tab's big title has gone under its header bar (0 to 1), fed from the list's
-/// scroll offset; [titleTop] is where the title's text starts below the bar.
+/// How far a tab's big title has shifted into its header bar (0 to 1), fed from the list's
+/// scroll offset ([titleTop] is subtracted first). Never below 0: a pull past the top
+/// leaves the title where it is, as ColorOS's does.
 class TitleCollapse extends ValueNotifier<double> {
   TitleCollapse({required this.titleTop}) : super(0);
 
   final double titleTop;
 
-  /// The title's travel under the bar: the big one fades over the first half, the small one
-  /// over the second, so the two never show at once.
-  static const double _span = 44;
+  /// The title's size once in the bar (ColorOS 17: 36 px glyphs from 47).
+  static const dockedScale = .766;
+
+  /// ColorOS 17's shift, fitted to a 120 fps recording of its Calls tab: nothing for the first
+  /// 20 dp of scroll, then easing out over the next 210 dp (the list moves ~4× as far).
+  static double progressAt(double scrolled) {
+    final x = ((scrolled - 20) / 210).clamp(0.0, 1.0);
+    return 1 - (1 - x) * (1 - x);
+  }
+
+  /// The title's scale at [p]: shrinking ahead of its travel, done by p ≈ .8.
+  static double scaleAt(double p) {
+    final x = ((p - .15) / .65).clamp(0.0, 1.0);
+    return 1 + (dockedScale - 1) * x * x * (3 - 2 * x);
+  }
 
   /// For a `NotificationListener<ScrollUpdateNotification>` around the tab's list.
   bool track(ScrollUpdateNotification n) {
-    if (n.depth == 0) value = ((n.metrics.pixels - titleTop) / _span).clamp(0.0, 1.0);
+    if (n.depth == 0) value = progressAt(n.metrics.pixels - titleTop);
     return false;
   }
 }
 
-/// The small title that takes the big one's place at the left of the header bar
-/// (ColorOS), fading and rising in as [collapse] goes from 0 to 1.
+/// A tab's big title (ColorOS 17), drawn over its list: as the list scrolls it rises and
+/// shrinks onto the header bar's left, level with the pills, and stays there. The list keeps
+/// an empty [ShiftingTitle.spacer] where it starts. While [hidden] (the bar's left is taken:
+/// selecting, typing, or pills too big to leave it room) it fades out on its way instead.
+/// [switchKey] cross-fades it when it changes (Calls ⇄ N selected), not on every [text].
+class ShiftingTitle extends StatelessWidget {
+  const ShiftingTitle({super.key, required this.collapse, required this.text, this.hidden = false, this.switchKey});
+
+  final TitleCollapse collapse;
+  final String text;
+  final bool hidden;
+  final Key? switchKey;
+
+  static const double _left = 20;
+
+  static TextStyle _style(BuildContext context) =>
+      TextStyle(fontSize: 37, fontWeight: FontWeight.w700, letterSpacing: -0.5, color: context.palette.textPrimary);
+
+  static TextPainter _painter(BuildContext context, String text) => TextPainter(
+    text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(_style(context))),
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+
+  /// The title's line height, as laid out at rest.
+  static double lineHeight(BuildContext context) {
+    final painter = _painter(context, 'C');
+    final height = painter.height;
+    painter.dispose();
+    return height;
+  }
+
+  /// Where [text] ends once in the bar: headers keep their pills clear of it.
+  static double rightEdge(BuildContext context, String text) {
+    final painter = _painter(context, text);
+    final width = painter.width;
+    painter.dispose();
+    return _left + width * TitleCollapse.dockedScale;
+  }
+
+  /// The title's bottom edge in the tab at [p]: the header's blur reaches down to it, so rows
+  /// sliding under the title blur, as in ColorOS.
+  static double bottomAt(BuildContext context, double p) {
+    final top = MediaQuery.paddingOf(context).top, bar = headerBarHeight(context), line = lineHeight(context);
+    final centre = top + bar + line / 2 - (bar + line) / 2 * p;
+    return centre + line * TitleCollapse.scaleAt(p) / 2;
+  }
+
+  /// The room the list leaves for the title, at its top.
+  static Widget spacer(BuildContext context) => SizedBox(height: lineHeight(context));
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top, bar = headerBarHeight(context), line = lineHeight(context);
+    final title = AnimatedSwitcher(
+      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 220),
+      layoutBuilder: (current, previous) => Stack(alignment: Alignment.centerLeft, children: [...previous, ?current]),
+      child: Text(text, key: switchKey, maxLines: 1, softWrap: false, style: _style(context)),
+    );
+    return IgnorePointer(
+      child: Padding(
+        padding: EdgeInsets.only(left: _left, right: _left, top: top + bar),
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: ValueListenableBuilder(
+            valueListenable: collapse,
+            builder: (context, p, title) {
+              final shown = hidden ? (1 - p * 2).clamp(0.0, 1.0) : 1.0;
+              // Not there at all once faded, so screen readers don't read it twice.
+              if (shown == 0) return const SizedBox.shrink();
+              // From under the bar to the bar's middle; text only, so safe to transform.
+              return Transform.translate(
+                offset: Offset(0, -(bar + line) / 2 * p),
+                child: Transform.scale(
+                  scale: TitleCollapse.scaleAt(p),
+                  alignment: Alignment.centerLeft,
+                  child: Opacity(opacity: shown, child: title),
+                ),
+              );
+            },
+            child: title,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "N selected" in the middle of the header bar, between the selection pills (ColorOS),
+/// fading and rising in as [collapse] goes from 0 to 1 (the big title shows it until then).
 class HeaderTitle extends StatelessWidget {
-  const HeaderTitle({
-    super.key,
-    required this.collapse,
-    required this.text,
-    this.hidden = false,
-    this.centered = false,
-  });
+  const HeaderTitle({super.key, required this.collapse, required this.text, this.hidden = false});
 
   final TitleCollapse collapse;
   final String text;
 
-  /// In the middle of the bar, between the selection pills (ColorOS's "N selected").
-  final bool centered;
-
-  /// While the header uses its left side (selecting, typing), or a pill would cover it.
+  /// While not selecting.
   final bool hidden;
-
-  static const double _left = 20;
-
-  static TextStyle _style(BuildContext context, double shown) => TextStyle(
-    fontSize: 22,
-    fontWeight: FontWeight.w600,
-    letterSpacing: -0.3,
-    color: context.palette.textPrimary.withValues(alpha: shown),
-  );
-
-  /// Where [text] ends, as this title draws it: for headers that must keep their pills clear of it.
-  static double rightEdge(BuildContext context, String text) {
-    final painter = TextPainter(
-      text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(_style(context, 1))),
-      textDirection: TextDirection.ltr,
-      textScaler: MediaQuery.textScalerOf(context),
-      maxLines: 1,
-    )..layout();
-    final width = painter.width;
-    painter.dispose();
-    return _left + width;
-  }
 
   @override
   Widget build(BuildContext context) {
-    return Positioned(
-      left: centered ? 0 : _left,
-      right: centered ? 0 : null,
-      top: 0,
-      bottom: 0,
+    return Positioned.fill(
       child: IgnorePointer(
         child: Center(
-          // Hiding fades, so a header can cross-fade two titles (Contacts ↔ N selected).
+          // Hiding fades, so a header can cross-fade two titles.
           child: TweenAnimationBuilder<double>(
             tween: Tween(end: hidden ? 0 : 1),
             duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 220),
@@ -587,11 +656,15 @@ class HeaderTitle extends StatelessWidget {
                 if (shown == 0) return const SizedBox.shrink();
                 return Transform.translate(
                   offset: Offset(0, (1 - shown) * 10),
-                  // Smaller between the pills, as ColorOS draws it.
                   child: Text(
                     text,
                     maxLines: 1,
-                    style: _style(context, shown).copyWith(fontSize: centered ? 18 : null),
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.3,
+                      color: context.palette.textPrimary.withValues(alpha: shown),
+                    ),
                   ),
                 );
               },
@@ -603,26 +676,28 @@ class HeaderTitle extends StatelessWidget {
   }
 }
 
-/// The big title fading out as [collapse] rises, by its colour (no Opacity layer).
-class BigTitle extends StatelessWidget {
-  const BigTitle({super.key, required this.collapse, required this.text});
+/// A tab header's top blur ([OneUIStatusBarScrim], its `flexibleSpace`): behind the bar and,
+/// while the big title shifts up into it, down to the title's bottom, so rows sliding under the
+/// title blur as in ColorOS. Drawn past the app bar's own height (the bar doesn't clip).
+class TitleScrim extends StatelessWidget {
+  const TitleScrim({super.key, required this.collapse});
 
   final TitleCollapse collapse;
-  final String text;
 
   @override
   Widget build(BuildContext context) {
+    final bar = MediaQuery.paddingOf(context).top + headerBarHeight(context);
     return ValueListenableBuilder(
       valueListenable: collapse,
-      builder: (context, t, _) => Text(
-        text,
-        style: TextStyle(
-          fontSize: 34,
-          fontWeight: FontWeight.w700,
-          letterSpacing: -0.5,
-          color: context.palette.textPrimary.withValues(alpha: (1 - t * 2).clamp(0.0, 1.0)),
-        ),
-      ),
+      builder: (context, p, _) {
+        final height = math.max(bar, ShiftingTitle.bottomAt(context, p));
+        return OverflowBox(
+          alignment: Alignment.topCenter,
+          minHeight: height,
+          maxHeight: height,
+          child: OneUIStatusBarScrim(height: height),
+        );
+      },
     );
   }
 }
