@@ -571,6 +571,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get manageContacts => 'Kişileri yönet';
 
   @override
+  String get reorderFavourites => 'Favorileri sırala';
+
+  @override
   String get contactsAccessMessage =>
       'Kişilerinizi burada görmek ve aramalarda adları göstermek için kişilere erişime izin verin';
 

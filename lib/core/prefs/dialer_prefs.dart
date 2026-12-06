@@ -257,6 +257,9 @@ class DialerPrefs {
   /// Where new contacts are saved; null leaves it to the editor's default.
   final saveAccount = ValueNotifier<String?>(null);
 
+  /// Contact ids in the order the favourites are shown; favourites not in it follow by name.
+  final favouriteOrder = ValueNotifier<List<String>>(const []);
+
   Future<void> loadChoices() async {
     await loadCallEffects();
     showPhotos.value = await _prefs.getBool('contacts_show_photos') ?? true;
@@ -267,6 +270,7 @@ class DialerPrefs {
     }
     hiddenAccounts.value = {...?await _prefs.getStringList('contacts_hidden_accounts')};
     saveAccount.value = await _prefs.getString('contacts_save_account');
+    favouriteOrder.value = await _prefs.getStringList('contacts_favourite_order') ?? const [];
     // Ignores values from earlier test builds that no longer exist.
     final tap = await _prefs.getString('recent_tap');
     if (tap == 'details' || tap == 'dial' || tap == 'call') recentTap.value = tap!;
@@ -616,6 +620,11 @@ class DialerPrefs {
   Future<void> setHiddenAccounts(Set<String> value) async {
     hiddenAccounts.value = value;
     await _prefs.setStringList('contacts_hidden_accounts', value.toList());
+  }
+
+  Future<void> setFavouriteOrder(List<String> ids) async {
+    favouriteOrder.value = ids;
+    await _prefs.setStringList('contacts_favourite_order', ids);
   }
 
   Future<void> setSaveAccount(String value) async {

@@ -59,7 +59,7 @@ class ContactRow extends StatelessWidget {
   /// The selection box and the selected row's background, which alone listen to selection taps.
   final Widget selectMark;
   final Widget? highlight;
-  final VoidCallback onTap, onLongPress;
+  final VoidCallback? onTap, onLongPress;
 
   /// A grey line under the name (the number picker's number); fits the fixed height.
   final String? subtitle;

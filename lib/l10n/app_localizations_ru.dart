@@ -585,6 +585,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get manageContacts => 'Управление контактами';
 
   @override
+  String get reorderFavourites => 'Порядок избранных';
+
+  @override
   String get contactsAccessMessage =>
       'Разрешите доступ к контактам, чтобы видеть их здесь и показывать имена при вызовах';
 

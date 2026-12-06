@@ -148,6 +148,7 @@
   "deleteContactsTitle": "{count, plural, =1{Kontakt löschen?} other{{count} Kontakte löschen?}}",
   "deleteContactsMessage": "Sie werden von diesem Telefon und aus ihren Konten gelöscht.",
   "manageContacts": "Kontakte verwalten",
+  "reorderFavourites": "Favoriten sortieren",
   "contactsAccessMessage": "Erlaube den Zugriff auf deine Kontakte, um sie hier zu sehen und Namen bei Anrufen anzuzeigen",
   "alphabetIndex": "Alphabetischer Index",
   "createNewContact": "Neuen Kontakt erstellen",
