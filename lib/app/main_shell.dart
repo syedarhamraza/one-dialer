@@ -278,26 +278,29 @@ class _RoundAction extends StatelessWidget {
       child: LitButton(
         color: _green,
         shape: const CircleBorder(),
-        child: FloatingActionButton(
-          heroTag: null,
-          tooltip: tooltip,
-          backgroundColor: Colors.transparent,
-          foregroundColor: Colors.white,
-          shape: const CircleBorder(),
-          elevation: 0,
-          highlightElevation: 0,
-          onPressed:
-              onPressed ??
-              () {
-                final box = context.findRenderObject()! as RenderBox;
-                final navigator = Navigator.of(context).context.findRenderObject();
-                // Through any scale above it (the bar's display size), size included.
-                onPressedAt!(MatrixUtils.transformRect(box.getTransformTo(navigator), Offset.zero & box.size));
-              },
-          // Switching tabs keeps the button and cross-fades its icon.
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 200),
-            child: CallGlyph(icon, key: ValueKey(icon), size: icon == Icons.add_rounded ? 42 : 34),
+        // Builder: the press measures the 56 dp button drawn centred in the 58 dp slot, not the slot.
+        child: Builder(
+          builder: (button) => FloatingActionButton(
+            heroTag: null,
+            tooltip: tooltip,
+            backgroundColor: Colors.transparent,
+            foregroundColor: Colors.white,
+            shape: const CircleBorder(),
+            elevation: 0,
+            highlightElevation: 0,
+            onPressed:
+                onPressed ??
+                () {
+                  final box = button.findRenderObject()! as RenderBox;
+                  final navigator = Navigator.of(context).context.findRenderObject();
+                  // Through any scale above it (the bar's display size), size included.
+                  onPressedAt!(MatrixUtils.transformRect(box.getTransformTo(navigator), Offset.zero & box.size));
+                },
+            // Switching tabs keeps the button and cross-fades its icon.
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              child: CallGlyph(icon, key: ValueKey(icon), size: icon == Icons.add_rounded ? 42 : 34),
+            ),
           ),
         ),
       ),
