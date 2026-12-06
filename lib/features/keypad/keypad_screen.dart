@@ -48,6 +48,10 @@ class KeypadScreen extends StatefulWidget {
 }
 
 const double _gap = 10;
+// ColorOS 17's dialpad margin: narrower keys than edge to edge.
+const double _sideMargin = 28;
+// How much closer the letters sit under the digit than the text's own line boxes put them.
+const double _letterPull = 5;
 
 /// The typed number's band at the top of the screen, where the Calls header was.
 const double _numberHeight = 112;
@@ -816,7 +820,7 @@ class _Keypad extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: _sideMargin),
       child: Column(
         spacing: _gap,
         children: [
@@ -840,22 +844,33 @@ class _Keypad extends StatelessWidget {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            digit,
-                            style: TextStyle(
-                              fontSize: digit == '*' ? 34 : 30,
-                              height: 1.1,
-                              fontWeight: FontWeight.w500,
-                              color: context.palette.textPrimary,
+                          // ColorOS keeps the letters snug under the digit: each moves half the
+                          // way, painted only, so the key's layout and centring don't change.
+                          Transform.translate(
+                            offset: Offset(0, letters.isEmpty ? 0 : _letterPull / 2),
+                            child: Text(
+                              digit,
+                              style: TextStyle(
+                                fontSize: digit == '*' ? 34 : 30,
+                                height: 1.1,
+                                fontWeight: FontWeight.w500,
+                                color: context.palette.textPrimary,
+                              ),
                             ),
                           ),
                           if (letters == 'VM')
-                            Icon(Icons.voicemail_rounded, size: 14, color: context.palette.textSecondary)
+                            Transform.translate(
+                              offset: const Offset(0, -_letterPull / 2),
+                              child: Icon(Icons.voicemail_rounded, size: 16, color: context.palette.textSecondary),
+                            )
                           else if (letters.isNotEmpty)
-                            Text(
-                              keyLetters(digit, letters, context.l10n.localeName),
-                              maxLines: 1,
-                              style: TextStyle(fontSize: 11, color: context.palette.textSecondary),
+                            Transform.translate(
+                              offset: const Offset(0, -_letterPull / 2),
+                              child: Text(
+                                keyLetters(digit, letters, context.l10n.localeName),
+                                maxLines: 1,
+                                style: TextStyle(fontSize: 12.5, color: context.palette.textSecondary),
+                              ),
                             ),
                         ],
                       ),
@@ -981,7 +996,7 @@ class _CallRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: _sideMargin),
       child: Row(
         spacing: _gap,
         children: [
@@ -1056,7 +1071,7 @@ class _CallRow extends StatelessWidget {
               label: context.l10n.keypadDeleteHint,
               onTap: onBackspace,
               onLongPress: onClear,
-              child: Icon(Icons.backspace_rounded, color: context.palette.textSecondary, size: 30),
+              child: Icon(Icons.backspace_rounded, color: context.palette.textPrimary, size: 30),
             ),
           ),
         ],
