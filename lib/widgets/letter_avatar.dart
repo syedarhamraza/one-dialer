@@ -63,7 +63,7 @@ class LetterAvatar extends StatelessWidget {
 }
 
 /// ColorOS's avatar for a number with no name: a light head and shoulders on grey, the
-/// shoulders cut off near the bottom (proportions measured from its Phone app).
+/// shoulders running out at the circle's edge (proportions measured from its Phone app).
 class _Silhouette extends CustomPainter {
   const _Silhouette();
 
@@ -78,7 +78,6 @@ class _Silhouette extends CustomPainter {
     canvas
       ..save()
       ..clipPath(Path()..addOval(circle))
-      ..clipRect(Rect.fromLTRB(0, 0, d, d * .94))
       ..drawOval(Rect.fromLTWH(d * .2, d * .65, d * .6, d * .4), light)
       ..restore();
   }
