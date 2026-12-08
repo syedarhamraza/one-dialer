@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/prefs/dialer_prefs.dart';
-import 'one_ui_theme.dart' show OneUIPalette;
+import 'one_ui_theme.dart' show OneUIPalette, OneUITheme;
 
 /// Elevation of a [OneUIGlassSurface]; picks its shadow.
 enum OneUIGlassElevation {
@@ -36,11 +36,11 @@ class OneUIEffectsController extends ChangeNotifier {
 
   bool get floating3dEffect => false;
 
-  Color get cardColor => const Color(0xFF1C1C1E);
+  Color get cardColor => OneUITheme.surfaceCard;
   Border? get cardBorder => null;
   List<BoxShadow> get cardShadow => const [];
 
-  Color get floatingColor => const Color(0xB3222226); // ~70% flat translucent
+  Color get floatingColor => const Color(0xB31E1E1E); // ~70% of ColorOS's dark surface
   Gradient? get floatingGradient => null;
   Border? get floatingBorder => null;
   Gradient? get floatingRimGradient => null;
@@ -64,7 +64,7 @@ class OneUIEffectsController extends ChangeNotifier {
   };
 
   /// Flat fill for sheets and modals (denser than pills so long content stays legible).
-  Color get modalColor => const Color(0xC4202024);
+  Color get modalColor => const Color(0xC41E1E1E);
   Gradient? get modalGradient => null;
 
   double get blurSigma => 20.0;
@@ -123,7 +123,7 @@ class OneUIEffectsController extends ChangeNotifier {
     return isOff ? fill.withValues(alpha: 1) : fill;
   }
 
-  Color get activePillColor => const Color(0xFF3E3E42);
+  Color get activePillColor => OneUITheme.surfacePillActive;
   Gradient? get activePillGradient => null;
   Gradient? get activePillRimGradient => null;
 

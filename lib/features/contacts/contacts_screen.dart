@@ -1,5 +1,6 @@
 import 'dart:ui' show lerpDouble;
 
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 
@@ -162,9 +163,8 @@ class _ContactsScreenState extends State<ContactsScreen> {
           onTap: _shareSelected,
         ),
         OneUIFloatingActionBarItem(
-          icon: Icons.delete_outline_rounded,
+          icon: CupertinoIcons.trash,
           label: context.l10n.delete,
-          color: OneUITheme.accentRed,
           isEnabled: count > 0,
           onTap: _deleteSelected,
         ),

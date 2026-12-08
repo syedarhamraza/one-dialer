@@ -569,7 +569,7 @@ class _CallControlPanelState extends State<CallControlPanel> with TickerProvider
                           child: ExcludeSemantics(
                             child: Text(
                               context.l10n.end,
-                              style: const TextStyle(fontSize: 12, height: 1.1, color: Color(0xC7FFFFFF)),
+                              style: const TextStyle(fontSize: 12, height: 1.1, color: Color(0x8AFFFFFF)),
                             ),
                           ),
                         ),

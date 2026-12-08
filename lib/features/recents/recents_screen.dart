@@ -204,9 +204,8 @@ class _RecentsScreenState extends State<RecentsScreen> {
           onTap: _blockSelected,
         ),
         OneUIFloatingActionBarItem(
-          icon: Icons.delete_outline_rounded,
+          icon: CupertinoIcons.trash,
           label: context.l10n.delete,
-          color: OneUITheme.accentRed,
           isEnabled: any,
           onTap: _deleteSelected,
         ),
@@ -874,7 +873,7 @@ class _CallRow extends StatelessWidget {
                       height: lineHeight,
                       fontWeight: FontWeight.w500,
                       letterSpacing: -0.2,
-                      color: call.isMissed ? OneUITheme.accentRed : context.palette.textPrimary,
+                      color: call.isMissed ? context.palette.error : context.palette.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -1010,7 +1009,8 @@ class CallTypeIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = context.palette.textSecondary;
+    // ColorOS colours a missed call's arrow red, like its name.
+    final color = type == CallType.missed ? context.palette.error : context.palette.textSecondary;
     final asset = switch (type) {
       CallType.voicemail => null,
       CallType.outgoing => 'arrow_out',

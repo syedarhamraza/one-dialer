@@ -560,7 +560,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     },
                     child: Text(
                       context.l10n.clearAll,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: OneUITheme.accentBlue),
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: context.palette.accentText),
                     ),
                   ),
                 ],
@@ -617,7 +617,7 @@ class _SearchScreenState extends State<SearchScreen> {
     ];
   }
 
-  static Widget _highlighted(String text, (int, int)? range, double size, {required Color color}) {
+  Widget _highlighted(String text, (int, int)? range, double size, {required Color color}) {
     final style = TextStyle(fontSize: size, color: color);
     if (range == null) return Text(text, style: style, maxLines: 1, overflow: TextOverflow.ellipsis);
     final (start, end) = range;
@@ -628,7 +628,7 @@ class _SearchScreenState extends State<SearchScreen> {
           TextSpan(text: text.substring(0, start)),
           TextSpan(
             text: text.substring(start, end),
-            style: const TextStyle(color: OneUITheme.accentBlue, fontWeight: FontWeight.w600),
+            style: TextStyle(color: context.palette.accentText, fontWeight: FontWeight.w600),
           ),
           TextSpan(text: text.substring(end)),
         ],

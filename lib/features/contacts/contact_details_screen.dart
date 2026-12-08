@@ -394,7 +394,7 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
                               : context.l10n.addToFavourites,
                           onPressed: () => repo.setFavorite(contact.id, !contact.isFavorite),
                           style: IconButton.styleFrom(
-                            foregroundColor: contact.isFavorite ? const Color(0xFFF7A93B) : context.palette.textPrimary,
+                            foregroundColor: contact.isFavorite ? context.palette.yellow : context.palette.textPrimary,
                             fixedSize: const Size.square(_button),
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
@@ -917,7 +917,7 @@ class ContactCallLogRow extends StatelessWidget {
         children: [
           Text(
             '$date $time',
-            style: TextStyle(fontSize: 18, color: c.type == CallType.missed ? OneUITheme.accentRed : null),
+            style: TextStyle(fontSize: 18, color: c.type == CallType.missed ? context.palette.error : null),
           ),
           const SizedBox(height: 4),
           Row(

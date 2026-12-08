@@ -260,8 +260,6 @@ class _RoundAction extends StatelessWidget {
   /// Like [onPressed], given where the button is in the navigator, for a page that grows out of it.
   final void Function(Rect at)? onPressedAt;
 
-  static const _green = OneUITheme.callGreen;
-
   @override
   Widget build(BuildContext context) {
     // Always wrapped, so switching tabs keeps the button and cross-fades its icon.
@@ -278,7 +276,7 @@ class _RoundAction extends StatelessWidget {
       builder: (slot) => SizedBox.square(
         dimension: kFloatingNavBarHeight,
         child: LitButton(
-          color: _green,
+          color: context.palette.green,
           shape: const CircleBorder(),
           child: FloatingActionButton(
             heroTag: null,

@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 
 import '../core/haptics/haptics.dart';
 import '../core/prefs/dialer_prefs.dart';
-import '../features/in_call/call_controls.dart' show answerGreen;
 import '../l10n/l10n.dart';
 import '../theme/one_ui_theme.dart';
 import 'call_glass.dart' show CallGlass;
@@ -148,7 +147,7 @@ class _SwipeActionState extends State<SwipeAction> with TickerProviderStateMixin
   Widget _background(BuildContext context, String style, double dx, double p) {
     final right = dx > 0;
     final lit = _armed || _confirmed;
-    final color = right ? answerGreen : OneUITheme.accentBlue;
+    final color = right ? context.palette.green : context.palette.accent;
     final gap = dx.abs();
     final l10n = context.l10n;
     final icon = right ? Icons.call_rounded : Icons.chat_rounded;

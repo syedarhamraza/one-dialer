@@ -492,7 +492,9 @@ class CallHeader extends StatelessWidget {
         shownNumber,
       if (DialerPrefs.instance.callDetails.value) ?call.location,
     ];
-    final subtitleStyle = TextStyle(fontSize: 16, color: Colors.white.withValues(alpha: .72));
+    // ColorOS: the number at 90%, the city at 60%.
+    final numberStyle = TextStyle(fontSize: 16, color: Colors.white.withValues(alpha: .9));
+    final locationStyle = TextStyle(fontSize: 16, color: Colors.white.withValues(alpha: .6));
     final held = call.state == CallState.holding;
     final ended = call.state == CallState.disconnected || call.state == CallState.disconnecting;
     // Just the photo, as on ColorOS: no ring and no ripple.
@@ -534,7 +536,7 @@ class CallHeader extends StatelessWidget {
                     textAlign: textAlign,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: subtitleStyle,
+                    style: subtitle == call.location ? locationStyle : numberStyle,
                   ),
                 ),
               ],
@@ -758,7 +760,7 @@ class _CallStatusState extends State<CallStatus> with SingleTickerProviderStateM
     final style = TextStyle(
       fontSize: 22,
       height: 1.2,
-      color: call.state == CallState.active ? Colors.white : Colors.white.withValues(alpha: .85),
+      color: call.state == CallState.active ? Colors.white : Colors.white.withValues(alpha: .9),
       fontFeatures: const [FontFeature.tabularFigures()],
     );
     final Widget label = text == context.l10n.calling

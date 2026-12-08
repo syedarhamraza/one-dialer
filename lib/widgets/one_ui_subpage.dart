@@ -179,7 +179,7 @@ class OneUIDot extends StatelessWidget {
     return Container(
       width: 9,
       height: 9,
-      decoration: const BoxDecoration(color: OneUITheme.accentOrange, shape: BoxShape.circle),
+      decoration: BoxDecoration(color: context.palette.orange, shape: BoxShape.circle),
     );
   }
 }

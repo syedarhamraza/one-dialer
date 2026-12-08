@@ -351,10 +351,10 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
 
 /// A Needs attention row, also on the first-run onboarding's health check.
 OneUIGroupItem healthProblem(BuildContext context, String title, String subtitle, VoidCallback onFix) => OneUIGroupItem(
-  leading: const Icon(Icons.warning_amber_rounded, color: OneUITheme.accentRed),
+  leading: Icon(Icons.warning_amber_rounded, color: context.palette.error),
   title: title,
   subtitle: subtitle,
-  subtitleColor: OneUITheme.accentRed,
+  subtitleColor: context.palette.error,
   onTap: onFix,
   value: context.l10n.fix,
 );

@@ -477,7 +477,7 @@ class _MenuRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = context.palette.isLight ? const Color(0xFF111418) : OneUITheme.textPrimary;
+    final base = context.palette.textPrimary;
     final color = item.enabled ? base : base.withValues(alpha: .38);
     return SizedBox(
       height: OneUIFloatingMenu._rowHeight * size,

@@ -615,6 +615,7 @@ class _ResultTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = match.entry.name;
+    final highlight = context.palette.accentText;
     final nameStyle = TextStyle(
       fontSize: 18,
       fontWeight: FontWeight.w500,
@@ -640,14 +641,15 @@ class _ResultTile extends StatelessWidget {
                 children: [
                   // Unsaved numbers (from Recents) are named by their number; show it once.
                   if (name == match.number)
-                    _highlighted(name, match.numberRange, nameStyle)
+                    _highlighted(name, match.numberRange, nameStyle, highlight)
                   else ...[
-                    _highlighted(name, match.nameRange, nameStyle),
+                    _highlighted(name, match.nameRange, nameStyle, highlight),
                     const SizedBox(height: 2),
                     _highlighted(
                       match.number,
                       match.numberRange,
                       TextStyle(fontSize: 14, color: context.palette.textSecondary),
+                      highlight,
                     ),
                   ],
                 ],
@@ -673,7 +675,7 @@ class _ResultTile extends StatelessWidget {
     _ => null,
   };
 
-  static Widget _highlighted(String text, (int, int)? range, TextStyle style) {
+  static Widget _highlighted(String text, (int, int)? range, TextStyle style, Color highlight) {
     if (range == null) return Text(text, style: style, maxLines: 1, overflow: TextOverflow.ellipsis);
     final (start, end) = range;
     return Text.rich(
@@ -683,7 +685,7 @@ class _ResultTile extends StatelessWidget {
           TextSpan(text: text.substring(0, start)),
           TextSpan(
             text: text.substring(start, end),
-            style: const TextStyle(color: OneUITheme.accentBlue, fontWeight: FontWeight.w700),
+            style: TextStyle(color: highlight, fontWeight: FontWeight.w700),
           ),
           TextSpan(text: text.substring(end)),
         ],
@@ -745,9 +747,9 @@ class _NumberDisplay extends StatelessWidget {
             return Center(
               child: TextSelectionTheme(
                 data: TextSelectionThemeData(
-                  cursorColor: OneUITheme.callGreen,
-                  selectionColor: OneUITheme.callGreen.withValues(alpha: .35),
-                  selectionHandleColor: OneUITheme.callGreen,
+                  cursorColor: context.palette.green,
+                  selectionColor: context.palette.green.withValues(alpha: .35),
+                  selectionHandleColor: context.palette.green,
                 ),
                 child: TextField(
                   controller: controller,
@@ -1025,7 +1027,7 @@ class _CallRow extends StatelessWidget {
                 key: callKey,
                 height: keyHeight,
                 label: context.l10n.call,
-                color: OneUITheme.callGreen,
+                color: context.palette.green,
                 lit: true,
                 onTap: onCall,
                 child: const ImageIcon(AssetImage('assets/icons/handset.png'), color: Colors.white, size: 34),
@@ -1044,7 +1046,7 @@ class _CallRow extends StatelessWidget {
                       child: _Pill(
                         height: keyHeight,
                         label: context.l10n.callWithSim('${i + 1}', sim.label),
-                        color: OneUITheme.callGreen,
+                        color: context.palette.green,
                         lit: true,
                         onTap: onCall == null ? null : () => onCall!(sim.id),
                         // The SIM number sits where the return-to-call glyph's waves do, in the
