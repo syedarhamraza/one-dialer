@@ -47,9 +47,15 @@ Future<void> main() async {
   DialerPrefs.instance.navStyle.addListener(_warmLiquidGlass);
   _warmLiquidGlass();
   AppLifecycleListener(onResume: DialerPrefs.instance.loadLanguage);
-  // The bundled Roboto (the glass version numeral) under About › Open source licences.
+  // The bundled Roboto (the glass version numeral) and AOSP's status bar icons (res/drawable/ic_stat_*.xml)
+  // under About › Open source licences; both are Apache 2.0.
   LicenseRegistry.addLicense(() async* {
-    yield LicenseEntryWithLineBreaks(['Roboto'], await rootBundle.loadString('assets/fonts/Roboto-LICENSE.txt'));
+    final apache = await rootBundle.loadString('assets/fonts/Roboto-LICENSE.txt');
+    yield LicenseEntryWithLineBreaks(['Roboto'], apache);
+    yield LicenseEntryWithLineBreaks(
+      ['Android Open Source Project'],
+      'Copyright (C) 2017 The Android Open Source Project\nMaterial Icons, Copyright Google LLC\n\n$apache',
+    );
   });
   LagDiagnostics.traceFirstFrame();
   runApp(LiquidGlassWidgets.wrap(brightnessResolver: Theme.maybeBrightnessOf, child: const DialerApp()));

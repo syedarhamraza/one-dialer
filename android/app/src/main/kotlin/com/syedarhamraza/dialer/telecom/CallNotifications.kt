@@ -407,7 +407,13 @@ object CallNotifications {
         val builder = Notification.Builder(context, CHANNEL_ONGOING)
             // vivo's call island shows this as-is: the same green glyph as the incoming island.
             // Elsewhere it's the status bar icon, which draws only the alpha: the colour PNG was a blank.
-            .setSmallIcon(if (island) R.drawable.island_phone else R.drawable.ic_stat_call)
+            .setSmallIcon(
+                when {
+                    island -> R.drawable.island_phone
+                    state == Call.STATE_HOLDING -> R.drawable.ic_stat_call_held // AOSP's paused handset
+                    else -> R.drawable.ic_stat_call
+                },
+            )
             .setColor(ANSWER_GREEN)
             .setContentTitle(caller)
             .setContentText(status)
