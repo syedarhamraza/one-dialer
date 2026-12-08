@@ -150,3 +150,5 @@ Thanks to everyone who has helped build One Dialer.
 Copyright (C) 2026 Syed Arham Raza
 
 One Dialer is free software under the [GNU General Public License v3.0](LICENSE). The "One Dialer" name, logo and icons are not covered by that license, so forks must use their own name and icons; see [TRADEMARK.md](TRADEMARK.md).
+
+The call, held-call and missed-call status bar icons (`android/app/src/main/res/drawable/ic_stat_call.xml`, `ic_stat_call_held.xml`, `ic_stat_missed_call.xml`) come from the Android Open Source Project and Material Icons, Copyright The Android Open Source Project and Google LLC, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0); they keep that license.
