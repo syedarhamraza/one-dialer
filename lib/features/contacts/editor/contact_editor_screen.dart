@@ -47,7 +47,7 @@ Future<String?> openContactEditor(
         ? GrowPageRoute(
             builder: page,
             from: growFrom,
-            color: OneUITheme.callGreen,
+            color: context.palette.green,
             icon: Icons.add_rounded,
             hiding: hiding,
           )
@@ -730,7 +730,7 @@ class _ContactEditorScreenState extends State<ContactEditorScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
                   child: Text(
                     context.l10n.deleteProfilePicture,
-                    style: const TextStyle(fontSize: 16, color: OneUITheme.accentRed),
+                    style: TextStyle(fontSize: 16, color: context.palette.error),
                   ),
                 ),
               ),
@@ -1255,7 +1255,7 @@ class _ContactEditorScreenState extends State<ContactEditorScreen> {
                       contentPadding: EdgeInsets.zero,
                       value: selected.contains(g.id),
                       title: Text(g.name),
-                      activeColor: OneUITheme.accentBlue,
+                      activeColor: context.palette.accent,
                       onChanged: (v) => setModal(() => v == true ? selected.add(g.id!) : selected.remove(g.id)),
                     ),
                 ],

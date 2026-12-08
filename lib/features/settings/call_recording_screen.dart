@@ -129,7 +129,7 @@ class _CallRecordingScreenState extends State<CallRecordingScreen> with WidgetsB
               OneUIGroupItem(
                 title: l10n.recorderApp,
                 subtitle: _statusText(l10n, r),
-                subtitleColor: set ? null : OneUITheme.accentRed,
+                subtitleColor: set ? null : context.palette.error,
                 value: set ? null : l10n.fix,
                 onTap: () => _telecom.openRecorderSetup(),
               ),

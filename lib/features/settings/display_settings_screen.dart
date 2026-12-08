@@ -111,7 +111,7 @@ class _DisplaySizeCardState extends State<_DisplaySizeCard> {
               value: _steps[notifier]!.toDouble(),
               max: labels.length - 1.0,
               divisions: labels.length - 1,
-              activeColor: OneUITheme.accentGreen,
+              activeColor: context.palette.accent,
               onChanged: (v) => setState(() => _steps[notifier] = v.round()),
               onChangeEnd: (v) => _prefs.setSize(notifier, DialerPrefs.displaySizes[v.round()]),
             ),

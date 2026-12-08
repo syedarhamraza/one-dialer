@@ -6,7 +6,6 @@ import '../../theme/one_ui_scroll.dart';
 import '../../theme/one_ui_theme.dart';
 import '../../widgets/cos_artwork.dart';
 import '../../widgets/glow_button.dart';
-import '../in_call/call_controls.dart';
 import '../../l10n/l10n.dart';
 
 /// Shown while One Dialer isn't the default phone app (first run, or after another app took the
@@ -130,7 +129,7 @@ class AppIcon extends StatelessWidget {
         // A green glow on black; on white it would be a halo, so a soft shadow instead.
         boxShadow: context.palette.isLight
             ? [BoxShadow(color: Colors.black.withValues(alpha: .12), blurRadius: 24, offset: const Offset(0, 8))]
-            : [BoxShadow(color: answerGreen.withValues(alpha: .35), blurRadius: 40)],
+            : [BoxShadow(color: context.palette.green.withValues(alpha: .35), blurRadius: 40)],
       ),
       child: ClipRSuperellipse(
         borderRadius: BorderRadius.circular(30),

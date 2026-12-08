@@ -9,7 +9,7 @@ import '../../widgets/one_ui_group_card.dart';
 import '../../widgets/one_ui_switch.dart';
 import '../../widgets/showcase_picker.dart';
 import '../in_call/call_background.dart';
-import '../in_call/call_controls.dart' show answerGreen, endRed;
+import '../in_call/call_controls.dart' show answerGreen, declineRed;
 import '../in_call/incoming_controls.dart' show ArcHint, oneButtonWhite;
 import 'call_background_screen.dart';
 import 'quick_replies_screen.dart';
@@ -80,8 +80,8 @@ const previewCallButtons = Positioned(
     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
     children: [
       _Hinted(
-        PreviewCallButton(color: endRed, icon: Icons.call_end_rounded),
-        up: endRed,
+        PreviewCallButton(color: declineRed, icon: Icons.call_end_rounded),
+        up: declineRed,
       ),
       _Hinted(
         PreviewCallButton(color: answerGreen, icon: Icons.call_rounded),
@@ -187,7 +187,7 @@ class _IncomingCallRemindersScreenState extends State<IncomingCallRemindersScree
                   child: Container(
                     margin: const EdgeInsets.fromLTRB(6, 10, 6, 0),
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
-                    decoration: BoxDecoration(color: const Color(0xFF1E2C3E), borderRadius: BorderRadius.circular(8)),
+                    decoration: BoxDecoration(color: const Color(0xFF333333), borderRadius: BorderRadius.circular(8)),
                     child: const Row(
                       children: [
                         Expanded(
@@ -201,7 +201,7 @@ class _IncomingCallRemindersScreenState extends State<IncomingCallRemindersScree
                             ],
                           ),
                         ),
-                        PreviewCallButton(color: endRed, icon: Icons.call_end_rounded, size: 13),
+                        PreviewCallButton(color: declineRed, icon: Icons.call_end_rounded, size: 13),
                         SizedBox(width: 4),
                         PreviewCallButton(color: answerGreen, icon: Icons.call_rounded, size: 13),
                       ],
@@ -304,8 +304,8 @@ class AnswerStylePicker extends StatelessWidget {
                     bottom: 22,
                     child: _Hinted(
                       const PreviewCallButton(color: oneButtonWhite, icon: Icons.call_rounded, size: 22),
-                      up: direction == 'down' ? endRed : answerGreen,
-                      down: direction == 'down' ? answerGreen : endRed,
+                      up: direction == 'down' ? declineRed : answerGreen,
+                      down: direction == 'down' ? answerGreen : declineRed,
                     ),
                   ),
                 ],

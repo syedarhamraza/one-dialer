@@ -112,7 +112,7 @@ Future<T?> showCosCard<T>(BuildContext context, WidgetBuilder content) {
       opaque: false,
       barrierDismissible: true,
       // ColorOS 17 dims a light page only lightly; the card's shadow lifts it.
-      barrierColor: identical(context.palette, OneUIPalette.light) ? const Color(0x4D000000) : Colors.black54,
+      barrierColor: context.palette.mask,
       barrierLabel: context.l10n.dismiss,
       transitionDuration: const Duration(milliseconds: 400),
       reverseTransitionDuration: const Duration(milliseconds: 170),
@@ -261,7 +261,7 @@ class CosPill extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 16.5,
                     fontWeight: FontWeight.w600,
-                    color: destructive ? OneUITheme.accentRed : context.palette.textPrimary,
+                    color: destructive ? context.palette.error : context.palette.textPrimary,
                   ),
                 ),
               ),

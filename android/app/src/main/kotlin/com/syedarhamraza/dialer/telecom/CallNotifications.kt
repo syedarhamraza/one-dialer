@@ -42,7 +42,7 @@ object CallNotifications {
     // vivo's own call screen's scene; its SystemUI ranks call islands above the others by it.
     private const val VIVO_SCENE = "INCALLING"
     private const val ID_INCOMING = 1
-    private const val ANSWER_GREEN = 0xFF2FAE52.toInt() // answerGreen in lib/features/in_call/call_controls.dart
+    private const val ANSWER_GREEN = 0xFF00BD13.toInt() // answerGreen in lib/features/in_call/call_controls.dart
 
     /** Whether the ringing notification was last posted without its pop-up for Full screen. */
     private var postedForScreen = false

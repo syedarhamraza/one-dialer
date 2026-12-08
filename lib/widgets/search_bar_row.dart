@@ -111,7 +111,7 @@ class SearchField extends StatelessWidget {
                 textInputAction: TextInputAction.search,
                 onSubmitted: onSubmitted,
                 style: const TextStyle(fontSize: 17),
-                cursorColor: OneUITheme.accentBlue,
+                cursorColor: context.palette.accent,
                 decoration: InputDecoration.collapsed(
                   hintText: hint,
                   hintStyle: TextStyle(fontSize: 17, color: context.palette.textSecondary),

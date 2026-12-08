@@ -40,7 +40,7 @@ class ShowcasePicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = OneUITheme.accentBlue;
+    final accent = context.palette.accent;
     return Padding(
       padding: const EdgeInsets.only(bottom: 20),
       child: Column(
