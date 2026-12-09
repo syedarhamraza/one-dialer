@@ -121,8 +121,6 @@ class DialerInCallService : InCallService() {
                 screenExpected = openScreen || (!unlocked && !InCallActivity.isFullScreen), locked = !unlocked,
                 engineCold = !FlutterEngineCache.getInstance().contains(InCallEngine.ID),
                 mainEngine = com.syedarhamraza.dialer.MainEngine.running,
-                // The only call, yet the screen counts as up: a flag left on silences the call's pop-up.
-                staleScreen = InCallActivity.isFullScreen && CallManager.all().size == 1,
                 screenOff = pocketGuard,
             )
             CallNotifications.showIncoming(this, id, call, screenOpening = openScreen)

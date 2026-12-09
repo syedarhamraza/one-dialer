@@ -104,12 +104,13 @@ class InCallActivity : FlutterActivity() {
         /**
          * Whether the call screen is up and full-screen; the call notifications go quiet then. Read
          * from the screen itself: a screen already closing (a call ended, the next one ringing) isn't
-         * up, or the next call would ring without opening it.
+         * up, or the next call would ring without opening it. In front (resumed), not just started:
+         * vivo leaves it started behind the app, and the next call rang with nothing on screen.
          */
         val isFullScreen: Boolean
             get() = current.get()?.let {
                 !it.isFinishing && !it.isDestroyed && !it.isInMultiWindowMode &&
-                    it.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+                    it.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
             } == true
 
         /** Created and on its way up, not shown yet (a slow phone still attaching the call screen). */
