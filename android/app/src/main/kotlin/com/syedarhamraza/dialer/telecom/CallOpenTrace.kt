@@ -49,7 +49,7 @@ object CallOpenTrace {
      */
     fun begin(
         id: String, createdAt: Long, style: String, screenExpected: Boolean, locked: Boolean,
-        engineCold: Boolean, mainEngine: Boolean, staleScreen: Boolean, screenOff: Boolean,
+        engineCold: Boolean, mainEngine: Boolean, screenOff: Boolean,
     ) {
         if (callId != null) return // call waiting: keep timing the first one
         callId = id
@@ -61,7 +61,6 @@ object CallOpenTrace {
             .put("locked", locked)
             .put("engine_cold", engineCold)
             .put("main_engine_running", mainEngine)
-            .put("stale_full_screen", staleScreen)
             // The screen was off: a locked call screen waits for it to turn on, Android's time, not ours.
             .put("screen_off", screenOff)
             // Positive: Android started the app's process for this call (OEM killers make most calls this).
@@ -91,6 +90,8 @@ object CallOpenTrace {
                 .put("ring_channel_importance", manager.getNotificationChannel(CallNotifications.CHANNEL_INCOMING)?.importance ?: -1)
                 .put("standby_bucket", context.getSystemService(UsageStatsManager::class.java).appStandbyBucket)
                 .put("background_restricted", context.getSystemService(ActivityManager::class.java).isBackgroundRestricted)
+                // Do Not Disturb hides a call's pop-up and keeps the call screen from opening.
+                .put("dnd", manager.currentInterruptionFilter > NotificationManager.INTERRUPTION_FILTER_ALL)
         }
     }
 
@@ -123,13 +124,13 @@ object CallOpenTrace {
         val importance = t.optInt("ring_channel_importance", -1)
         val banner = t.optString("style") != "full" || t.has("fallback_banner")
         val reason = when {
-            t.optBoolean("stale_full_screen") -> "rang silently: call screen counted as already up"
             // These three open the call screen directly now: silent only when it never drew.
             frame < 0 && !t.optBoolean("notifications_on", true) -> "rang silently: notifications turned off"
             frame < 0 && t.optBoolean("locked") && !t.optBoolean("full_screen_allowed", true) -> "rang silently: full-screen calls not allowed"
             frame < 0 && banner && !t.optBoolean("locked") && importance in 0 until NotificationManager.IMPORTANCE_HIGH ->
                 "rang silently: ringing pop-up turned down (importance $importance)"
             frame < 0 && !t.optBoolean("xiaomi_popups_allowed", true) -> "rang silently: Xiaomi lock screen or background pop-ups off"
+            frame < 0 && t.optBoolean("dnd") -> "rang silently: Do Not Disturb"
             t.optBoolean("screen_expected") && frame < 0 -> "screen never drew"
             t.optBoolean("screen_expected") && frame > SLOW_SCREEN_MS -> "screen after ${frame} ms"
             frame >= 0 && created >= 0 && frame - created > SLOW_DRAW_MS -> "screen drew ${frame - created} ms after opening"
@@ -143,7 +144,7 @@ object CallOpenTrace {
             steps.forEach { crashlytics.setCustomKey("call_open_$it", t.optLong(it, -1)) }
             listOf("style", "outcome").forEach { crashlytics.setCustomKey("call_open_$it", t.optString(it)) }
             listOf(
-                "screen_expected", "locked", "screen_off", "engine_cold", "main_engine_running", "stale_full_screen",
+                "screen_expected", "locked", "screen_off", "engine_cold", "main_engine_running", "dnd",
                 "notifications_on", "full_screen_allowed", "xiaomi_popups_allowed", "background_restricted",
             ).forEach { crashlytics.setCustomKey("call_open_$it", t.optBoolean(it)) }
             listOf("ring_channel_importance", "standby_bucket").forEach { crashlytics.setCustomKey("call_open_$it", t.optInt(it, -1)) }
