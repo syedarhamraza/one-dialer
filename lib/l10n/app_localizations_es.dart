@@ -1480,6 +1480,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get appearance => 'Aspecto';
 
   @override
+  String get lagSuggestMessage =>
+      'One Dialer va lento en este teléfono. Con menos efectos funciona con fluidez. Puedes cambiarlo en Ajustes › Pantalla y efectos.';
+
+  @override
+  String get reduce => 'Reducir';
+
+  @override
   String get reduceVisualEffects => 'Reducir efectos visuales';
 
   @override

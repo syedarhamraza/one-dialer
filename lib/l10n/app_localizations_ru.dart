@@ -1491,6 +1491,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get appearance => 'Оформление';
 
   @override
+  String get lagSuggestMessage =>
+      'One Dialer тормозит на этом телефоне. С меньшим числом эффектов он работает плавно. Это можно изменить в разделе Настройки › Отображение и эффекты.';
+
+  @override
+  String get reduce => 'Уменьшить';
+
+  @override
   String get reduceVisualEffects => 'Меньше визуальных эффектов';
 
   @override

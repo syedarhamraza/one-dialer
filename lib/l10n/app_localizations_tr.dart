@@ -1466,6 +1466,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get appearance => 'Görünüm';
 
   @override
+  String get lagSuggestMessage =>
+      'One Dialer bu telefonda takılıyor. Daha az efektle akıcı çalışır. Bunu Ayarlar › Ekran ve efektler bölümünden değiştirebilirsiniz.';
+
+  @override
+  String get reduce => 'Azalt';
+
+  @override
   String get reduceVisualEffects => 'Görsel efektleri azalt';
 
   @override

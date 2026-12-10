@@ -17,11 +17,16 @@ void main() {
     expect(prefs.effectsSaved, isFalse);
   });
 
-  test("a level the user picked is never changed", () {
+  test("a level the user picked is never changed: at full they're asked instead", () {
+    effects.suggestReduce.value = false;
     prefs
       ..effectsSaved = true
-      ..visualEffects.value = 'full';
+      ..visualEffects.value = 'reduced';
+    effects.severeFrames(OneUIEffectsController.stepDownAfter * 2);
+    expect(effects.suggestReduce.value, isFalse);
+    prefs.visualEffects.value = 'full';
     effects.severeFrames(OneUIEffectsController.stepDownAfter * 2);
     expect(prefs.visualEffects.value, 'full');
+    expect(effects.suggestReduce.value, isTrue);
   });
 }

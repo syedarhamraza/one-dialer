@@ -415,6 +415,8 @@
   "tapRecentCall": "Tocar una llamada reciente",
   "chooseSimForCalls": "Con qué SIM llamar",
   "appearance": "Aspecto",
+  "lagSuggestMessage": "One Dialer va lento en este teléfono. Con menos efectos funciona con fluidez. Puedes cambiarlo en Ajustes › Pantalla y efectos.",
+  "reduce": "Reducir",
   "reduceVisualEffects": "Reducir efectos visuales",
   "displaySize": "Tamaño de pantalla",
   "displaySizeSmall": "Pequeño",

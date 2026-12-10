@@ -415,6 +415,8 @@
   "tapRecentCall": "Tocco su una chiamata recente",
   "chooseSimForCalls": "Con quale SIM chiamare",
   "appearance": "Aspetto",
+  "lagSuggestMessage": "One Dialer va a scatti su questo telefono. Con meno effetti resta fluido. Puoi cambiarlo in Impostazioni › Schermo ed effetti.",
+  "reduce": "Riduci",
   "reduceVisualEffects": "Riduci effetti visivi",
   "displaySize": "Dimensioni schermo",
   "displaySizeSmall": "Piccole",

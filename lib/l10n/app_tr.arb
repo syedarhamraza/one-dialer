@@ -415,6 +415,8 @@
   "tapRecentCall": "Son aramaya dokunma",
   "chooseSimForCalls": "Hangi SIM ile aranacak",
   "appearance": "Görünüm",
+  "lagSuggestMessage": "One Dialer bu telefonda takılıyor. Daha az efektle akıcı çalışır. Bunu Ayarlar › Ekran ve efektler bölümünden değiştirebilirsiniz.",
+  "reduce": "Azalt",
   "reduceVisualEffects": "Görsel efektleri azalt",
   "displaySize": "Ekran boyutu",
   "displaySizeSmall": "Küçük",

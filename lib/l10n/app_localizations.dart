@@ -2596,6 +2596,18 @@ abstract class AppLocalizations {
   /// **'Appearance'**
   String get appearance;
 
+  /// No description provided for @lagSuggestMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'One Dialer is lagging on this phone. Fewer effects keep it smooth. You can change this in Settings › Display & effects.'**
+  String get lagSuggestMessage;
+
+  /// No description provided for @reduce.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduce'**
+  String get reduce;
+
   /// No description provided for @reduceVisualEffects.
   ///
   /// In en, this message translates to:

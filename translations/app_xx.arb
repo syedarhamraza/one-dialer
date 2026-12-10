@@ -415,6 +415,8 @@
   "tapRecentCall": "Tap a recent call",
   "chooseSimForCalls": "Which SIM to call with",
   "appearance": "Appearance",
+  "lagSuggestMessage": "One Dialer is lagging on this phone. Fewer effects keep it smooth. You can change this in Settings › Display & effects.",
+  "reduce": "Reduce",
   "reduceVisualEffects": "Reduce visual effects",
   "displaySize": "Display size",
   "displaySizeSmall": "Small",

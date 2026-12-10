@@ -162,6 +162,13 @@
             </intent-filter>
         </receiver>
 
+        <!-- Firebase starts in DialerApplication, off the main thread: its provider held up the
+             banner of a call that started the app's process. -->
+        <provider
+            android:name="com.google.firebase.provider.FirebaseInitProvider"
+            android:authorities="${applicationId}.firebaseinitprovider"
+            tools:node="remove" />
+
         <!-- Firebase Analytics without the advertising ID or ad signals (the AD_ID permissions are removed above). -->
         <meta-data android:name="google_analytics_adid_collection_enabled" android:value="false" />
         <meta-data android:name="google_analytics_default_allow_ad_personalization_signals" android:value="false" />

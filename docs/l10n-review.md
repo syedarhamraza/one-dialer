@@ -96,3 +96,4 @@ Written to each language's AOSP Dialer and Contacts terms (glossaries in `docs/l
 | `answerInBanner`, `answerInBannerSubtitle` | Settings › Incoming calls (vivo, and OPPO/OnePlus/realme on Android 16), in all five languages: "banner" must match the Banner option above it (`banner`), and the subtitle covers both vivo's island and ColorOS's Live Alerts without naming either. |
 | `reorderFavourites` | Contacts ⋮ menu row and its page title: puts the starred contacts in your own order; use the same word for favourites as `addToFavourites`. |
 | `couldNotDeleteContacts` | Contacts › delete: the toast when Android refuses to delete the selected contacts. Same wording as `couldNotDeleteCalls`, with contacts. |
+| `lagSuggestMessage`, `reduce` | The one-time question when One Dialer lags at Full effects on a slower phone (title is `reduceVisualEffects`); the path must match `settings` › `displayAndEffects`. de uses du, tr siz. |

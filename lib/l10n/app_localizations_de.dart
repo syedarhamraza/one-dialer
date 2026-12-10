@@ -1482,6 +1482,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get appearance => 'Erscheinungsbild';
 
   @override
+  String get lagSuggestMessage =>
+      'One Dialer ruckelt auf diesem Handy. Mit weniger Effekten läuft es flüssig. Du kannst das unter Einstellungen › Anzeige & Effekte ändern.';
+
+  @override
+  String get reduce => 'Reduzieren';
+
+  @override
   String get reduceVisualEffects => 'Visuelle Effekte reduzieren';
 
   @override

@@ -75,6 +75,20 @@ class MainActivity : FlutterActivity() {
      */
     @androidx.annotation.RequiresApi(31)
     private fun holdSplash() {
+        if (!windowDrawn) {
+            val decor = window.decorView
+            decor.viewTreeObserver.addOnDrawListener(object : android.view.ViewTreeObserver.OnDrawListener {
+                override fun onDraw() {
+                    if (windowDrawn) return
+                    windowDrawn = true
+                    // After this draw, where Android takes the launch screen over; a listener can't remove itself inside onDraw.
+                    decor.post {
+                        decor.viewTreeObserver.removeOnDrawListener(this)
+                        if (releaseWanted) releaseSplash()
+                    }
+                }
+            })
+        }
         splashScreen.setOnExitAnimationListener { view ->
             StartupTrace.mark("splash_exit")
             splash = view
@@ -82,7 +96,18 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    /**
+     * Android 12 and 13 hand the launch screen over on the window's first draw: removing it before
+     * then crashed inside Android (OPPO, LAVA). From Android 14 there's no handover.
+     */
+    private var windowDrawn = android.os.Build.VERSION.SDK_INT >= 34
+    private var releaseWanted = false
+
     private fun releaseSplash() {
+        if (!windowDrawn) {
+            releaseWanted = true
+            return
+        }
         val view = splash ?: return
         splash = null
         StartupTrace.mark("splash_removed")

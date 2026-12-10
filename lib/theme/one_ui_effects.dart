@@ -102,14 +102,24 @@ class OneUIEffectsController extends ChangeNotifier {
   /// Severe frames (lag diagnostics' >=700 ms) seen at full effects before stepping down.
   static const stepDownAfter = 3;
 
+  /// Set after [stepDownAfter] severe frames at a full level the user picked: `MainShell` asks
+  /// once whether to go back to the phone's level (`reduce_effects_prompt.dart`).
+  final suggestReduce = ValueNotifier(false);
+
   /// Lag diagnostics saw [count] severe frames: after [stepDownAfter] at full effects, when the
   /// user never picked a level (it's the phone's default), drop to reduced for this session.
-  /// Nothing is saved, so the next launch starts at the phone's default again.
+  /// Nothing is saved, so the next launch starts at the phone's default again. A level the user
+  /// picked stays; they're asked instead ([suggestReduce]).
   void severeFrames(int count) {
     final prefs = DialerPrefs.instance;
-    if (count == 0 || !isFull || prefs.effectsSaved) return;
+    if (count == 0 || !isFull) return;
     _severeFrames += count;
-    if (_severeFrames >= stepDownAfter) prefs.visualEffects.value = 'reduced';
+    if (_severeFrames < stepDownAfter) return;
+    if (prefs.effectsSaved) {
+      suggestReduce.value = true;
+    } else {
+      prefs.visualEffects.value = 'reduced';
+    }
   }
 
   /// Effects off: solid One UI fills, no blur anywhere.
