@@ -64,9 +64,21 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
 
     private val callLogObserver = object : ContentObserver(main) {
         override fun onChange(selfChange: Boolean) {
-            methods.invokeMethod("onCallLogChanged", null)
+            val marked = seenMark
+            if (marked == null || android.os.SystemClock.uptimeMillis() > marked.second) {
+                return methods.invokeMethod("onCallLogChanged", null)
+            }
+            // Maybe only our own "seen" mark, which Recents doesn't show: re-reading the whole log for
+            // it took seconds on some phones. A call logged or deleted meanwhile changes the shape.
+            Thread {
+                val changed = runCatching { CallLogSource.shape(context) != marked.first }.getOrDefault(true)
+                if (changed) main.post { seenMark = null; methods.invokeMethod("onCallLogChanged", null) }
+            }.start()
         }
     }
+
+    /** The log's shape just after [CallLogSource.markMissedRead] marked calls seen, and until when it counts. */
+    @Volatile private var seenMark: Pair<Pair<Long, Int>, Long>? = null
     private var watchingCallLog = false
 
     /** Set by [MainActivity], which owns the activity result for the role request. */
@@ -185,8 +197,14 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
                 inBackground(result) { CallLogSource.delete(context, ids) }
             }
             "markMissedRead" -> inBackground(result) {
-                CallLogSource.markMissedRead(context)
+                // Set before marking: the change it fires can arrive before the update returns.
+                seenMark = CallLogSource.shape(context) to android.os.SystemClock.uptimeMillis() + 2_000
+                if (CallLogSource.markMissedRead(context) == 0) seenMark = null
                 MissedCallNotifier.cancel(context)
+            }
+            "getPhotos" -> inBackground(result) {
+                // Its own thread: behind the contacts or call-log read (seconds), avatars waited for it.
+                ContactsSource.photos(context, call.argument<List<Number>>("ids").orEmpty().map { it.toLong() })
             }
             "getState" -> result.success(CallManager.snapshot())
             "placeCall" -> placeCall(

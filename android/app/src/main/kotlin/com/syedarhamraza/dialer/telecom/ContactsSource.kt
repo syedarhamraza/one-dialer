@@ -30,7 +30,7 @@ object ContactsSource {
 
     fun phoneLabel(type: Int?): String = LABELS[type] ?: "custom"
 
-    private class Row(val id: String, val name: String?, val starred: Boolean) {
+    private class Row(val id: String, val name: String?, val starred: Boolean, val photoId: Long?, val updated: Long) {
         var first: String? = null
         var middle: String? = null
         var last: String? = null
@@ -65,12 +65,17 @@ object ContactsSource {
             .appendQueryParameter(ContactsContract.DIRECTORY_PARAM_KEY, ContactsContract.Directory.DEFAULT.toString())
             .build()
         resolver.query(
-            contactsUri, arrayOf(Contacts._ID, Contacts.DISPLAY_NAME_PRIMARY, Contacts.STARRED),
+            contactsUri,
+            arrayOf(
+                Contacts._ID, Contacts.DISPLAY_NAME_PRIMARY, Contacts.STARRED, Contacts.PHOTO_ID,
+                Contacts.CONTACT_LAST_UPDATED_TIMESTAMP,
+            ),
             only(Contacts._ID), null, "${Contacts.DISPLAY_NAME_PRIMARY} COLLATE UNICODE ASC",
         )?.use { c ->
             while (c.moveToNext()) {
                 val id = c.getLong(0).toString()
-                rows[id] = Row(id, c.getString(1), c.getInt(2) != 0)
+                val photo = if (c.isNull(3)) null else c.getLong(3).takeIf { it > 0 }
+                rows[id] = Row(id, c.getString(1), c.getInt(2) != 0, photo, c.getLong(4))
             }
         }
         if (rows.isEmpty()) return emptyList()
@@ -118,8 +123,22 @@ object ContactsSource {
         return rows.values.map {
             // A contact joined from several accounts can have a default in each; the contact-wide one wins.
             val phones = if (it.superPrimary < 0) it.phones else it.phones.mapIndexed { i, p -> p.take(3) + (i == it.superPrimary) }
-            listOf(it.id, it.name, it.first, it.middle, it.last, it.starred, phones, it.accounts.toList())
+            listOf(it.id, it.name, it.first, it.middle, it.last, it.starred, phones, it.accounts.toList(), it.photoId, it.updated)
         }
+    }
+
+    /**
+     * The thumbnails of the photo rows [photoIds] (contacts' `PHOTO_ID`), in one read: one
+     * request per avatar left every row on its initials for seconds after a call.
+     */
+    fun photos(context: Context, photoIds: List<Long>): Map<Long, ByteArray> {
+        if (photoIds.isEmpty()) return emptyMap()
+        val photos = mutableMapOf<Long, ByteArray>()
+        context.contentResolver.query(
+            Data.CONTENT_URI, arrayOf(Data._ID, ContactsContract.CommonDataKinds.Photo.PHOTO),
+            "${Data._ID} IN (${photoIds.joinToString()})", null, null,
+        )?.use { c -> while (c.moveToNext()) c.getBlob(1)?.let { photos[c.getLong(0)] = it } }
+        return photos
     }
 
     /**
