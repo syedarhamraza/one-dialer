@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../features/keypad/t9.dart';
 import '../../features/recents/call_log.dart';
+import '../../features/recents/call_log_repository.dart';
 import '../prefs/dialer_prefs.dart';
 import '../telecom/telecom_bridge.dart';
 import '../crash_reporting.dart';
@@ -27,6 +28,8 @@ class DialerContact extends T9Entry {
     this.primaryIndex = -1,
     this._sortKey,
     this.accounts = const [],
+    this.photoId,
+    this.photoKey,
   });
 
   /// "Mobile", "Home", ... for each of [numbers], same order.
@@ -44,6 +47,13 @@ class DialerContact extends T9Entry {
 
   /// The accounts holding a copy, as `type|name`; empty for a contact only on the phone.
   final List<String> accounts;
+
+  /// The contact's photo row (`PHOTO_ID`): null without a photo, or when [photoKey] is null.
+  final int? photoId;
+
+  /// Changes whenever the photo may have (`photoId@last edit`); '' without a photo, null when not
+  /// known (a copy saved before photos were tracked).
+  final String? photoKey;
 
   /// The number to call without asking: the default, or the only number. Null means ask.
   String? get callNumber => primaryIndex >= 0 ? numbers[primaryIndex] : (numbers.length == 1 ? numbers.single : null);
@@ -190,16 +200,59 @@ class ContactsRepository {
   /// A contact's thumbnail if it has already been loaded, for a first frame without a flash.
   Uint8List? cachedThumbnail(String id) => _thumbnails[id];
 
-  /// A contact's 96 px thumbnail, loaded on first use and cached. A reload refetches it on
-  /// next use (the old one shows meanwhile), so a changed photo turns up.
+  /// A contact's 96 px thumbnail, loaded on first use and cached until the contact's
+  /// [DialerContact.photoKey] changes (the old one shows meanwhile), so a changed photo turns up.
   Future<Uint8List?> thumbnail(String id) => _thumbnailLoads[id] ??= () async {
+    final contact = _shown[id];
+    if (contact?.photoKey == '') return _thumbnails[id] = null; // no photo: nothing to ask for
     try {
-      final photo = (await FlutterContacts.get(id, properties: {ContactProperty.photoThumbnail}))?.photo?.thumbnail;
+      final photoId = contact?.photoId;
+      final photo = photoId != null
+          ? await _batchedPhoto(photoId)
+          // The call screen's engine, and a saved copy from before photos were tracked.
+          : (await FlutterContacts.get(id, properties: {ContactProperty.photoThumbnail}))?.photo?.thumbnail;
       return _thumbnails[id] = samePhoto(_thumbnails[id], photo);
     } on Object {
       return _thumbnails[id];
     }
   }();
+
+  /// The contacts last shown, by id, for their photos.
+  Map<String, DialerContact> _shown = const {};
+
+  final _photoBatch = <int, Completer<Uint8List?>>{};
+
+  /// [photoId]'s thumbnail, read together with every other one asked for in the same frame: one
+  /// request per row left Recents on initials for seconds after a call.
+  Future<Uint8List?> _batchedPhoto(int photoId) {
+    if (_photoBatch.isEmpty) Timer.run(_readPhotos);
+    return (_photoBatch[photoId] ??= Completer()).future;
+  }
+
+  Future<void> _readPhotos() async {
+    final batch = Map.of(_photoBatch);
+    _photoBatch.clear();
+    try {
+      final photos = await TelecomBridge.instance.getPhotos(batch.keys.toList());
+      batch.forEach((id, done) => done.complete(photos[id]));
+    } catch (e) {
+      batch.forEach((id, done) => done.completeError(e));
+    }
+  }
+
+  /// Forgets the photos of contacts whose photo changed or who are gone. Android rewrites contacts
+  /// after every call, and forgetting all of them made every avatar load again.
+  void _forgetChangedPhotos(List<DialerContact> entries) {
+    final now = {for (final e in entries) e.id: e};
+    for (final id in {..._thumbnailLoads.keys, ..._fullPhotos.keys}) {
+      final key = now[id]?.photoKey;
+      if (key == null || key != _shown[id]?.photoKey) {
+        _thumbnailLoads.remove(id);
+        _fullPhotos.remove(id);
+      }
+    }
+    _shown = now;
+  }
 
   /// [fresh], or [old] when the bytes are the same: MemoryImage compares bytes by identity, so a
   /// new copy of an unchanged photo would decode it again in every visible row after a reload.
@@ -237,7 +290,8 @@ class ContactsRepository {
     LagDiagnostics.instance.action(DiagnosticAction.contactsLoad);
     final load = ++_loads;
     try {
-      forgetPhotos();
+      // After the call log's read: both go to the same provider, and side by side each took seconds.
+      await CallLogRepository.instance.settled;
       final rows = await TelecomBridge.instance.getContacts();
       // A newer load started while this one read: its result is the one to show, whichever lands last.
       if (load != _loads) return;
@@ -269,6 +323,7 @@ class ContactsRepository {
 
   /// Publishes sorted [entries]; whether any contact changed.
   bool _showEntries(List<DialerContact> entries) {
+    _forgetChangedPhotos(entries);
     final numbered = [
       for (final e in entries)
         if (e.numbers.isNotEmpty) e,
@@ -292,6 +347,9 @@ class ContactsRepository {
             isPrimary: p[3] == true,
           ),
       ]);
+      // Rows saved before photos were tracked have no photo columns.
+      final photoKnown = r.length > 9;
+      final photoId = photoKnown ? r[8] as int? : null;
       final display = (r[1] as String?)?.trim() ?? '';
       final fallback = display.isNotEmpty ? display : (phones.isEmpty ? '' : phones.first.number);
       if (fallback.isEmpty) continue;
@@ -313,6 +371,8 @@ class ContactsRepository {
           isFavorite: r[5] == true,
           primaryIndex: phones.indexWhere((p) => p.isPrimary ?? false),
           accounts: (r[7] as List).cast<String>(),
+          photoId: photoId,
+          photoKey: !photoKnown ? null : (photoId == null ? '' : '$photoId@${r[9]}'),
         ),
       );
     }
@@ -355,6 +415,8 @@ class ContactsRepository {
         primaryIndex: keep.primaryIndex,
         sortKey: keep._sortKey,
         accounts: {...keep.accounts, ...other.accounts}.toList(),
+        photoId: keep.photoId,
+        photoKey: keep.photoKey,
       );
       for (final k in keys) {
         owner.putIfAbsent(k, () => i);
@@ -406,6 +468,7 @@ class ContactsRepository {
           !listEquals(x.accounts, y.accounts) ||
           x.isFavorite != y.isFavorite ||
           x.primaryIndex != y.primaryIndex ||
+          x.photoKey != y.photoKey ||
           !listEquals(x.numbers, y.numbers) ||
           !listEquals(x.labels, y.labels)) {
         return false;
@@ -425,12 +488,17 @@ class ContactsRepository {
   @visibleForTesting
   void debugSetContacts(List<DialerContact> entries) {
     _answered = false;
+    _shown = {for (final e in entries) e.id: e};
     allContacts.value = entries;
     _publish([
       for (final e in entries)
         if (e.numbers.isNotEmpty) e,
     ]);
   }
+
+  /// Shows [entries] as a reload of the device's contacts would.
+  @visibleForTesting
+  void debugReload(List<DialerContact> entries) => _showEntries(entries);
 
   void _publish(List<DialerContact> entries) {
     // Several contacts can share a number (duplicates across accounts); the first by name wins.

@@ -328,13 +328,17 @@ class TelecomBridge {
       await _callLog.invokeListMethod<Map<Object?, Object?>>('getCallLog') ?? const [];
 
   /// Every contact, sorted by name: `[id, displayName, first, middle, last, starred,
-  /// [[number, label, customLabel, isPrimary]], ["type|name"]]` (`ContactsSource.kt`).
+  /// [[number, label, customLabel, isPrimary]], ["type|name"], photoId, lastUpdated]` (`ContactsSource.kt`).
   Future<List<List<Object?>>> getContacts() async =>
       await _data.invokeListMethod<List<Object?>>('getContacts') ?? const [];
 
   /// The saved contacts Android matches to [number] (as Telecom names a caller), as [getContacts] rows.
   Future<List<List<Object?>>> lookupContacts(String number) async =>
       await _data.invokeListMethod<List<Object?>>('lookupContacts', {'number': number}) ?? const [];
+
+  /// Contacts' thumbnails by photo row (`PHOTO_ID`), read at once (`ContactsSource.photos`).
+  Future<Map<int, Uint8List>> getPhotos(List<int> photoIds) async =>
+      await _methods.invokeMapMethod<int, Uint8List>('getPhotos', {'ids': photoIds}) ?? const {};
 
   Future<void> deleteCalls(List<int> ids) => _methods.invokeMethod('deleteCalls', {'ids': ids});
 

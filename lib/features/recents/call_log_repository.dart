@@ -77,7 +77,14 @@ class CallLogRepository {
   final _pendingDeletes = <int>{};
   int _revision = 0;
 
-  Future<void> _load() async {
+  Future<void>? _reading;
+
+  /// Done once the read in flight (if any) is, failed or not: the contacts read waits for it.
+  Future<void> get settled => _reading?.catchError((Object _) {}) ?? Future<void>.value();
+
+  Future<void> _load() => _reading = _read();
+
+  Future<void> _read() async {
     final diagnosticTimer = Stopwatch()..start();
     LagDiagnostics.instance.action(DiagnosticAction.callLogLoad);
     final revision = ++_revision;

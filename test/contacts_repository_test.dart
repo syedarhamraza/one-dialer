@@ -206,4 +206,85 @@ void main() {
     expect(ann.accounts, ['com.google|ann@x.com']);
     expect(entries.last.numbers, isEmpty);
   });
+
+  test('rows carry the photo row and when it changed; older saved rows say neither', () {
+    List<Object?> row(String id, [List<Object?> photo = const []]) => [
+      id,
+      'Ann',
+      null,
+      null,
+      null,
+      false,
+      [
+        ['0300 1234567', 'mobile', null, false],
+      ],
+      <String>[],
+      ...photo,
+    ];
+    final [withPhoto, without, old] = ContactsRepository.entriesFrom(
+      [
+        row('1', [42, 1000]),
+        row('2', [null, 1000]),
+        row('3'),
+      ],
+      order: 'first',
+      sortBy: 'first',
+    );
+    expect((withPhoto.photoId, withPhoto.photoKey), (42, '42@1000'));
+    expect((without.photoId, without.photoKey), (null, ''));
+    expect((old.photoId, old.photoKey), (null, null));
+  });
+
+  test('a changed photo counts as a change', () {
+    DialerContact photo(String? key) =>
+        DialerContact(id: '1', name: 'Ann', numbers: const ['0300 1234567'], labels: const ['Mobile'], photoKey: key);
+    expect(same([photo('42@1')], [photo('42@1')]), isTrue);
+    expect(same([photo('42@2')], [photo('42@1')]), isFalse);
+  });
+
+  testWidgets('a reload keeps loaded photos unless that photo changed, and reads a frame\'s photos at once', (
+    tester,
+  ) async {
+    final asked = <List<Object?>>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('com.syedarhamraza.dialer/telecom'),
+      (call) async {
+        if (call.method != 'getPhotos') return null;
+        final ids = ((call.arguments as Map)['ids'] as List).cast<int>();
+        asked.add(ids);
+        return {
+          for (final id in ids) id: Uint8List.fromList([id]),
+        };
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('com.syedarhamraza.dialer/telecom'),
+        null,
+      ),
+    );
+    DialerContact withPhoto(String id, int photoId, {int edited = 1}) => DialerContact(
+      id: id,
+      name: 'Contact $id',
+      numbers: ['0300 123456$id'],
+      labels: const ['Mobile'],
+      photoId: photoId,
+      photoKey: '$photoId@$edited',
+    );
+    final repo = ContactsRepository.instance;
+    repo.debugReload([withPhoto('1', 11), withPhoto('2', 12), withPhoto('3', 13)]);
+    final first = await tester.runAsync(
+      () => Future.wait([repo.thumbnail('1'), repo.thumbnail('2'), repo.thumbnail('3')]),
+    );
+    expect(asked, [
+      [11, 12, 13],
+    ], reason: 'one read for the three rows');
+    expect(first!.map((p) => p!.single), [11, 12, 13]);
+
+    // After a call Android rewrites contacts: nothing changed, so nothing is read again.
+    repo.debugReload([withPhoto('1', 11), withPhoto('2', 12), withPhoto('3', 13, edited: 2)]);
+    await tester.runAsync(() => Future.wait([repo.thumbnail('1'), repo.thumbnail('2'), repo.thumbnail('3')]));
+    expect(asked.last, [13], reason: 'only the edited contact');
+    expect(asked, hasLength(2));
+  });
 }
