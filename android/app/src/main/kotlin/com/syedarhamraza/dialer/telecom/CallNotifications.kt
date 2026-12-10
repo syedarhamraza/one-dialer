@@ -142,9 +142,10 @@ object CallNotifications {
         )
         // Answer opens the call screen, as on stock Android. Unlocked, Settings › Keep answered calls
         // in the banner keeps it in vivo's island, or ColorOS's capsule when Live Alerts may show it
-        // (realme has no such switch, OPPO ships it off: the answered call vanished into the shade).
+        // (OPPO ships it off: the answered call vanished into the shade). Never on realme, whose
+        // capsule takes no other app: the answered call would vanish the same way.
         val keep = unlocked && CallPrefs.read(context)["answerInBanner"] != false &&
-            (vivo || (oplusCapsule && !screenOpening && liveAlertsAllowed(manager)))
+            (vivo || (oplusCapsule && !realme && !screenOpening && liveAlertsAllowed(manager)))
         val answer = if (keep) {
             CallActionReceiver.pendingIntent(context, CallActionReceiver.ACTION_ANSWER_IN_ISLAND, callId)
         } else {
@@ -324,6 +325,9 @@ object CallNotifications {
     private val vivo: Boolean by lazy {
         Build.MANUFACTURER.equals("vivo", ignoreCase = true) && systemProperty("debug.onedialer.stock") != "1"
     }
+
+    /** realme UI is ColorOS underneath, but its capsule shows only realme's own apps. */
+    private val realme: Boolean by lazy { "realme" in "${Build.MANUFACTURER} ${Build.BRAND}".lowercase() }
 
     /**
      * OPPO, OnePlus and realme on Android 16+ share one capsule (Fluid Cloud / Live Alerts), fed by
