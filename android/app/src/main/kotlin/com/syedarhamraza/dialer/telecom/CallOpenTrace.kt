@@ -27,7 +27,7 @@ class SlowIncomingCall(message: String) : Exception(message)
 object CallOpenTrace {
     /** Every step, so a report never carries a stale key from an earlier call (-1 = didn't happen). */
     private val steps = listOf(
-        "process_started", "screened", "added", "notified", "start_requested", "engine_ready", "activity_created", "activity_started",
+        "process_started", "app_created", "screened", "added", "notified", "start_requested", "engine_ready", "activity_created", "activity_started",
         "activity_resumed", "first_frame", "fallback_banner", "ringing_ended",
     )
 
@@ -66,6 +66,8 @@ object CallOpenTrace {
             .put("screen_off", screenOff)
             // Positive: Android started the app's process for this call (OEM killers make most calls this).
             .put("process_started", Process.getStartUptimeMillis() - origin)
+            // Minus process_started: content providers and the Flutter loader, before any of our code.
+            .put("app_created", com.syedarhamraza.dialer.DialerApplication.createdAt - origin)
             .put("added", now - origin)
         screened.takeIf { it >= origin - 1_000 }?.let { trace.put("screened", it - origin) }
     }
@@ -145,6 +147,8 @@ object CallOpenTrace {
         val failed = reason.startsWith("rang silently") || reason == "screen never drew"
         if (!failed && Random.nextInt(20) != 0) return
         runCatching {
+            // Firebase starts in the background (DialerApplication); long done by now, but never drop a report to it.
+            com.syedarhamraza.dialer.DialerApplication.awaitFirebase()
             val crashlytics = FirebaseCrashlytics.getInstance()
             steps.forEach { crashlytics.setCustomKey("call_open_$it", t.optLong(it, -1)) }
             listOf("style", "outcome").forEach { crashlytics.setCustomKey("call_open_$it", t.optString(it)) }

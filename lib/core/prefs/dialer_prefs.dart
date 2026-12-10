@@ -56,6 +56,11 @@ class DialerPrefs {
 
   Future<void> setSideloadWarned() => _prefs.setBool('sideload_warned', true);
 
+  /// Whether the one-time "Reduce visual effects?" for a lagging phone was asked.
+  Future<bool> effectsSuggested() async => await _prefs.getBool('effects_suggested') ?? false;
+
+  Future<void> setEffectsSuggested() => _prefs.setBool('effects_suggested', true);
+
   /// Whether the one-time "Unofficial build" notice was shown.
   Future<bool> unofficialNoted() async => await _prefs.getBool('unofficial_noted') ?? false;
 

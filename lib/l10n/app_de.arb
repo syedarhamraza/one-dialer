@@ -415,6 +415,8 @@
   "tapRecentCall": "Auf letzten Anruf tippen",
   "chooseSimForCalls": "Mit welcher SIM anrufen",
   "appearance": "Erscheinungsbild",
+  "lagSuggestMessage": "One Dialer ruckelt auf diesem Handy. Mit weniger Effekten läuft es flüssig. Du kannst das unter Einstellungen › Anzeige & Effekte ändern.",
+  "reduce": "Reduzieren",
   "reduceVisualEffects": "Visuelle Effekte reduzieren",
   "displaySize": "Anzeigegröße",
   "displaySizeSmall": "Klein",

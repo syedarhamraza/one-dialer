@@ -11,7 +11,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
-import '../../theme/one_ui_effects.dart';
 import '../prefs/dialer_prefs.dart';
 import 'lag_metrics.dart';
 
@@ -78,7 +77,6 @@ class LagDiagnostics with WidgetsBindingObserver {
   int _lastFrameAt = 0;
   int? _framePendingSince;
   Timer? _timer;
-  String _engine = 'main';
   String _screen = 'calls';
   String _tab = 'calls';
   int _routeDepth = 0;
@@ -113,7 +111,6 @@ class LagDiagnostics with WidgetsBindingObserver {
     if (_enabled || !enabled) return;
     _enabled = await _invoke<bool>('register', {'enabled': true}) == true;
     if (!_enabled) return;
-    _engine = engine;
     _screen = engine == 'in_call' ? 'in_call' : 'calls';
     _tab = _screen;
     WidgetsBinding.instance.addObserver(this);
@@ -250,8 +247,6 @@ class LagDiagnostics with WidgetsBindingObserver {
       }
     }
     final severe = severeCount > 0;
-    // The call screen has its own level; only the main app's steps down.
-    if (_engine == 'main') OneUIEffectsController.instance.severeFrames(severeCount);
     if (severe && _clock.elapsedMilliseconds - _lastAutomatic >= 600000) {
       _lastAutomatic = _clock.elapsedMilliseconds;
       _summary = metrics.summary();

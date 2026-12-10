@@ -1463,6 +1463,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appearance => 'Appearance';
 
   @override
+  String get lagSuggestMessage =>
+      'One Dialer is lagging on this phone. Fewer effects keep it smooth. You can change this in Settings › Display & effects.';
+
+  @override
+  String get reduce => 'Reduce';
+
+  @override
   String get reduceVisualEffects => 'Reduce visual effects';
 
   @override

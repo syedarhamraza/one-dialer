@@ -1481,6 +1481,13 @@ class AppLocalizationsIt extends AppLocalizations {
   String get appearance => 'Aspetto';
 
   @override
+  String get lagSuggestMessage =>
+      'One Dialer va a scatti su questo telefono. Con meno effetti resta fluido. Puoi cambiarlo in Impostazioni › Schermo ed effetti.';
+
+  @override
+  String get reduce => 'Riduci';
+
+  @override
   String get reduceVisualEffects => 'Riduci effetti visivi';
 
   @override

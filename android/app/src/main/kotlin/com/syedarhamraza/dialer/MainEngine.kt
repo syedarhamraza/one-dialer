@@ -18,6 +18,7 @@ object Engines {
 
     /** Runs [entrypoint] (`main` when null) in a new engine of the shared group, passing it [args]. */
     fun spawn(context: Context, entrypoint: String? = null, args: List<String>? = null): FlutterEngine {
+        DialerApplication.awaitFirebase()
         val app = context.applicationContext
         val group = group ?: FlutterEngineGroup(app).also { group = it }
         // Built only after the group exists: its constructor initializes the Flutter loader, which a
