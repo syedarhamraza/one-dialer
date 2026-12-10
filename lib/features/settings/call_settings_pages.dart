@@ -136,7 +136,7 @@ class _IncomingCallRemindersScreenState extends State<IncomingCallRemindersScree
   bool _systemFlash = false;
 
   /// vivo's island or (Android 16+) ColorOS's Live Alerts can hold an answered call, as
-  /// CallNotifications' `vivo` / `oplusCapsule` decide.
+  /// CallNotifications' `vivo` / `oplusCapsule` decide. Not realme: its capsule takes no other app.
   bool _keepsAnswered = false;
 
   @override
@@ -149,7 +149,8 @@ class _IncomingCallRemindersScreenState extends State<IncomingCallRemindersScree
         setState(() {
           _systemFlash = _ownFlash.any(brand.contains);
           _keepsAnswered =
-              maker == 'vivo' || (['oppo', 'oneplus', 'realme'].contains(maker) && info.version.sdkInt >= 36);
+              maker == 'vivo' ||
+              (['oppo', 'oneplus'].contains(maker) && !brand.contains('realme') && info.version.sdkInt >= 36);
         });
       }
     }, onError: (_) {}); // not on Android (tests)
