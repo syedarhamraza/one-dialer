@@ -129,6 +129,25 @@ void main() {
     await tester.pump();
   }
 
+  testWidgets('a call answered elsewhere opens without errors in a window that has no size yet', (tester) async {
+    // Answered from the notification, the call screen opens on a connected call in a 0×0 window,
+    // then gets its size: on a phone that scales (360 dp) its controls threw, and debug builds
+    // showed a red screen.
+    await open(tester, size: Size.zero, scaled: true);
+    await emit(tester, [call('ringing')]);
+    for (final size in const [Size(360, 780), Size(0, 0), Size(360, 780), Size(780, 360), Size(360, 780)]) {
+      tester.view.physicalSize = size;
+      await tester.pump();
+      expect(tester.takeException(), isNull, reason: 'ringing, $size');
+    }
+    await emit(tester, [call('active')]);
+    for (final size in const [Size(0, 0), Size(360, 780), Size(780, 360), Size(360, 780)]) {
+      tester.view.physicalSize = size;
+      await tester.pump();
+      expect(tester.takeException(), isNull, reason: 'connected, $size');
+    }
+  });
+
   testWidgets('a ringing video call can be answered as a voice call', (tester) async {
     await open(tester);
     await emit(tester, [call('ringing')..['video'] = 'bidirectional']);
@@ -180,7 +199,9 @@ void main() {
       return null;
     });
     await open(tester);
-    await emit(tester, [call('active')..addAll({'video': 'bidirectional', 'peerWidth': 480, 'peerHeight': 640})]);
+    await emit(tester, [
+      call('active')..addAll({'video': 'bidirectional', 'peerWidth': 480, 'peerHeight': 640}),
+    ]);
     final tile = find.bySemanticsLabel('Swap videos');
     final full = find.byType(VideoCallView);
     int shown(Finder f) => tester.widget<Texture>(find.descendant(of: f, matching: find.byType(Texture))).textureId;
@@ -461,10 +482,7 @@ void main() {
     ]);
     expect(find.text('United Kingdom'), findsNothing);
     expect(find.byType(SimBadge), findsNothing);
-    expect(
-      find.byWidgetPredicate((w) => w is Text && RegExp(r'^\d+:\d{2}$').hasMatch(w.data ?? '')),
-      findsOneWidget,
-    );
+    expect(find.byWidgetPredicate((w) => w is Text && RegExp(r'^\d+:\d{2}$').hasMatch(w.data ?? '')), findsOneWidget);
     await emit(tester, [
       {...call('disconnected'), 'disconnectCode': 'busy'},
     ]);

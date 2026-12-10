@@ -569,7 +569,11 @@ class _CallSessionState extends State<_CallSession> with TickerProviderStateMixi
                               audio: widget.snapshot.audio,
                               recorder: widget.snapshot.recording,
                               callCount: widget.snapshot.calls.length,
-                              width: landscape ? (constraints.maxWidth - 56) / 2 : constraints.maxWidth - 32,
+                              // The window starts 0×0 when the screen opens on a call answered elsewhere.
+                              width: math.max(
+                                0,
+                                landscape ? (constraints.maxWidth - 56) / 2 : constraints.maxWidth - 32,
+                              ),
                               compact: compact,
                               landscape: landscape,
                               progress: _morph.value,
