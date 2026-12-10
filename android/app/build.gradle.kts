@@ -29,6 +29,8 @@ android {
     // vivo's launcher caches its Colored and Dark icon renders by resource ID and never refreshes
     // them, so an icon on a reused ID showed an old (or another) icon. launcher-icon-ids.txt pins each
     // launcher icon to an ID no earlier build used; give an icon a new, never-used ID when it changes.
+    // Every icon a notification shows (ic_stat_*, island_*) is pinned the same way, so adding one never
+    // slides another onto an ID that used to be a different icon.
     androidResources {
         additionalParameters += listOf("--stable-ids", file("launcher-icon-ids.txt").absolutePath)
     }
