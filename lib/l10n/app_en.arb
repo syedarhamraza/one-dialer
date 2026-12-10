@@ -203,6 +203,7 @@
   },
   "deleteCallsMessage": "The selected call history will be removed from this phone.",
   "couldNotDeleteCalls": "Couldn't delete call history. Try again.",
+  "couldNotDeleteContacts": "Couldn't delete contacts. Try again.",
   "showAllCalls": "Show all calls",
   "showAppCallsOnly": "Show app calls only",
   "showBlockedCalls": "Show blocked calls",

@@ -134,7 +134,8 @@ class CallDetailsScreen extends StatelessWidget {
                                     child: DetailsActionTile(
                                       icon: Icons.chat_rounded,
                                       label: context.l10n.message,
-                                      onTap: () => TelecomBridge.instance.sendSms(call.number),
+                                      onTap: () =>
+                                          openOrToast(context, () => TelecomBridge.instance.sendSms(call.number)),
                                     ),
                                   ),
                                   // Every way to video call them (the contact's WhatsApp, Telegram, Meet...).

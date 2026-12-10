@@ -202,7 +202,8 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
                 }
             }
             "getAppIcon" -> inBackground(result) { ContactExtras.appIcon(context, call.argument<String>("package")!!) }
-            "getSims" -> getSims(result)
+            // Telecom's binder can stall for seconds on realme: an ANR on the main thread.
+            "getSims" -> inBackground(result) { sims() }
             "showInCallScreen" -> {
                 context.getSystemService(TelecomManager::class.java).showInCallScreen(false)
                 result.success(null)
@@ -391,7 +392,8 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
                 call.argument<String>("body")?.let { intent.putExtra("sms_body", it) }
                 runCatching { context.startActivity(intent) }
                     .onSuccess { result.success(null) }
-                    .onFailure { result.error("NO_SMS_APP", it.message, null) }
+                    // A fixed message: errors can reach Crashlytics, and the intent names the number.
+                    .onFailure { result.error("NO_SMS_APP", "No app handles SENDTO", null) }
             }
             "playTone" -> {
                 // Off the main thread: the settings reads and ToneGenerator are binder calls, and the
@@ -677,7 +679,8 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
             else -> listOf(intent)
         }
         val opened = intents.any { runCatching { context.startActivity(it.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess }
-        if (opened) result.success(null) else result.error("NO_ACTIVITY", page, null)
+        // A link (a contact's address, email or website) stays out of the message: errors can reach Crashlytics.
+        if (opened) result.success(null) else result.error("NO_ACTIVITY", if (page?.startsWith("url:") == true) "url" else page, null)
     }
 
     /**
@@ -714,9 +717,9 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
     }
 
     /** Call-capable SIMs, in slot order. `id` round-trips back to [placeCall] as `simId`. */
-    private fun getSims(result: MethodChannel.Result) {
+    private fun sims(): List<Map<String, Any?>> {
         if (context.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) {
-            return result.success(emptyList<Any>())
+            return emptyList()
         }
         val telecom = context.getSystemService(TelecomManager::class.java)
         val default = telecom.getDefaultOutgoingPhoneAccount("tel")
@@ -742,7 +745,7 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
                 "video" to (account?.hasCapabilities(android.telecom.PhoneAccount.CAPABILITY_VIDEO_CALLING) == true),
             )
         }
-        result.success(sims)
+        return sims
     }
 
     private fun simHandle(id: String): PhoneAccountHandle? {

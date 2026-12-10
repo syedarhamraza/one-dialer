@@ -138,6 +138,8 @@ class _CallControlPanelState extends State<CallControlPanel> with TickerProvider
             icon: call.cameraOn ? Icons.videocam_off_rounded : Icons.videocam_rounded,
             onTap: () async {
               if (call.cameraOn) return telecom.videoRequest(call.id, 'rx');
+              // The menu closes before this runs; by then the call may have changed and taken this panel with it.
+              if (!mounted) return;
               if (await cameraAllowed(context)) await telecom.videoRequest(call.id, 'bidirectional');
             },
           ),
@@ -157,19 +159,22 @@ class _CallControlPanelState extends State<CallControlPanel> with TickerProvider
             label: context.l10n.switchToVideoCall,
             glyph: CallIconShape.video,
             enabled: canVideo,
-            onTap: () => placeVideoCall(
-              context,
-              number,
-              video,
-              anchorKey: _moreKey,
-              scale: 1.15,
-              // Carrier video switches this call itself, with our camera on when it's allowed.
-              onCarrier: () async {
-                if (!await cameraAllowed(context)) return false;
-                await telecom.videoRequest(call.id, 'bidirectional');
-                return true;
-              },
-            ),
+            onTap: () {
+              if (!mounted) return;
+              placeVideoCall(
+                context,
+                number,
+                video,
+                anchorKey: _moreKey,
+                scale: 1.15,
+                // Carrier video switches this call itself, with our camera on when it's allowed.
+                onCarrier: () async {
+                  if (!mounted || !await cameraAllowed(context)) return false;
+                  await telecom.videoRequest(call.id, 'bidirectional');
+                  return true;
+                },
+              );
+            },
           ),
       ],
     );

@@ -604,6 +604,12 @@ abstract class AppLocalizations {
   /// **'Couldn\'t delete call history. Try again.'**
   String get couldNotDeleteCalls;
 
+  /// No description provided for @couldNotDeleteContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t delete contacts. Try again.'**
+  String get couldNotDeleteContacts;
+
   /// No description provided for @showAllCalls.
   ///
   /// In en, this message translates to:

@@ -159,4 +159,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(first, menuRect(tester));
   });
+
+  // Crashlytics 0b7e9e92: a menu opened while the window still reported a 0-wide screen threw in clamp.
+  testWidgets('a screen with no width yet opens no menu instead of throwing', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: OneUITheme.darkTheme,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(size: Size.zero),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => OneUIFloatingMenu.show(
+                context: context,
+                items: [OneUIFloatingMenuItem(label: 'Item', onTap: () {})],
+              ),
+              child: const Text('Label'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Label'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Item'), findsNothing);
+  });
 }

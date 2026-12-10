@@ -298,6 +298,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo eliminar el historial. Inténtalo de nuevo.';
 
   @override
+  String get couldNotDeleteContacts =>
+      'No se pudieron eliminar los contactos. Inténtalo de nuevo.';
+
+  @override
   String get showAllCalls => 'Mostrar todas las llamadas';
 
   @override

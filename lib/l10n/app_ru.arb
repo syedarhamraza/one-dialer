@@ -83,6 +83,7 @@
   "deleteCallsTitle": "{count, plural, one{Удалить {count} вызов?} few{Удалить {count} вызова?} many{Удалить {count} вызовов?} other{Удалить {count} вызова?}}",
   "deleteCallsMessage": "Выбранные записи журнала будут удалены с этого телефона.",
   "couldNotDeleteCalls": "Не удалось удалить журнал вызовов. Повторите попытку.",
+  "couldNotDeleteContacts": "Не удалось удалить контакты. Повторите попытку.",
   "showAllCalls": "Показать все вызовы",
   "showAppCallsOnly": "Только вызовы из приложений",
   "showBlockedCalls": "Показать заблокированные",

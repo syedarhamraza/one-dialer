@@ -528,7 +528,7 @@ class _RecentsScreenState extends State<RecentsScreen> {
           builder: (row) => _swipe(
             enabled: prefs.swipeToCall.value && callable && _selected == null,
             onCall: () => placeCall(context, call.number, anchorContext: row, rule: prefs.swipeSim.value),
-            onMessage: () => TelecomBridge.instance.sendSms(call.number),
+            onMessage: () => openOrToast(context, () => TelecomBridge.instance.sendSms(call.number)),
             child: _CallRow(
               group: group,
               simBadge: _simBadge(call.simId),

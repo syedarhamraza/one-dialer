@@ -298,6 +298,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Anrufliste konnte nicht gelöscht werden. Versuche es noch einmal.';
 
   @override
+  String get couldNotDeleteContacts =>
+      'Kontakte konnten nicht gelöscht werden. Versuche es noch einmal.';
+
+  @override
   String get showAllCalls => 'Alle Anrufe anzeigen';
 
   @override
