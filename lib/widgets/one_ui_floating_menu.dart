@@ -67,6 +67,8 @@ class OneUIFloatingMenu {
     final screen = MediaQuery.sizeOf(context);
     final height = (items.length * _rowHeight + _padding * 2) * scale;
     final menuWidth = math.min(width * follow, screen.width - _edge * 2);
+    // A window not laid out yet (the call screen opening) reports a 0-wide screen: no room for a menu.
+    if (menuWidth <= 0) return;
 
     // The button (or [anchorContext]'s widget, e.g. a list row) the menu separates from, or a button-sized spot at the fallback corner.
     Rect? anchor;

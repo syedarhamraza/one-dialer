@@ -2,6 +2,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 
 import '../../app/layout.dart';
@@ -14,6 +15,7 @@ import '../../theme/one_ui_theme.dart';
 import '../../widgets/cos_dialog.dart';
 import '../../widgets/one_ui_floating_action_bar.dart';
 import '../../widgets/one_ui_floating_menu.dart';
+import '../../widgets/one_ui_toast.dart';
 import '../../widgets/call_glass.dart';
 import '../in_call/call_controls.dart';
 import '../../widgets/round_header_controls.dart';
@@ -22,6 +24,7 @@ import '../search/search_screen.dart';
 import '../settings/settings_screen.dart';
 import '../../core/telecom/telecom_bridge.dart';
 import '../../widgets/swipe_action.dart';
+import '../../widgets/place_call.dart';
 import 'call_contact.dart';
 import '../vault/vault.dart';
 import 'contact_actions.dart';
@@ -206,7 +209,13 @@ class _ContactsScreenState extends State<ContactsScreen> {
       destructive: true,
     );
     if (!ok) return;
-    await ContactsRepository.instance.delete(ids);
+    try {
+      await ContactsRepository.instance.delete(ids);
+    } on PlatformException {
+      // Android refused (no permission to change contacts): keep the selection so they can try again.
+      if (mounted) OneUIToast.show(context, context.l10n.couldNotDeleteContacts);
+      return;
+    }
     _endSelection();
   }
 
@@ -376,7 +385,8 @@ class _ContactsScreenState extends State<ContactsScreen> {
                         onCall: () => callContact(context, c, rule: DialerPrefs.instance.swipeSim.value),
                         onMessage: () async {
                           final number = c.callNumber ?? await chooseNumber(context, c);
-                          if (number != null) await TelecomBridge.instance.sendSms(number);
+                          if (number == null || !context.mounted) return;
+                          await openOrToast(context, () => TelecomBridge.instance.sendSms(number));
                         },
                         child: row,
                       );

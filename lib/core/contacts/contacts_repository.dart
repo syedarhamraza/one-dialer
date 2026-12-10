@@ -462,7 +462,10 @@ class ContactsRepository {
 
   /// Asks for contacts access; opens app settings if it was denied for good. Returns whether granted.
   Future<bool> requestAccess() async {
-    final status = await FlutterContacts.permissions.request(PermissionType.read);
+    // A second tap while Android's dialog is still up throws "Another permission request is in progress".
+    final status = await FlutterContacts.permissions
+        .request(PermissionType.read)
+        .catchError((Object _) => PermissionStatus.denied, test: (e) => e is PlatformException);
     if (status == PermissionStatus.permanentlyDenied) await FlutterContacts.permissions.openSettings();
     await start();
     return hasAccess.value;

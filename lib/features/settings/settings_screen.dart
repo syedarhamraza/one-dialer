@@ -32,6 +32,7 @@ import 'privacy_screen.dart';
 import 'support_screen.dart';
 import 'vip_calls_screen.dart';
 import '../../l10n/l10n.dart';
+import '../../core/ask_permission.dart';
 
 /// Call settings, plus a health check of everything incoming calls depend on.
 class SettingsScreen extends StatefulWidget {
@@ -362,7 +363,7 @@ OneUIGroupItem healthProblem(BuildContext context, String title, String subtitle
 /// Names the watch and earbuds in a call's audio menu.
 Future<void> allowBluetoothNames() async {
   // Android stops asking after two refusals; then only the app's settings page can grant it.
-  if (await Permission.bluetoothConnect.request().isPermanentlyDenied) await openAppSettings();
+  if (await Permission.bluetoothConnect.ask().isPermanentlyDenied) await openAppSettings();
 }
 
 /// A system screen that not every phone has (carrier settings, Contacts storage, Google's sync).

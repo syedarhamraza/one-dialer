@@ -298,6 +298,10 @@ class AppLocalizationsIt extends AppLocalizations {
       'Impossibile eliminare la cronologia chiamate. Riprova.';
 
   @override
+  String get couldNotDeleteContacts =>
+      'Impossibile eliminare i contatti. Riprova.';
+
+  @override
   String get showAllCalls => 'Mostra tutte le chiamate';
 
   @override

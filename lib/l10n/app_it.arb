@@ -83,6 +83,7 @@
   "deleteCallsTitle": "{count, plural, =1{Eliminare la chiamata?} other{Eliminare {count} chiamate?}}",
   "deleteCallsMessage": "La cronologia chiamate selezionata verrà rimossa da questo telefono.",
   "couldNotDeleteCalls": "Impossibile eliminare la cronologia chiamate. Riprova.",
+  "couldNotDeleteContacts": "Impossibile eliminare i contatti. Riprova.",
   "showAllCalls": "Mostra tutte le chiamate",
   "showAppCallsOnly": "Mostra solo chiamate da app",
   "showBlockedCalls": "Mostra chiamate bloccate",

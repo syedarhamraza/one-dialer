@@ -83,6 +83,7 @@
   "deleteCallsTitle": "{count, plural, =1{¿Eliminar la llamada?} other{¿Eliminar {count} llamadas?}}",
   "deleteCallsMessage": "El historial de llamadas seleccionado se eliminará de este teléfono.",
   "couldNotDeleteCalls": "No se pudo eliminar el historial. Inténtalo de nuevo.",
+  "couldNotDeleteContacts": "No se pudieron eliminar los contactos. Inténtalo de nuevo.",
   "showAllCalls": "Mostrar todas las llamadas",
   "showAppCallsOnly": "Mostrar solo llamadas de apps",
   "showBlockedCalls": "Mostrar llamadas bloqueadas",

@@ -10,6 +10,7 @@ import android.os.SystemClock
 import android.util.Log
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import org.json.JSONObject
+import kotlin.random.Random
 
 /** Sent when a ringing call shows late; Crashlytics groups every report under one issue. */
 class SlowIncomingCall(message: String) : Exception(message)
@@ -139,6 +140,10 @@ object CallOpenTrace {
         }
         if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "${reason ?: "fast"}: $t")
         reason ?: return
+        // A call that never showed always goes; a late one goes 1 in 20: at full rate it was 82% of
+        // all Crashlytics events and hid real crashes.
+        val failed = reason.startsWith("rang silently") || reason == "screen never drew"
+        if (!failed && Random.nextInt(20) != 0) return
         runCatching {
             val crashlytics = FirebaseCrashlytics.getInstance()
             steps.forEach { crashlytics.setCustomKey("call_open_$it", t.optLong(it, -1)) }

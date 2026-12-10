@@ -80,6 +80,8 @@ class _SwipeActionState extends State<SwipeAction> with TickerProviderStateMixin
   }
 
   void _end(DragEndDetails d) {
+    // The drag is cancelled while the row unmounts (list rebuilt mid-swipe): nothing left to act on or animate.
+    if (!mounted) return;
     final acted = _armed;
     if (acted) (_dx.value > 0 ? widget.onCall : widget.onMessage)?.call();
     _armed = false;

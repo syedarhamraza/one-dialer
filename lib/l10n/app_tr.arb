@@ -83,6 +83,7 @@
   "deleteCallsTitle": "{count, plural, =1{Arama silinsin mi?} other{{count} arama silinsin mi?}}",
   "deleteCallsMessage": "Seçilen arama geçmişi bu telefondan kaldırılacak.",
   "couldNotDeleteCalls": "Arama geçmişi silinemedi. Tekrar deneyin.",
+  "couldNotDeleteContacts": "Kişiler silinemedi. Tekrar deneyin.",
   "showAllCalls": "Tüm aramaları göster",
   "showAppCallsOnly": "Yalnızca uygulama aramalarını göster",
   "showBlockedCalls": "Engellenen aramaları göster",

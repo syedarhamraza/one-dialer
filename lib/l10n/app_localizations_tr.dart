@@ -297,6 +297,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get couldNotDeleteCalls => 'Arama geçmişi silinemedi. Tekrar deneyin.';
 
   @override
+  String get couldNotDeleteContacts => 'Kişiler silinemedi. Tekrar deneyin.';
+
+  @override
   String get showAllCalls => 'Tüm aramaları göster';
 
   @override

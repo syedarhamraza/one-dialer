@@ -602,6 +602,9 @@ object CallNotifications {
                 photoLookups.remove(number)
             }
         } catch (_: TimeoutException) {
+            // Wait once only: every update of the ongoing notification waited again (twice a post with
+            // the island), an ANR on a stalled provider. [photoArrived] still fills it in when it comes.
+            photos[number] = null
             null
         } catch (_: Exception) {
             photoLookups.remove(number)

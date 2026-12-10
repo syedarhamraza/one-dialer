@@ -83,6 +83,7 @@
   "deleteCallsTitle": "{count, plural, =1{Anruf löschen?} other{{count} Anrufe löschen?}}",
   "deleteCallsMessage": "Die ausgewählten Einträge werden von diesem Telefon gelöscht.",
   "couldNotDeleteCalls": "Anrufliste konnte nicht gelöscht werden. Versuche es noch einmal.",
+  "couldNotDeleteContacts": "Kontakte konnten nicht gelöscht werden. Versuche es noch einmal.",
   "showAllCalls": "Alle Anrufe anzeigen",
   "showAppCallsOnly": "Nur App-Anrufe anzeigen",
   "showBlockedCalls": "Blockierte Anrufe anzeigen",

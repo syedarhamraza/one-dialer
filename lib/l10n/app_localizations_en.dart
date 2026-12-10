@@ -297,6 +297,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get couldNotDeleteCalls => 'Couldn\'t delete call history. Try again.';
 
   @override
+  String get couldNotDeleteContacts => 'Couldn\'t delete contacts. Try again.';
+
+  @override
   String get showAllCalls => 'Show all calls';
 
   @override

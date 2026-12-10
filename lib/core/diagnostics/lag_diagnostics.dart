@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:developer' show Timeline;
+import 'dart:math' show Random;
 import 'dart:ui';
 
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
@@ -49,14 +50,17 @@ class LagDiagnostics with WidgetsBindingObserver {
     MethodChannel? channel,
     Future<void> Function(Map<String, dynamic>)? upload,
     int Function()? monotonicMicros,
+    bool Function()? sample,
   }) : _channel = channel ?? const MethodChannel('com.syedarhamraza.dialer/diagnostics'),
        _upload = upload ?? uploadToFirebase,
+       _sample = sample ?? (() => Random().nextInt(20) == 0),
        // FrameTiming timestamps use the engine's monotonic clock, the same one as Timeline.now.
        _nowUs = monotonicMicros ?? (() => Timeline.now);
 
   static final instance = LagDiagnostics();
   final MethodChannel _channel;
   final Future<void> Function(Map<String, dynamic>) _upload;
+  final bool Function() _sample;
   final int Function() _nowUs;
   final _windows = <_ActionWindow>[];
   Map<String, Object>? _shellSummary;
@@ -286,7 +290,9 @@ class LagDiagnostics with WidgetsBindingObserver {
         final id = row['id'];
         try {
           final payload = jsonDecode(row['payload'] as String) as Map<String, dynamic>;
-          await _upload(payload);
+          // Automatic reports go 1 in 20: at full rate they were most of Crashlytics' events and hid
+          // real crashes. One the user sends from Help & feedback always goes.
+          if (payload['category'] == 'UserReportedLag' || _sample()) await _upload(payload);
           await _invoke<void>('ack', {'id': id});
         } catch (_) {
           await _invoke<void>('release', {'id': id});

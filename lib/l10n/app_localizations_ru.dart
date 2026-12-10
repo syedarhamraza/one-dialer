@@ -300,6 +300,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Не удалось удалить журнал вызовов. Повторите попытку.';
 
   @override
+  String get couldNotDeleteContacts =>
+      'Не удалось удалить контакты. Повторите попытку.';
+
+  @override
   String get showAllCalls => 'Показать все вызовы';
 
   @override
