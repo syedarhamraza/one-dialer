@@ -44,8 +44,8 @@ function Panel({ id, panel, className, children }: { id: string; panel: RefObjec
   );
 }
 
-/** The header's links on phones, where the pill only has room for Get the app: a round button beside it opens them, and the languages, in a glass panel. */
-export function MobileMenu({ links, languages, languageLabel, open: openLabel, close: closeLabel }: { links: MenuLink[]; languages: LanguageLink[]; languageLabel: string; open: string; close: string }) {
+/** The header's links on phones, where the pill only has room for Get the app: a round button beside it opens them in a glass panel. */
+export function MobileMenu({ links, open: openLabel, close: closeLabel }: { links: MenuLink[]; open: string; close: string }) {
   const { open, setOpen, root, panel } = usePanel();
   const close = () => setOpen(false);
   const item = "press block rounded-2xl px-5 py-3.5 text-[17px] font-semibold text-ink transition-colors hover:bg-white/10";
@@ -62,7 +62,7 @@ export function MobileMenu({ links, languages, languageLabel, open: openLabel, c
         {open ? <XIcon size={20} weight="bold" /> : <ListIcon size={20} weight="bold" />}
       </button>
       {open && (
-        <Panel id="mobile-menu" panel={panel} className="w-[min(86vw,300px)] md:hidden">
+        <Panel id="mobile-menu" panel={panel} className="w-[min(78vw,280px)] md:hidden">
           {links.map((l) =>
             l.external ? (
               <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" onClick={close} className={item}>
@@ -74,52 +74,31 @@ export function MobileMenu({ links, languages, languageLabel, open: openLabel, c
               </Link>
             ),
           )}
-          <nav aria-label={languageLabel} className="mt-1 border-t border-white/10 px-3 pt-3 pb-2">
-            <p className="flex items-center gap-2 px-2 pb-2 text-[13px] text-ink-3">
-              <GlobeIcon size={15} weight="bold" aria-hidden />
-              {languageLabel}
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {languages.map((l) => (
-                <Link
-                  key={l.lang}
-                  href={l.href}
-                  lang={l.lang}
-                  hrefLang={l.lang}
-                  aria-current={l.current ? "page" : undefined}
-                  onClick={close}
-                  className="press inline-flex h-9 items-center rounded-full px-3.5 text-[15px] text-ink-2 transition-colors hover:text-ink aria-[current]:bg-white/10 aria-[current]:font-semibold aria-[current]:text-ink"
-                >
-                  {l.name}
-                </Link>
-              ))}
-            </div>
-          </nav>
         </Panel>
       )}
     </div>
   );
 }
 
-/** The header's language switch on tablets and computers: a globe with the current language's code, opening the list of languages. */
+/** The header's language switch, a glass button of its own beside the pill: a globe (and the language's code from tablets up), opening the list of languages. */
 export function LanguageMenu({ languages, label }: { languages: LanguageLink[]; label: string }) {
   const { open, setOpen, root, panel } = usePanel();
   const current = languages.find((l) => l.current);
   return (
-    <div ref={root} className="max-md:hidden">
+    <div ref={root}>
       <button
         type="button"
         aria-label={label}
         aria-expanded={open}
         aria-controls="language-menu"
         onClick={() => setOpen((o) => !o)}
-        className="press inline-flex h-10 items-center gap-1.5 rounded-full px-3 transition-colors hover:text-ink aria-expanded:text-ink"
+        className="glass press inline-flex h-[52px] min-w-[52px] items-center justify-center gap-1.5 rounded-full px-4 text-[15px] text-ink-2 transition-colors hover:text-ink aria-expanded:text-ink max-md:px-0"
       >
-        <GlobeIcon size={17} weight="bold" aria-hidden />
-        <span className="text-[14px] font-semibold uppercase">{current?.lang}</span>
+        <GlobeIcon size={19} weight="bold" aria-hidden />
+        <span className="text-[14px] font-semibold uppercase max-md:sr-only">{current?.lang}</span>
       </button>
       {open && (
-        <Panel id="language-menu" panel={panel} className="w-56 max-md:hidden">
+        <Panel id="language-menu" panel={panel} className="w-56">
           <nav aria-label={label}>
             {languages.map((l) => (
               <Link

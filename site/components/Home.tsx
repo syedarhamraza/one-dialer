@@ -84,10 +84,13 @@ export function Home({ lang }: { lang: Lang }) {
       <header className={`site-header pointer-events-none fixed inset-x-0 top-0 z-50 flex items-center justify-between pt-4 ${pad}`}>
         <Link href={href(lang)} className="pointer-events-auto flex shrink-0 items-center gap-2.5 whitespace-nowrap text-[17px] font-semibold tracking-[-0.02em]">
           <Image src="/one-dialer/icon.png" alt="" width={32} height={32} className="rounded-[9px]" priority />
-          One Dialer
+          {/* Under 400 px only the icon, so the language button fits beside the pill. */}
+          <span className="max-[399px]:sr-only">One Dialer</span>
           {!RELEASED && <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[12px] font-semibold text-ink-2 max-sm:hidden">{t.nav.beta}</span>}
         </Link>
-        <nav aria-label={t.nav.label} className="glass pointer-events-auto flex items-center rounded-full p-1.5 text-[15px] text-ink-2">
+        <div className="pointer-events-auto flex items-center gap-2">
+        <LanguageMenu languages={languages} label={t.footer.language} />
+        <nav aria-label={t.nav.label} className="glass flex items-center rounded-full p-1.5 text-[15px] text-ink-2">
           <a href="#whats-new" className="px-4 whitespace-nowrap transition-colors hover:text-ink max-lg:hidden">
             {t.nav.whatsNew}
           </a>
@@ -100,7 +103,6 @@ export function Home({ lang }: { lang: Lang }) {
           <a href={REPO_URL} {...external} className="px-4 transition-colors hover:text-ink max-lg:hidden">
             GitHub
           </a>
-          <LanguageMenu languages={languages} label={t.footer.language} />
           <a
             {...(RELEASED ? { href: PLAY_URL, ...external } : { href: "#join" })}
             className="press inline-flex h-10 items-center gap-2 rounded-full bg-white/10 px-4 font-semibold whitespace-nowrap text-ink transition-colors hover:bg-white/[0.16] md:ml-2"
@@ -114,8 +116,6 @@ export function Home({ lang }: { lang: Lang }) {
             )}
           </a>
           <MobileMenu
-            languages={languages}
-            languageLabel={t.footer.language}
             open={t.nav.menu}
             close={t.nav.closeMenu}
             links={[
@@ -127,6 +127,7 @@ export function Home({ lang }: { lang: Lang }) {
             ]}
           />
         </nav>
+        </div>
       </header>
 
       <main>
