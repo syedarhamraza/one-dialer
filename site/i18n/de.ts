@@ -9,6 +9,8 @@ export const de: Dict = {
     beta: "Jetzt in der geschlossenen Beta bei Google Play.",
     recorderTitle: "One Recorder · One Dialer",
     recorderDescription: "Nimm deine Anrufe in One Dialer mit One Recorder auf, einer kleinen Begleit-App, die du von dieser Website installierst. Wie du sie einrichtest und was dich erwartet.",
+    safetyTitle: "Ist One Dialer sicher? · One Dialer",
+    safetyDescription: "Was One Dialer auf deinem Telefon kann und was nicht, was es sendet und wie du alles selbst prüfst.",
   },
   nav: {
     label: "Website",
@@ -117,6 +119,10 @@ export const de: Dict = {
         a: "Nein. Anrufliste und Kontakte bleiben auf deinem Telefon. Die Datenschutzerklärung führt genau auf, was gesendet wird, etwa Absturzberichte.",
       },
       {
+        q: "Ist One Dialer sicher?",
+        a: "Ja. Der Code ist öffentlich, die Google-Play-Version wird aus diesem Code auf den Servern von GitHub gebaut, und deine Anrufe und Kontakte verlassen nie dein Telefon. [Prüf es selbst](/de/safety/).",
+      },
+      {
         q: "Ich habe One Dialer als APK-Datei.",
         a: "Diese Kopie ist nicht offiziell: Sie bekommt keine Updates und könnte verändert sein. Deinstalliere sie und installiere One Dialer dann von Google Play.",
         aBeta: "Diese Kopie ist nicht offiziell: Sie bekommt keine Updates und könnte verändert sein. Deinstalliere sie und tritt dann hier der Beta bei, um sie von Google Play zu bekommen.",
@@ -133,6 +139,7 @@ export const de: Dict = {
     label: "Fußzeile",
     recorder: "One Recorder",
     privacy: "Datenschutzerklärung (Englisch)",
+    safety: "Ist es sicher?",
     contact: "Kontakt",
     language: "Sprache",
   },
@@ -329,6 +336,86 @@ export const de: Dict = {
               "Aufnahmegesetze unterscheiden sich je nach Land. Manche verlangen, dass alle Beteiligten zustimmen. Du bist dafür verantwortlich, die andere Person zu informieren und ihre Zustimmung einzuholen, wo sie nötig ist.",
             ],
           },
+        ],
+      },
+    ],
+  },
+  safety: {
+    back: "Zurück zu One Dialer",
+    title: "Ist es sicher?",
+    h1: "Ist es",
+    h1b: "sicher?",
+    lead: "Ja, und du musst dich auf niemandes Wort verlassen. Der Code von One Dialer, wie er gebaut wird und was er sendet, ist offen: Jeder kann es prüfen.",
+    code: "Code lesen",
+    canTitle: "Was es kann",
+    can: [
+      "Anrufe tätigen, annehmen und beenden, über Androids eigenes Telecom-Framework, wie die Telefon-App, die auf deinem Telefon war.",
+      "Anrufliste und Kontakte lesen und bearbeiten, um Verlauf, Namen und Fotos zu zeigen. Sie bleiben auf deinem Telefon.",
+      "Anrufbenachrichtigungen und den Bildschirm für eingehende Anrufe über dem Sperrbildschirm zeigen.",
+      "Die Kamera nur während eines Videoanrufs über den Mobilfunkanbieter nutzen, und nur, nachdem es dich gefragt hat.",
+      "Bitte nicht stören nur ändern, wenn du VIP-Anrufe einschaltest und es erlaubst.",
+      "Sich mit dem Internet verbinden, für Absturzberichte, Nutzungsstatistiken und Versionshinweise, unten aufgelistet.",
+    ],
+    cantTitle: "Was es nicht kann",
+    cant: [
+      "Dein Mikrofon nutzen. Es hat diese Berechtigung nicht: Den Ton des Anrufs übertragen Android und dein Mobilfunkanbieter, nicht One Dialer.",
+      "Deine Nachrichten lesen oder deinen Standort sehen. Auch diese Berechtigungen hat es nicht.",
+      "Deine Anrufe, Anrufliste oder Kontakte hochladen. Es gibt kein Konto und keinen One-Dialer-Server, an den sie gehen könnten.",
+      "Dir Werbung zeigen oder dich dafür verfolgen. Es hat keine Werbung und nutzt deine Werbe-ID nicht.",
+    ],
+    toc: "Auf dieser Seite",
+    sections: [
+      {
+        id: "open-source",
+        title: "Jede Zeile ist öffentlich",
+        blocks: [
+          { p: "One Dialer ist Open Source unter der GPL-3.0-Lizenz. Der gesamte Code liegt [auf GitHub]({repo}), wo ihn jeder lesen, nach Verdächtigem durchsuchen oder die App selbst bauen kann." },
+          { p: "Jede Änderung ist ein öffentlicher Pull Request, also kann nichts heimlich hineinkommen." },
+        ],
+      },
+      {
+        id: "built-in-public",
+        title: "Öffentlich gebaut",
+        blocks: [
+          { p: "Die Version bei Google Play wird nicht auf dem Computer des Entwicklers gebaut. GitHubs eigene Server bauen sie aus dem öffentlichen Code mit dem [Release-Workflow]({repo}/actions/workflows/release.yml), und das Protokoll ist öffentlich." },
+          { p: "Vor jedem Upload zu Google Play wird der Code dieser Version [auf GitHub mit einem Tag versehen]({repo}/tags), sodass sich jede Version bei Play ihrem Code zuordnen lässt." },
+        ],
+      },
+      {
+        id: "what-leaves",
+        title: "Was dein Telefon verlässt",
+        blocks: [
+          { p: "**Deine Anrufe, Anrufliste und Kontakte nie.** Nur das hier geht ins Internet:" },
+          {
+            ul: [
+              "**Absturzberichte** an Googles Firebase Crashlytics: App-Version, Telefonmodell, Android-Version und die Stelle im Code, an der die App abgestürzt ist.",
+              "**Nutzungsstatistiken** an Googles Firebase Analytics: Installationen, wie oft und wie lange die App genutzt wird, App-Version, Telefonmodell, Android-Version, Sprache und Land.",
+              "**Berichte über Ruckler**, ebenfalls an Firebase, wenn die App hängt oder stark ruckelt: Bildschirmnamen und Zeiten.",
+              "**Versionshinweise**, von dieser Website geladen, wenn Google Play ein Update hat. Dabei wird nichts über dich gesendet.",
+            ],
+          },
+          { p: "Nichts davon enthält Telefonnummern, Kontaktnamen, Anruflisten oder Nachrichten. Es geht an Google, nicht an einen Server des Entwicklers, und hilft, Fehler zu finden und zu beheben. Die [Datenschutzerklärung](/privacy/) (auf Englisch) listet alles auf." },
+        ],
+      },
+      {
+        id: "check",
+        title: "Prüf es selbst",
+        blocks: [
+          {
+            ol: [
+              "**Sieh dir die Berechtigungen an.** Öffne auf deinem Telefon Einstellungen › Apps › One Dialer › Berechtigungen. Dort steht alles, was die App nutzen darf, und du kannst es abschalten.",
+              "**Lies den Abschnitt Datensicherheit** auf der [Google-Play-Seite von One Dialer]({play}). Google verlangt, dass er zu dem passt, was die App tut.",
+              "**Beobachte den Datenverkehr.** Ein Netzwerkmonitor wie das quelloffene [PCAPdroid](https://github.com/emanuele-f/PCAPdroid) zeigt jede Verbindung, die eine App aufbaut. Die von One Dialer gehen nur zu Googles Firebase und zu dieser Website.",
+              "**Lies den Code** oder bitte jemanden, dem du vertraust. Die [Liste der Berechtigungen]({repo}/blob/main/android/app/src/main/AndroidManifest.xml) sagt, wofür jede da ist.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "questions",
+        title: "Noch unsicher?",
+        blocks: [
+          { p: "Frag öffentlich: [Eröffne ein Issue auf GitHub]({repo}/issues), dann steht die Antwort für alle lesbar da. Wenn du etwas Falsches findest, melde es genauso. Oder [schreib dem Entwickler eine E-Mail](mailto:{email})." },
         ],
       },
     ],

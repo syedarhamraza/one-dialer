@@ -11,6 +11,8 @@ export const en = {
     beta: "Now in closed beta on Google Play.",
     recorderTitle: "One Recorder · One Dialer",
     recorderDescription: "Record your calls in One Dialer with One Recorder, a small companion app you install from this website. How to set it up, and what to expect.",
+    safetyTitle: "Is One Dialer safe? · One Dialer",
+    safetyDescription: "What One Dialer can and can't do on your phone, what it sends, and how to check it all yourself.",
   },
   nav: {
     label: "Site",
@@ -123,6 +125,10 @@ export const en = {
         a: "No. Your call history and contacts stay on your phone. The privacy policy lists exactly what is sent, such as crash reports.",
       },
       {
+        q: "Is One Dialer safe?",
+        a: "Yes. Its code is public, the Google Play version is built from that code on GitHub's servers, and your calls and contacts never leave your phone. [Check it yourself](/safety/).",
+      },
+      {
         q: "I got One Dialer as an APK file.",
         a: "That copy isn't official: it won't get updates and may have been changed. Uninstall it, then install One Dialer from Google Play.",
         aBeta: "That copy isn't official: it won't get updates and may have been changed. Uninstall it, then join the beta here to get it from Google Play.",
@@ -139,6 +145,7 @@ export const en = {
     label: "Footer",
     recorder: "One Recorder",
     privacy: "Privacy policy",
+    safety: "Is it safe?",
     contact: "Contact",
     language: "Language",
   },
@@ -335,6 +342,87 @@ export const en = {
               "Recording laws differ by country. Some need everyone on the call to agree. You're responsible for telling the other person and getting their consent where it's required.",
             ],
           },
+        ],
+      },
+    ] as { id: string; title: string; blocks: Block[] }[],
+  },
+  // The safety page. {repo}, {play} and {email} are filled in; [text](url) is a link, and one starting with / stays on this site.
+  safety: {
+    back: "Back to One Dialer",
+    title: "Is it safe?",
+    h1: "Is it",
+    h1b: "safe?",
+    lead: "Yes, and you don't have to take anyone's word for it. One Dialer's code, how it's built and what it sends are all open for anyone to check.",
+    code: "Read the code",
+    canTitle: "What it can do",
+    can: [
+      "Make, answer and end calls through Android's own Telecom framework, like the phone app your phone came with.",
+      "Read and edit your call history and contacts, to show Recents, names and photos. They stay on your phone.",
+      "Show call notifications, and the incoming call screen over the lock screen.",
+      "Use the camera only during a carrier video call, and only after asking you.",
+      "Change Do Not Disturb only if you turn on VIP calls and allow it.",
+      "Connect to the internet for crash reports, usage statistics and release notes, listed below.",
+    ],
+    cantTitle: "What it can't do",
+    cant: [
+      "Use your microphone. It doesn't have that permission: Android and your carrier carry the call's sound, not One Dialer.",
+      "Read your messages or see your location. It doesn't have those permissions either.",
+      "Upload your calls, call history or contacts. There's no account and no One Dialer server to send them to.",
+      "Show you ads or track you for them. It has no ads and doesn't use your advertising ID.",
+    ],
+    toc: "On this page",
+    sections: [
+      {
+        id: "open-source",
+        title: "Every line is public",
+        blocks: [
+          { p: "One Dialer is open source under the GPL-3.0 licence. All of its code is [on GitHub]({repo}), where anyone can read it, search it for anything suspicious, or build the app themselves." },
+          { p: "Every change to it is a public pull request, so nothing can be slipped in quietly." },
+        ],
+      },
+      {
+        id: "built-in-public",
+        title: "Built in public",
+        blocks: [
+          { p: "The version on Google Play isn't built on the developer's computer. GitHub's own servers build it from the public code with the [Release workflow]({repo}/actions/workflows/release.yml), and its log is public." },
+          { p: "Before each upload to Google Play, that version's code is [tagged on GitHub]({repo}/tags), so every version on Play can be matched to its source." },
+        ],
+      },
+      {
+        id: "what-leaves",
+        title: "What leaves your phone",
+        blocks: [
+          { p: "**Your calls, call history and contacts never do.** Only these go over the internet:" },
+          {
+            ul: [
+              "**Crash reports** to Google's Firebase Crashlytics: the app version, phone model, Android version and where in the code the crash happened.",
+              "**Usage statistics** to Google's Firebase Analytics: installs, how often and how long the app is used, the app version, phone model, Android version, language and country.",
+              "**Slowdown reports**, also to Firebase, when the app freezes or lags badly: screen names and timings.",
+              "**Release notes**, downloaded from this website when Google Play has an update. Nothing about you is sent.",
+            ],
+          },
+          { p: "None of them include phone numbers, contact names, call history or messages. They go to Google, not to a server of the developer's, and they're how bugs get found and fixed. The [privacy policy](/privacy/) lists all of it." },
+        ],
+      },
+      {
+        id: "check",
+        title: "Check it yourself",
+        blocks: [
+          {
+            ol: [
+              "**Look at its permissions.** On your phone, open Settings › Apps › One Dialer › Permissions. Everything it can use is listed there, and you can turn things off.",
+              "**Read the Data safety section** on [One Dialer's Google Play page]({play}). Google requires it to match what the app does.",
+              "**Watch its traffic.** A network monitor such as the open-source [PCAPdroid](https://github.com/emanuele-f/PCAPdroid) shows every connection an app makes. One Dialer's go only to Google's Firebase and this website.",
+              "**Read the code**, or ask someone you trust to. The [list of permissions]({repo}/blob/main/android/app/src/main/AndroidManifest.xml) says why each one is there.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "questions",
+        title: "Still not sure?",
+        blocks: [
+          { p: "Ask in public: [open an issue on GitHub]({repo}/issues), and the answer is there for everyone to read. If you find something wrong, report it the same way. Or [email the developer](mailto:{email})." },
         ],
       },
     ] as { id: string; title: string; blocks: Block[] }[],

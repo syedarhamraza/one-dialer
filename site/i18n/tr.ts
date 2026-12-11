@@ -9,6 +9,8 @@ export const tr: Dict = {
     beta: "Şimdi Google Play'de kapalı betada.",
     recorderTitle: "One Recorder · One Dialer",
     recorderDescription: "Aramalarınızı One Dialer'da, bu siteden yüklediğiniz küçük bir yardımcı uygulama olan One Recorder ile kaydedin. Nasıl kurulur ve neler beklenir.",
+    safetyTitle: "One Dialer güvenli mi? · One Dialer",
+    safetyDescription: "One Dialer'ın telefonunuzda neler yapabildiği ve yapamadığı, neler gönderdiği ve bunların hepsini kendiniz nasıl kontrol edebileceğiniz.",
   },
   nav: {
     label: "Site",
@@ -117,6 +119,10 @@ export const tr: Dict = {
         a: "Hayır. Arama geçmişiniz ve kişileriniz telefonunuzda kalır. Gizlilik politikası, kilitlenme raporları gibi tam olarak neyin gönderildiğini listeler.",
       },
       {
+        q: "One Dialer güvenli mi?",
+        a: "Evet. Kodu herkese açıktır, Google Play sürümü bu koddan GitHub'ın sunucularında derlenir ve aramalarınız ile kişileriniz telefonunuzdan asla çıkmaz. [Kendiniz kontrol edin](/tr/safety/).",
+      },
+      {
         q: "One Dialer'ı APK dosyası olarak aldım.",
         a: "O kopya resmi değil: güncelleme almaz ve değiştirilmiş olabilir. Kaldırın, sonra One Dialer'ı Google Play'den yükleyin.",
         aBeta: "O kopya resmi değil: güncelleme almaz ve değiştirilmiş olabilir. Kaldırın, sonra Google Play'den almak için buradan betaya katılın.",
@@ -133,6 +139,7 @@ export const tr: Dict = {
     label: "Alt bilgi",
     recorder: "One Recorder",
     privacy: "Gizlilik politikası (İngilizce)",
+    safety: "Güvenli mi?",
     contact: "İletişim",
     language: "Dil",
   },
@@ -329,6 +336,86 @@ export const tr: Dict = {
               "Kayıt yasaları ülkeye göre değişir. Bazıları aramadaki herkesin onayını ister. Gereken yerlerde karşı tarafı bilgilendirmek ve onayını almak sizin sorumluluğunuzdadır.",
             ],
           },
+        ],
+      },
+    ],
+  },
+  safety: {
+    back: "One Dialer'a dön",
+    title: "Güvenli mi?",
+    h1: "Güvenli",
+    h1b: "mi?",
+    lead: "Evet, ve kimsenin sözüne güvenmeniz gerekmiyor. One Dialer'ın kodu, nasıl derlendiği ve ne gönderdiği açıktır; herkes kontrol edebilir.",
+    code: "Kodu okuyun",
+    canTitle: "Neler yapabilir",
+    can: [
+      "Android'in kendi Telecom altyapısıyla arama yapar, aramaları yanıtlar ve sonlandırır; telefonunuzla gelen telefon uygulaması gibi.",
+      "Son aramaları, adları ve fotoğrafları göstermek için arama geçmişinizi ve kişilerinizi okur ve düzenler. Bunlar telefonunuzda kalır.",
+      "Arama bildirimlerini ve gelen arama ekranını kilit ekranının üzerinde gösterir.",
+      "Kamerayı yalnızca operatör görüntülü araması sırasında ve yalnızca size sorduktan sonra kullanır.",
+      "Rahatsız Etmeyin'i yalnızca VIP aramaları açıp izin verirseniz değiştirir.",
+      "Aşağıda listelenen çökme raporları, kullanım istatistikleri ve sürüm notları için internete bağlanır.",
+    ],
+    cantTitle: "Neler yapamaz",
+    cant: [
+      "Mikrofonunuzu kullanamaz. Bu izni yoktur: aramanın sesini One Dialer değil, Android ve operatörünüz taşır.",
+      "Mesajlarınızı okuyamaz veya konumunuzu göremez. Bu izinleri de yoktur.",
+      "Aramalarınızı, arama geçmişinizi veya kişilerinizi yükleyemez. Hesap yoktur, gönderilecek bir One Dialer sunucusu da yoktur.",
+      "Size reklam gösteremez veya reklam için sizi izleyemez. Reklamı yoktur ve reklam kimliğinizi kullanmaz.",
+    ],
+    toc: "Bu sayfada",
+    sections: [
+      {
+        id: "open-source",
+        title: "Her satırı herkese açık",
+        blocks: [
+          { p: "One Dialer, GPL-3.0 lisanslı açık kaynak bir uygulamadır. Tüm kodu [GitHub'da]({repo}); herkes okuyabilir, şüpheli bir şey arayabilir veya uygulamayı kendisi derleyebilir." },
+          { p: "Her değişiklik herkese açık bir pull request'tir, yani hiçbir şey gizlice eklenemez." },
+        ],
+      },
+      {
+        id: "built-in-public",
+        title: "Herkesin önünde derlenir",
+        blocks: [
+          { p: "Google Play'deki sürüm geliştiricinin bilgisayarında derlenmez. GitHub'ın kendi sunucuları onu herkese açık koddan [sürüm iş akışıyla]({repo}/actions/workflows/release.yml) derler ve günlüğü herkese açıktır." },
+          { p: "Google Play'e her yüklemeden önce o sürümün kodu [GitHub'da etiketlenir]({repo}/tags); böylece Play'deki her sürüm kendi koduyla eşleştirilebilir." },
+        ],
+      },
+      {
+        id: "what-leaves",
+        title: "Telefonunuzdan neler çıkar",
+        blocks: [
+          { p: "**Aramalarınız, arama geçmişiniz ve kişileriniz asla çıkmaz.** İnternete yalnızca şunlar gider:" },
+          {
+            ul: [
+              "Google'ın Firebase Crashlytics hizmetine **çökme raporları**: uygulama sürümü, telefon modeli, Android sürümü ve kodda çökmenin olduğu yer.",
+              "Google'ın Firebase Analytics hizmetine **kullanım istatistikleri**: yüklemeler, uygulamanın ne sıklıkla ve ne kadar süre kullanıldığı, uygulama sürümü, telefon modeli, Android sürümü, dil ve ülke.",
+              "Uygulama donduğunda veya çok yavaşladığında, yine Firebase'e **yavaşlama raporları**: ekran adları ve süreler.",
+              "Google Play'de bir güncelleme olduğunda bu web sitesinden indirilen **sürüm notları**. Sizinle ilgili hiçbir şey gönderilmez.",
+            ],
+          },
+          { p: "Hiçbiri telefon numarası, kişi adı, arama geçmişi veya mesaj içermez. Geliştiricinin bir sunucusuna değil Google'a giderler ve hataları bulup düzeltmeye yararlar. Hepsi [gizlilik politikasında](/privacy/) (İngilizce) listelenir." },
+        ],
+      },
+      {
+        id: "check",
+        title: "Kendiniz kontrol edin",
+        blocks: [
+          {
+            ol: [
+              "**İzinlerine bakın.** Telefonunuzda Ayarlar › Uygulamalar › One Dialer › İzinler'i açın. Kullanabildiği her şey orada listelenir ve istediğinizi kapatabilirsiniz.",
+              "[One Dialer'ın Google Play sayfasındaki]({play}) **Veri güvenliği bölümünü okuyun**. Google bunun uygulamanın yaptıklarıyla örtüşmesini zorunlu tutar.",
+              "**Trafiğini izleyin.** Açık kaynak [PCAPdroid](https://github.com/emanuele-f/PCAPdroid) gibi bir ağ izleyici, bir uygulamanın yaptığı her bağlantıyı gösterir. One Dialer'ınkiler yalnızca Google'ın Firebase'ine ve bu web sitesine gider.",
+              "**Kodu okuyun** veya güvendiğiniz birinden okumasını isteyin. [İzin listesi]({repo}/blob/main/android/app/src/main/AndroidManifest.xml) her iznin neden orada olduğunu açıklar.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "questions",
+        title: "Hâlâ emin değil misiniz?",
+        blocks: [
+          { p: "Herkesin önünde sorun: [GitHub'da bir issue açın]({repo}/issues), yanıt herkesin okuyabileceği yerde durur. Yanlış bir şey bulursanız aynı şekilde bildirin. Ya da [geliştiriciye e-posta gönderin](mailto:{email})." },
         ],
       },
     ],

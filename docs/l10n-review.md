@@ -9,6 +9,7 @@ The Italian was written to AOSP Dialer/Contacts terminology but has not been che
 | `setupDisclosure` ★ | Google Play prominent disclosure. Must match the privacy policy and Android's Italian permission names (Telefono, Registro chiamate, Contatti, Notifiche). |
 | `reportLagMessage` ★ | States what a lag report sends; must stay accurate. |
 | `importContactsMessage`, `deleteContactMessage`, `deleteContactsMessage`, `deleteCallsMessage` | Describe data being removed or saved. |
+| `site/i18n/it.ts`: `safety`, `meta.safety*`, `footer.safety`, the FAQ's "One Dialer è sicuro?" | The website's safety page. Claims about permissions and data must stay exact and match the privacy policy; check Android's Settings path (Impostazioni › App › One Dialer › Autorizzazioni) and Play's "Sicurezza dei dati". |
 
 ## May not fit (short controls)
 
@@ -68,6 +69,7 @@ Written to each language's AOSP Dialer and Contacts terms (glossaries in `docs/l
 | Key | Why |
 | --- | --- |
 | `setupDisclosure`, `reportLagMessage` | Google Play prominent disclosure and what a lag report sends: must match the privacy policy and Android's own permission names in each language (Russian quotes them: «Телефон», «Журнал звонков», «Контакты», «Уведомления»). |
+| `site/i18n/{ru,es,tr,de}.ts`: `safety`, `meta.safety*`, `footer.safety`, the FAQ's "Is One Dialer safe?" | The website's safety page. Claims about permissions and data must stay exact and match the privacy policy; check each language's Settings path to an app's permissions and Play's name for "Data safety". |
 | `recordingConsentBody` and One Recorder's `consent_*`, `setup_consent` (`companion/.../values-xx`) | Legal wording about recording consent. |
 | `importContactsMessage`, `deleteContactMessage`, `deleteContactsMessage`, `deleteCallsMessage` | Describe data being removed or saved. |
 | `mute`, `hold`, `addCall`, `speaker` | Under round in-call buttons: shortened (de Stumm, Halten, Hinzufügen; ru Без звука, Удержать, Добавить; es Silenciar, Retener, Añadir). |

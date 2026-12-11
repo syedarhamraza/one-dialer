@@ -59,6 +59,9 @@ export function Footer({ recorder = true, lang = "en", page }: { recorder?: bool
           <Link href="/privacy/" className="link">
             {t.privacy}
           </Link>
+          <Link href={href(lang, "/safety/")} className="link">
+            {t.safety}
+          </Link>
           <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="link">
             GitHub
           </a>

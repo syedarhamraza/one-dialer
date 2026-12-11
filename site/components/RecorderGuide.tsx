@@ -14,7 +14,7 @@ export function recorderMetadata(lang: Lang): Metadata {
   return { title: t.recorderTitle, description: t.recorderDescription, alternates: alternates(lang, "/recorder/"), openGraph: { locale: lang } };
 }
 
-function Card({ title, items, good }: { title: string; items: string[]; good: boolean }) {
+export function Card({ title, items, good }: { title: string; items: string[]; good: boolean }) {
   return (
     <div className="glass rounded-[var(--radius-card)] p-7 sm:p-10">
       <h2 className="text-[clamp(1.6rem,2.4vw,2rem)] leading-tight font-bold tracking-[-0.035em]">{title}</h2>
@@ -32,7 +32,7 @@ function Card({ title, items, good }: { title: string; items: string[]; good: bo
   );
 }
 
-function Blocks({ blocks }: { blocks: Block[] }) {
+export function Blocks({ blocks }: { blocks: Block[] }) {
   return blocks.map((b, i) => {
     if ("p" in b)
       return (
