@@ -734,16 +734,19 @@ class _CallControlPanelState extends State<CallControlPanel> with TickerProvider
                           // Keys without letters (1, *, #) centre their digit rather than leaving
                           // room for an empty line.
                           if (letters.isNotEmpty)
-                            Text(
-                              keyLetters(digit, letters, context.l10n.localeName),
-                              maxLines: 1,
-                              style: TextStyle(
-                                fontSize: 10,
-                                // Two alphabets need the room the spacing takes.
-                                letterSpacing: context.l10n.localeName == 'ru' ? 0.5 : 1.5,
-                                height: 1.2,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white60,
+                            ValueListenableBuilder(
+                              valueListenable: DialerPrefs.instance.keypadLatin,
+                              builder: (context, showLatin, _) => Text(
+                                keyLetters(digit, letters, context.l10n.localeName, showLatin: showLatin),
+                                maxLines: 1,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  // Two alphabets need the room the spacing takes.
+                                  letterSpacing: context.l10n.localeName == 'ru' && showLatin ? 0.5 : 1.5,
+                                  height: 1.2,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white60,
+                                ),
                               ),
                             ),
                         ],

@@ -413,6 +413,13 @@ class _LanguageScreenState extends State<LanguageScreen> {
             subtitle: context.l10n.settingsAndroidLanguageSubtitle,
             onTap: () => openSystemSetting(context, 'language'),
           ),
+          // Russian keys print Cyrillic only unless asked for the Latin letters too.
+          if (context.l10n.localeName == 'ru')
+            switchRow(
+              context.l10n.keypadLatinLetters,
+              DialerPrefs.instance.keypadLatin,
+              DialerPrefs.instance.setKeypadLatin,
+            ),
         ],
       ),
     ],

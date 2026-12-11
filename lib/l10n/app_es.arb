@@ -33,6 +33,7 @@
   "settingsLanguageSystem": "Igual que el teléfono",
   "settingsAndroidLanguage": "Ajustes de idioma de Android",
   "settingsAndroidLanguageSubtitle": "Elige el idioma en los ajustes de Android",
+  "keypadLatinLetters": "Mostrar ABC en el teclado",
   "call": "Llamar",
   "message": "Mensaje",
   "add": "Añadir",
