@@ -465,78 +465,95 @@ class _AnswerButtonsScreenState extends State<AnswerButtonsScreen> {
             prefs.callerLayout,
             CallBackgrounds.instance,
           ]),
-          builder: (context, _) => OneUIGroupCard(
-            items: [
-              // Only 1 button has a direction to choose.
-              if (prefs.answerStyle.value == 'one')
-                choiceRow(
-                  context,
-                  title: context.l10n.answerCall,
-                  anchor: _directionKey,
-                  value: prefs.answerDirection,
-                  labels: answerDirectionLabels(context.l10n),
-                  onPick: prefs.setAnswerDirection,
-                ),
-              choiceRow(
-                context,
-                title: context.l10n.callScreenEffects,
-                subtitle: context.l10n.callScreenEffectsSubtitle,
-                anchor: _effectsKey,
-                value: prefs.callEffects,
-                labels: effectsLabels(context.l10n),
-                onPick: prefs.setCallEffects,
+          // Three small cards: how it looks, what it shows, and the photo and background.
+          builder: (context, _) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              OneUIGroupCard(
+                items: [
+                  // Only 1 button has a direction to choose.
+                  if (prefs.answerStyle.value == 'one')
+                    choiceRow(
+                      context,
+                      title: context.l10n.answerCall,
+                      anchor: _directionKey,
+                      value: prefs.answerDirection,
+                      labels: answerDirectionLabels(context.l10n),
+                      onPick: prefs.setAnswerDirection,
+                    ),
+                  choiceRow(
+                    context,
+                    title: context.l10n.callScreenEffects,
+                    subtitle: context.l10n.callScreenEffectsSubtitle,
+                    anchor: _effectsKey,
+                    value: prefs.callEffects,
+                    labels: effectsLabels(context.l10n),
+                    onPick: prefs.setCallEffects,
+                  ),
+                  // Styles the full-effects glass only.
+                  if (prefs.callEffects.value == 'full')
+                    choiceRow(
+                      context,
+                      title: context.l10n.callScreenEdgeGlow,
+                      subtitle: context.l10n.callScreenEdgeGlowSubtitle,
+                      anchor: _glassKey,
+                      value: prefs.callGlass,
+                      labels: edgeGlowLabels(context.l10n),
+                      onPick: prefs.setCallGlass,
+                    ),
+                  OneUIGroupItem(
+                    title: context.l10n.callScreenAnimations,
+                    subtitle: context.l10n.callScreenAnimationsSubtitle,
+                    onTap: () => prefs.setCallAnimations(!prefs.callAnimations.value),
+                    trailing: OneUISwitch(value: prefs.callAnimations.value, onChanged: prefs.setCallAnimations),
+                  ),
+                ],
               ),
-              // Styles the full-effects glass only.
-              if (prefs.callEffects.value == 'full')
-                choiceRow(
-                  context,
-                  title: context.l10n.callScreenEdgeGlow,
-                  subtitle: context.l10n.callScreenEdgeGlowSubtitle,
-                  anchor: _glassKey,
-                  value: prefs.callGlass,
-                  labels: edgeGlowLabels(context.l10n),
-                  onPick: prefs.setCallGlass,
-                ),
-              OneUIGroupItem(
-                title: context.l10n.callScreenAnimations,
-                subtitle: context.l10n.callScreenAnimationsSubtitle,
-                onTap: () => prefs.setCallAnimations(!prefs.callAnimations.value),
-                trailing: OneUISwitch(value: prefs.callAnimations.value, onChanged: prefs.setCallAnimations),
+              OneUIGroupCard(
+                items: [
+                  OneUIGroupItem(
+                    title: context.l10n.hideContactNumbers,
+                    subtitle: context.l10n.hideContactNumbersSubtitle,
+                    onTap: () => prefs.setHideContactNumbers(!prefs.hideContactNumbers.value),
+                    trailing: OneUISwitch(
+                      value: prefs.hideContactNumbers.value,
+                      onChanged: prefs.setHideContactNumbers,
+                    ),
+                  ),
+                  OneUIGroupItem(
+                    title: context.l10n.callButtonLabels,
+                    subtitle: context.l10n.callButtonLabelsSubtitle,
+                    onTap: () => prefs.setCallButtonLabels(!prefs.callButtonLabels.value),
+                    trailing: OneUISwitch(value: prefs.callButtonLabels.value, onChanged: prefs.setCallButtonLabels),
+                  ),
+                  OneUIGroupItem(
+                    title: context.l10n.callScreenDetails,
+                    subtitle: context.l10n.callScreenDetailsSubtitle,
+                    onTap: () => prefs.setCallDetails(!prefs.callDetails.value),
+                    trailing: OneUISwitch(value: prefs.callDetails.value, onChanged: prefs.setCallDetails),
+                  ),
+                ],
               ),
-              OneUIGroupItem(
-                title: context.l10n.hideContactNumbers,
-                subtitle: context.l10n.hideContactNumbersSubtitle,
-                onTap: () => prefs.setHideContactNumbers(!prefs.hideContactNumbers.value),
-                trailing: OneUISwitch(value: prefs.hideContactNumbers.value, onChanged: prefs.setHideContactNumbers),
-              ),
-              OneUIGroupItem(
-                title: context.l10n.callButtonLabels,
-                subtitle: context.l10n.callButtonLabelsSubtitle,
-                onTap: () => prefs.setCallButtonLabels(!prefs.callButtonLabels.value),
-                trailing: OneUISwitch(value: prefs.callButtonLabels.value, onChanged: prefs.setCallButtonLabels),
-              ),
-              OneUIGroupItem(
-                title: context.l10n.callScreenDetails,
-                subtitle: context.l10n.callScreenDetailsSubtitle,
-                onTap: () => prefs.setCallDetails(!prefs.callDetails.value),
-                trailing: OneUISwitch(value: prefs.callDetails.value, onChanged: prefs.setCallDetails),
-              ),
-              choiceRow(
-                context,
-                title: context.l10n.callerPhoto,
-                subtitle: context.l10n.callerPhotoSubtitle,
-                anchor: _callerLayoutKey,
-                value: prefs.callerLayout,
-                labels: _callerLayouts(context.l10n),
-                onPick: prefs.setCallerLayout,
-              ),
-              OneUIGroupItem(
-                title: context.l10n.callBackground,
-                subtitle: context.l10n.callBackgroundAllSubtitle,
-                value: CallBackgroundScreen.label(context.l10n, CallBackgrounds.instance.stored('all')),
-                onTap: () =>
-                    Navigator.of(context)
-                        .push(MaterialPageRoute<void>(builder: (_) => const CallBackgroundScreen(scope: 'all'))),
+              OneUIGroupCard(
+                items: [
+                  choiceRow(
+                    context,
+                    title: context.l10n.callerPhoto,
+                    subtitle: context.l10n.callerPhotoSubtitle,
+                    anchor: _callerLayoutKey,
+                    value: prefs.callerLayout,
+                    labels: _callerLayouts(context.l10n),
+                    onPick: prefs.setCallerLayout,
+                  ),
+                  OneUIGroupItem(
+                    title: context.l10n.callBackground,
+                    subtitle: context.l10n.callBackgroundAllSubtitle,
+                    value: CallBackgroundScreen.label(context.l10n, CallBackgrounds.instance.stored('all')),
+                    onTap: () =>
+                        Navigator.of(context)
+                            .push(MaterialPageRoute<void>(builder: (_) => const CallBackgroundScreen(scope: 'all'))),
+                  ),
+                ],
               ),
             ],
           ),

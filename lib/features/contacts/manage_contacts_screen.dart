@@ -144,7 +144,6 @@ class _ManageContactsScreenState extends State<ManageContactsScreen> {
       listenable: Listenable.merge([_prefs.hiddenAccounts, ContactsRepository.instance.allContacts]),
       builder: (context) => [
         OneUIGroupCard(
-          headerTitle: context.l10n.display,
           items: [
             switchRow(context.l10n.showContactPhotos, _prefs.showPhotos, _prefs.setShowPhotos),
             switchRow(context.l10n.onlyContactsWithNumbers, _prefs.onlyWithNumbers, _prefs.setOnlyWithNumbers),

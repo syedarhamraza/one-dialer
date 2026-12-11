@@ -86,6 +86,11 @@ class DialerPrefs {
 
   Future<void> setTipPending(bool value) => _prefs.setBool('tip_pending', value);
 
+  /// A tip has gone through once: Support One Dialer thanks them from then on.
+  Future<bool> tipped() async => await _prefs.getBool('tipped') ?? false;
+
+  Future<void> setTipped() => _prefs.setBool('tipped', true);
+
   /// Nothing saved yet: a fresh install, or the app's data was cleared.
   Future<bool> isFresh() async => (await _prefs.getKeys()).isEmpty;
 

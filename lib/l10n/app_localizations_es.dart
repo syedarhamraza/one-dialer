@@ -641,9 +641,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudieron importar estos contactos';
 
   @override
-  String get display => 'Pantalla';
-
-  @override
   String get showContactPhotos => 'Mostrar la foto de perfil del contacto';
 
   @override
@@ -1192,7 +1189,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get incomingFootnote =>
-      'Solo se aplica a las llamadas entrantes recibidas con el dispositivo desbloqueado.';
+      'Solo para llamadas que llegan con el teléfono desbloqueado.';
 
   @override
   String get banner => 'Banner';
@@ -1202,7 +1199,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get answerInBannerSubtitle =>
-      'Al responder desde el banner, la llamada queda pequeña en la parte superior de la pantalla. Si está desactivado, se abre la pantalla de llamada';
+      'La llamada queda pequeña arriba de la pantalla';
 
   @override
   String get fullScreen => 'Pantalla completa';
@@ -1227,7 +1224,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get systemFlashSubtitle =>
-      'Desactiva una de las dos o parpadearán ambas. Está en Ajustes, en Notificaciones o Accesibilidad';
+      'Desactiva una o parpadearán ambas. Búscala en Notificaciones o Accesibilidad';
 
   @override
   String get swipeUpToAnswer => 'Desliza hacia arriba para responder';
@@ -1266,7 +1263,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get hideContactNumbersSubtitle =>
-      'Mostrar solo el nombre de los contactos guardados en la pantalla de llamada y en Llamadas';
+      'Los contactos guardados solo muestran el nombre, también en Llamadas';
 
   @override
   String get callButtonLabels => 'Mostrar etiquetas de botones';
@@ -1279,8 +1276,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get callScreenDetails => 'Mostrar detalles de la llamada';
 
   @override
-  String get callScreenDetailsSubtitle =>
-      'Estado, país, marcas HD y SIM; el contador siempre se ve';
+  String get callScreenDetailsSubtitle => 'Estado, país, marcas HD y SIM';
 
   @override
   String get proximitySensor => 'Sensor de proximidad';
@@ -1317,14 +1313,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get answerEndCalls => 'Responder y finalizar llamadas';
 
   @override
-  String get vibrateAnswerEnd => 'Vibrar al responder/finalizar las llamadas';
+  String get vibrateAnswerEnd => 'Vibrar al contestar o terminar una llamada';
 
   @override
-  String get autoAnswer =>
-      'Responder automáticamente con un dispositivo de audio externo conectado';
+  String get autoAnswer => 'Respuesta automática con auriculares';
 
   @override
-  String get autoAnswerSubtitle => 'Incluye auriculares Bluetooth y con cable';
+  String get autoAnswerSubtitle => 'Bluetooth o con cable';
 
   @override
   String get autoAnswerDelay => 'Retraso de respuesta automática';
@@ -1337,7 +1332,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get speakerDefaultSubtitle =>
-      'No se aplica si hay dispositivos externos conectados.';
+      'No con auriculares o Bluetooth conectados';
 
   @override
   String get quickDeclineMessage => 'Mensaje de rechazo rápido';
@@ -1425,10 +1420,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get supportOneDialer => 'Apoyar One Dialer';
 
   @override
-  String get supportIntro =>
-      'One Dialer es gratis, sin anuncios, y seguirá así. Tus llamadas, contactos e historial de llamadas nunca salen de tu teléfono. Si te resulta útil y quieres ayudar a que siga adelante, puedes dejar una propina única. Las propinas no desbloquean nada.';
-
-  @override
   String get leaveATip => 'Dejar una propina';
 
   @override
@@ -1457,6 +1448,24 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get tipFailed =>
       'La propina no se completó. No se te ha cobrado nada.';
+
+  @override
+  String get supportIntro =>
+      'One Dialer es gratis, sin anuncios, y seguirá así. Tus llamadas, contactos e historial de llamadas nunca salen de tu teléfono. Si te resulta útil y quieres ayudar a que siga adelante, puedes dejar una propina única. Las propinas no desbloquean nada.';
+
+  @override
+  String get supportThanksTitle => 'Gracias por tu apoyo';
+
+  @override
+  String get rateOnPlay => 'Valorar en Google Play';
+
+  @override
+  String get shareApp => 'Compartir One Dialer';
+
+  @override
+  String shareAppText(String url) {
+    return 'Prueba One Dialer, una app de teléfono gratis y sin anuncios: $url';
+  }
 
   @override
   String get helpFeedback => 'Ayuda y comentarios';
@@ -1514,10 +1523,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get displaySizeLarger => 'Más grande';
 
   @override
-  String get displaySizeApp => 'App';
+  String get displaySizeApp => 'Tamaño de la app';
 
   @override
-  String get displaySizeNavBar => 'Barra de navegación';
+  String get displaySizeNavBar => 'Tamaño de la barra de navegación';
 
   @override
   String get reduceVisualEffectsSubtitle =>
@@ -1567,7 +1576,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get splashIconSubtitle =>
-      'Desactívalo para una pantalla de inicio vacía si tu pantalla principal usa otro icono';
+      'Desactivado: pantalla vacía al abrir la app';
 
   @override
   String get liquidGlassOn => 'Cristal líquido en';
@@ -1758,14 +1767,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get developer => 'Desarrollador';
 
   @override
-  String get community => 'Comunidad';
-
-  @override
   String get joinDiscord => 'Únete al Discord de One Dialer';
 
   @override
-  String get joinDiscordSubtitle =>
-      'Pide ayuda, informa de errores, vota ideas y entérate antes que nadie de las nuevas versiones';
+  String get joinDiscordSubtitle => 'Ayuda, errores, ideas y novedades';
 
   @override
   String get downloadStopped =>
@@ -2032,9 +2037,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Contactos que la grabación automática siempre omite';
 
   @override
-  String get storage => 'Almacenamiento';
-
-  @override
   String get storageUsed => 'Espacio usado';
 
   @override
@@ -2076,7 +2078,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get navBarGlassSubtitle =>
-      'Refracción completa se ve mejor; Ligero va más fluido en teléfonos lentos';
+      'Refracción completa se ve mejor; Ligero va más fluido';
 
   @override
   String get tapRecentCallSubtitle =>
@@ -2088,15 +2090,15 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get answerButtonsSubtitle =>
-      'Cómo respondes, efectos, foto de quien llama y fondo';
+      'Estilo de respuesta, efectos, etiquetas, foto, fondo';
 
   @override
   String get incomingCallsSubtitle =>
-      'Estilo de llamada, anunciar, flash, Live Update';
+      'Banner o pantalla completa, anunciar, flash';
 
   @override
   String get answerEndCallsSubtitle =>
-      'Respuesta automática, responder con SMS, altavoz';
+      'Vibración, respuesta automática, respuestas SMS, altavoz';
 
   @override
   String get sectionCalls => 'Llamadas';
@@ -2105,13 +2107,32 @@ class AppLocalizationsEs extends AppLocalizations {
   String get sectionMakingCalls => 'Hacer llamadas';
 
   @override
-  String get sectionBlocking => 'Bloqueo e identificación';
+  String get sectionBlocking => 'Privacidad y bloqueo';
 
   @override
   String get sectionDisplay => 'Pantalla';
 
   @override
   String get sectionSystem => 'Contactos y sistema';
+
+  @override
+  String get androidSettings => 'Ajustes de Android';
+
+  @override
+  String get callRecordingSubtitle =>
+      'Grabación automática, grabaciones, eliminación automática';
+
+  @override
+  String get blockAndFilterSubtitle =>
+      'Lista de bloqueados, números desconocidos y privados';
+
+  @override
+  String get contactsSettingsSubtitle =>
+      'Qué contactos se muestran, sincronización de Google';
+
+  @override
+  String get androidSettingsSubtitle =>
+      'Notificaciones, apps predeterminadas, operador';
 
   @override
   String get searchSettings => 'Buscar en ajustes';
@@ -2189,7 +2210,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get backUpRestoreSubtitle =>
-      'Ajustes, notas y fondos de llamada, en un archivo en este teléfono';
+      'Ajustes, notas y fondos de llamada en un archivo';
 
   @override
   String get backUpNow => 'Hacer copia ahora';
@@ -2206,8 +2227,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get restoreBackup => 'Restaurar';
 
   @override
-  String get restoreBackupSubtitle =>
-      'Elige un archivo de copia; la app de archivos se abre en Documentos';
+  String get restoreBackupSubtitle => 'Elige un archivo de copia';
 
   @override
   String get autoBackup => 'Copia automática';
@@ -2240,7 +2260,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get backupFootnote =>
-      'Una copia guarda tus ajustes, marcación rápida, notas de llamada y fondos de llamada con sus fotos. Es un solo archivo que cada copia reemplaza, así que nunca llena tu almacenamiento. La copia automática se hace al abrir One Dialer o al terminar una llamada.';
+      'Tus ajustes, marcación rápida, notas y fondos de llamada con sus fotos, en un archivo que cada copia reemplaza. La copia automática se hace al abrir One Dialer o al terminar una llamada.';
 
   @override
   String get backedUp => 'Copia hecha';
@@ -2290,7 +2310,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get vipRingSubtitle =>
-      'Las llamadas de tus VIP suenan aunque el teléfono esté en Silencio o Vibración, y luego vuelve como estaba';
+      'Suenan aunque esté en Silencio o Vibración, y luego vuelve como estaba';
 
   @override
   String get vipFavourites => 'Incluir favoritos';
@@ -2311,7 +2331,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get vipDndHint =>
-      'Con No molestar activado, Android decide quién suena: permite los contactos destacados en sus ajustes de No molestar.';
+      'Con No molestar activado, permite los contactos destacados en sus ajustes.';
 
   @override
   String get rowCallButton => 'Botón de llamada en las filas';
@@ -2343,8 +2363,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get quickCalling => 'Llamada rápida';
 
   @override
-  String get quickCallingSubtitle =>
-      'Tocar, botón de llamada y deslizar en las filas';
+  String get quickCallingSubtitle => 'Qué hace tocar o deslizar una llamada';
 
   @override
   String get useRecentSim => 'Usar la SIM reciente';
@@ -2378,7 +2397,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get keypadSettingsSubtitle =>
-      'Dos botones de llamada, marcación rápida';
+      'Dos botones de llamada, teclado simple, marcación rápida';
 
   @override
   String get phoneDefaultSim => 'SIM predeterminada del teléfono';
@@ -2398,12 +2417,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get callButtonLit => 'Círculo verde';
-
-  @override
-  String get callsAndContactsRows => 'Filas en Llamadas y Contactos';
-
-  @override
-  String get callsRows => 'Filas en Llamadas';
 
   @override
   String get tapAlreadyCalls => 'Tocar una llamada ya llama';
@@ -2530,15 +2543,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get blocklist => 'Lista de bloqueados';
 
   @override
-  String get blocklistSubtitle =>
-      'Las llamadas de los números de la lista de bloqueados se bloquearán.';
+  String get blocklistSubtitle => 'Números que siempre se bloquean';
 
   @override
   String get allowlist => 'Lista de permitidos';
 
   @override
-  String get allowlistSubtitle =>
-      'Las llamadas de los números de la lista de permitidos no se bloquearán.';
+  String get allowlistSubtitle => 'Números que nunca se bloquean';
 
   @override
   String get none => 'Ninguno';
@@ -2634,7 +2645,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get appLockCalls =>
-      'Las llamadas entrantes siguen sonando y se pueden contestar aunque la app esté bloqueada.';
+      'Las llamadas suenan y se pueden contestar aunque la app esté bloqueada.';
 
   @override
   String get lockAfter => 'Bloquear';

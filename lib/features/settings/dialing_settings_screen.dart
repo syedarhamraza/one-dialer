@@ -41,7 +41,6 @@ class _DialingSettingsScreenState extends State<DialingSettingsScreen> {
           builder: (context, _) => Column(
             children: [
               OneUIGroupCard(
-                headerTitle: l10n.callsRows,
                 items: [
                   choiceRow(
                     context,
@@ -71,7 +70,6 @@ class _DialingSettingsScreenState extends State<DialingSettingsScreen> {
                 ],
               ),
               OneUIGroupCard(
-                headerTitle: l10n.callsAndContactsRows,
                 items: [
                   switchRow(
                     l10n.swipeToCall,
@@ -161,7 +159,6 @@ class _SimSettingsScreenState extends State<SimSettingsScreen> with WidgetsBindi
         ListenableBuilder(
           listenable: Listenable.merge([prefs.recentTap, prefs.swipeToCall]),
           builder: (context, _) => OneUIGroupCard(
-            headerTitle: l10n.chooseSimForCalls,
             items: [
               choiceRow(
                 context,

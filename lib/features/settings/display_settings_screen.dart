@@ -121,7 +121,6 @@ class _DisplaySizeCardState extends State<_DisplaySizeCard> {
       ),
     );
     return OneUIGroupCard(
-      headerTitle: l10n.displaySize,
       items: [row(l10n.displaySizeApp, _prefs.displaySize), row(l10n.displaySizeNavBar, _prefs.navBarSize)],
     );
   }
