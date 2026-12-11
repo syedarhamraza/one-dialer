@@ -1084,12 +1084,6 @@ abstract class AppLocalizations {
   /// **'Couldn\'t import these contacts'**
   String get couldNotImportContacts;
 
-  /// No description provided for @display.
-  ///
-  /// In en, this message translates to:
-  /// **'Display'**
-  String get display;
-
   /// No description provided for @showContactPhotos.
   ///
   /// In en, this message translates to:
@@ -2089,7 +2083,7 @@ abstract class AppLocalizations {
   /// No description provided for @incomingFootnote.
   ///
   /// In en, this message translates to:
-  /// **'Applies only to incoming calls received when your device is unlocked.'**
+  /// **'Only for calls that come in while the phone is unlocked.'**
   String get incomingFootnote;
 
   /// No description provided for @banner.
@@ -2107,7 +2101,7 @@ abstract class AppLocalizations {
   /// No description provided for @answerInBannerSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Answering on the banner keeps the call small at the top of the screen. Off: the call screen opens'**
+  /// **'Keep the call small at the top of the screen'**
   String get answerInBannerSubtitle;
 
   /// No description provided for @fullScreen.
@@ -2149,7 +2143,7 @@ abstract class AppLocalizations {
   /// No description provided for @systemFlashSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Turn one of them off, or both will blink. Find it in Settings under Notifications or Accessibility'**
+  /// **'Turn one off, or both blink. Look in Notifications or Accessibility'**
   String get systemFlashSubtitle;
 
   /// No description provided for @swipeUpToAnswer.
@@ -2221,7 +2215,7 @@ abstract class AppLocalizations {
   /// No description provided for @hideContactNumbersSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Show only the name of saved contacts on the call screen and in Calls'**
+  /// **'Saved contacts show by name only, also in Calls'**
   String get hideContactNumbersSubtitle;
 
   /// No description provided for @callButtonLabels.
@@ -2245,7 +2239,7 @@ abstract class AppLocalizations {
   /// No description provided for @callScreenDetailsSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Status, country, HD and SIM marks; the timer always shows'**
+  /// **'Status, country, HD and SIM marks'**
   String get callScreenDetailsSubtitle;
 
   /// No description provided for @proximitySensor.
@@ -2299,19 +2293,19 @@ abstract class AppLocalizations {
   /// No description provided for @vibrateAnswerEnd.
   ///
   /// In en, this message translates to:
-  /// **'Vibrate when your calls are answered/ended'**
+  /// **'Vibrate when a call is answered or ends'**
   String get vibrateAnswerEnd;
 
   /// No description provided for @autoAnswer.
   ///
   /// In en, this message translates to:
-  /// **'Auto-answer calls when connected to external audio device'**
+  /// **'Auto-answer on headphones'**
   String get autoAnswer;
 
   /// No description provided for @autoAnswerSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Includes Bluetooth and wired headphones'**
+  /// **'Bluetooth or wired'**
   String get autoAnswerSubtitle;
 
   /// No description provided for @autoAnswerDelay.
@@ -2335,7 +2329,7 @@ abstract class AppLocalizations {
   /// No description provided for @speakerDefaultSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Doesn\'t take effect when external devices are connected.'**
+  /// **'Not when headphones or Bluetooth are connected'**
   String get speakerDefaultSubtitle;
 
   /// No description provided for @quickDeclineMessage.
@@ -2494,12 +2488,6 @@ abstract class AppLocalizations {
   /// **'Support One Dialer'**
   String get supportOneDialer;
 
-  /// No description provided for @supportIntro.
-  ///
-  /// In en, this message translates to:
-  /// **'One Dialer is free, with no ads, and it stays that way. Your calls, contacts and call history never leave your phone. If it\'s useful to you and you\'d like to help keep it going, you can leave a one-time tip. Tips don\'t unlock anything.'**
-  String get supportIntro;
-
   /// No description provided for @leaveATip.
   ///
   /// In en, this message translates to:
@@ -2553,6 +2541,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The tip didn\'t go through. You weren\'t charged.'**
   String get tipFailed;
+
+  /// No description provided for @supportIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'One Dialer is free, with no ads, and it stays that way. Your calls, contacts and call history never leave your phone. If it\'s useful to you and you\'d like to help keep it going, you can leave a one-time tip. Tips don\'t unlock anything.'**
+  String get supportIntro;
+
+  /// No description provided for @supportThanksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you for your support'**
+  String get supportThanksTitle;
+
+  /// No description provided for @rateOnPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate on Google Play'**
+  String get rateOnPlay;
+
+  /// No description provided for @shareApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Share One Dialer'**
+  String get shareApp;
+
+  /// No description provided for @shareAppText.
+  ///
+  /// In en, this message translates to:
+  /// **'Try One Dialer, a free phone app with no ads: {url}'**
+  String shareAppText(String url);
 
   /// No description provided for @helpFeedback.
   ///
@@ -2665,13 +2683,13 @@ abstract class AppLocalizations {
   /// No description provided for @displaySizeApp.
   ///
   /// In en, this message translates to:
-  /// **'App'**
+  /// **'App size'**
   String get displaySizeApp;
 
   /// No description provided for @displaySizeNavBar.
   ///
   /// In en, this message translates to:
-  /// **'Navigation bar'**
+  /// **'Navigation bar size'**
   String get displaySizeNavBar;
 
   /// No description provided for @reduceVisualEffectsSubtitle.
@@ -2767,7 +2785,7 @@ abstract class AppLocalizations {
   /// No description provided for @splashIconSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Turn off for a blank launch screen when your home screen uses a different icon'**
+  /// **'Off: a blank screen while the app opens'**
   String get splashIconSubtitle;
 
   /// No description provided for @liquidGlassOn.
@@ -3112,12 +3130,6 @@ abstract class AppLocalizations {
   /// **'Developer'**
   String get developer;
 
-  /// No description provided for @community.
-  ///
-  /// In en, this message translates to:
-  /// **'Community'**
-  String get community;
-
   /// No description provided for @joinDiscord.
   ///
   /// In en, this message translates to:
@@ -3127,7 +3139,7 @@ abstract class AppLocalizations {
   /// No description provided for @joinDiscordSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Get help, report bugs, vote on ideas and hear about new versions first'**
+  /// **'Help, bug reports, ideas and news'**
   String get joinDiscordSubtitle;
 
   /// No description provided for @downloadStopped.
@@ -3592,12 +3604,6 @@ abstract class AppLocalizations {
   /// **'Contacts auto-record always skips'**
   String get neverRecordSubtitle;
 
-  /// No description provided for @storage.
-  ///
-  /// In en, this message translates to:
-  /// **'Storage'**
-  String get storage;
-
   /// No description provided for @storageUsed.
   ///
   /// In en, this message translates to:
@@ -3667,7 +3673,7 @@ abstract class AppLocalizations {
   /// No description provided for @navBarGlassSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Full refraction looks best; Light runs smoother on slower phones'**
+  /// **'Full refraction looks best; Light runs smoother'**
   String get navBarGlassSubtitle;
 
   /// No description provided for @tapRecentCallSubtitle.
@@ -3685,19 +3691,19 @@ abstract class AppLocalizations {
   /// No description provided for @answerButtonsSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'How you answer, effects, caller photo and background'**
+  /// **'Answer style, effects, button labels, photo, background'**
   String get answerButtonsSubtitle;
 
   /// No description provided for @incomingCallsSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Ringing style, announce caller, flash, Live Update'**
+  /// **'Banner or full screen, announce caller, flash'**
   String get incomingCallsSubtitle;
 
   /// No description provided for @answerEndCallsSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Auto-answer, reply with SMS, speaker'**
+  /// **'Vibration, auto-answer, SMS replies, speaker'**
   String get answerEndCallsSubtitle;
 
   /// No description provided for @sectionCalls.
@@ -3715,7 +3721,7 @@ abstract class AppLocalizations {
   /// No description provided for @sectionBlocking.
   ///
   /// In en, this message translates to:
-  /// **'Blocking and caller ID'**
+  /// **'Privacy and blocking'**
   String get sectionBlocking;
 
   /// No description provided for @sectionDisplay.
@@ -3729,6 +3735,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Contacts and system'**
   String get sectionSystem;
+
+  /// No description provided for @androidSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Android settings'**
+  String get androidSettings;
+
+  /// No description provided for @callRecordingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-record, recordings, auto-delete'**
+  String get callRecordingSubtitle;
+
+  /// No description provided for @blockAndFilterSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocklist, unknown and private numbers'**
+  String get blockAndFilterSubtitle;
+
+  /// No description provided for @contactsSettingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Which contacts show, Google sync'**
+  String get contactsSettingsSubtitle;
+
+  /// No description provided for @androidSettingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications, default apps, carrier'**
+  String get androidSettingsSubtitle;
 
   /// No description provided for @searchSettings.
   ///
@@ -3865,7 +3901,7 @@ abstract class AppLocalizations {
   /// No description provided for @backUpRestoreSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Settings, call notes and call backgrounds, in one file on this phone'**
+  /// **'Settings, call notes and backgrounds in one file'**
   String get backUpRestoreSubtitle;
 
   /// No description provided for @backUpNow.
@@ -3895,7 +3931,7 @@ abstract class AppLocalizations {
   /// No description provided for @restoreBackupSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Pick a backup file; the files app opens on Documents'**
+  /// **'Pick a backup file'**
   String get restoreBackupSubtitle;
 
   /// No description provided for @autoBackup.
@@ -3955,7 +3991,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupFootnote.
   ///
   /// In en, this message translates to:
-  /// **'A backup holds your settings, speed dial, call notes and call backgrounds with their photos. It\'s one file, replaced by each backup, so it never fills your storage. Auto backup runs when you open One Dialer or a call ends.'**
+  /// **'Your settings, speed dial, call notes and call backgrounds with their photos, in one file that each backup replaces. Auto backup runs when you open One Dialer or a call ends.'**
   String get backupFootnote;
 
   /// No description provided for @backedUp.
@@ -4039,7 +4075,7 @@ abstract class AppLocalizations {
   /// No description provided for @vipRingSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Calls from your VIPs ring even when the phone is on Silent or Vibrate, then it goes back'**
+  /// **'Ring even on Silent or Vibrate, then switch back'**
   String get vipRingSubtitle;
 
   /// No description provided for @vipFavourites.
@@ -4075,7 +4111,7 @@ abstract class AppLocalizations {
   /// No description provided for @vipDndHint.
   ///
   /// In en, this message translates to:
-  /// **'With Do Not Disturb on, Android decides who rings: allow starred contacts in its Do Not Disturb settings.'**
+  /// **'With Do Not Disturb on, allow starred contacts in its settings.'**
   String get vipDndHint;
 
   /// No description provided for @rowCallButton.
@@ -4135,7 +4171,7 @@ abstract class AppLocalizations {
   /// No description provided for @quickCallingSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Tap, call button and swipe on rows'**
+  /// **'What a tap or swipe on a call does'**
   String get quickCallingSubtitle;
 
   /// No description provided for @useRecentSim.
@@ -4195,7 +4231,7 @@ abstract class AppLocalizations {
   /// No description provided for @keypadSettingsSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Two Call buttons, speed dial'**
+  /// **'Two Call buttons, simple keypad, speed dial'**
   String get keypadSettingsSubtitle;
 
   /// No description provided for @phoneDefaultSim.
@@ -4233,18 +4269,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Green circle'**
   String get callButtonLit;
-
-  /// No description provided for @callsAndContactsRows.
-  ///
-  /// In en, this message translates to:
-  /// **'Rows in Calls and Contacts'**
-  String get callsAndContactsRows;
-
-  /// No description provided for @callsRows.
-  ///
-  /// In en, this message translates to:
-  /// **'Rows in Calls'**
-  String get callsRows;
 
   /// No description provided for @tapAlreadyCalls.
   ///
@@ -4453,7 +4477,7 @@ abstract class AppLocalizations {
   /// No description provided for @blocklistSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Calls from numbers added to the blocklist will be blocked.'**
+  /// **'Numbers that are always blocked'**
   String get blocklistSubtitle;
 
   /// No description provided for @allowlist.
@@ -4465,7 +4489,7 @@ abstract class AppLocalizations {
   /// No description provided for @allowlistSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Calls from numbers added to the allowlist will not be blocked.'**
+  /// **'Numbers that are never blocked'**
   String get allowlistSubtitle;
 
   /// No description provided for @none.
@@ -4585,7 +4609,7 @@ abstract class AppLocalizations {
   /// No description provided for @appLockCalls.
   ///
   /// In en, this message translates to:
-  /// **'Incoming calls still ring and can be answered while the app is locked.'**
+  /// **'Calls still ring and can be answered while the app is locked.'**
   String get appLockCalls;
 
   /// No description provided for @lockAfter.

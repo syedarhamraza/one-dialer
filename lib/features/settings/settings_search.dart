@@ -91,7 +91,7 @@ List<SettingsEntry> settingsIndex(AppLocalizations l10n, {bool recorder = false,
     subtitle: l10n.vipCallsSubtitle,
     rows: [l10n.vipRing, l10n.vipFavourites, l10n.vipContacts],
   );
-  if (recorder) add(calls, l10n.callRecording, page(const CallRecordingScreen()));
+  if (recorder) add(calls, l10n.callRecording, page(const CallRecordingScreen()), subtitle: l10n.callRecordingSubtitle);
 
   final making = l10n.sectionMakingCalls;
   add(
@@ -117,14 +117,19 @@ List<SettingsEntry> settingsIndex(AppLocalizations l10n, {bool recorder = false,
   entries.add(SettingsEntry(l10n.speedDial, '$making › ${l10n.keypadSettings}', page(const SpeedDialScreen())));
 
   final blocking = l10n.sectionBlocking;
-  add(blocking, l10n.blockAndFilter, page(const BlockingScreen()), rows: [l10n.blocklist, l10n.allowlist]);
+  add(
+    blocking,
+    l10n.blockAndFilter,
+    page(const BlockingScreen()),
+    subtitle: l10n.blockAndFilterSubtitle,
+    rows: [l10n.blocklist, l10n.allowlist],
+  );
   add(
     '$blocking › ${l10n.blockAndFilter}',
     l10n.blockCalls,
     page(const BlockCallsScreen()),
     rows: [l10n.blockUnknown, l10n.blockNonContacts],
   );
-  add(blocking, l10n.callerIdentification, system('defaultApps'), subtitle: l10n.callerIdSpamApp);
 
   final display = l10n.sectionDisplay;
   add(
@@ -150,12 +155,9 @@ List<SettingsEntry> settingsIndex(AppLocalizations l10n, {bool recorder = false,
     sys,
     l10n.navContacts,
     page(const ContactsSettingsScreen()),
+    subtitle: l10n.contactsSettingsSubtitle,
     rows: [l10n.manageContacts, l10n.googleContactsSync],
   );
-  add(sys, l10n.notifications, system('notifications'));
-  add(sys, l10n.defaultApps, system('defaultApps'));
-  add(sys, l10n.carrierSettings, system('carrier'), subtitle: l10n.carrierSettingsSubtitle);
-  if (appCallLog) add(sys, l10n.callsFromOtherApps, system('voipCallLog'), subtitle: l10n.callsFromOtherAppsSubtitle);
   add(
     sys,
     l10n.backUpRestore,
@@ -163,10 +165,24 @@ List<SettingsEntry> settingsIndex(AppLocalizations l10n, {bool recorder = false,
     subtitle: l10n.backUpRestoreSubtitle,
     rows: [l10n.backUpNow, l10n.autoBackup],
   );
+  add(
+    sys,
+    l10n.androidSettings,
+    page(AndroidSettingsScreen(appCallLog: appCallLog)),
+    subtitle: l10n.androidSettingsSubtitle,
+  );
+  final android = '$sys › ${l10n.androidSettings}';
+  add(android, l10n.notifications, system('notifications'));
+  add(android, l10n.defaultApps, system('defaultApps'));
+  add(android, l10n.callerIdentification, system('defaultApps'), subtitle: l10n.callerIdSpamApp);
+  add(android, l10n.carrierSettings, system('carrier'), subtitle: l10n.carrierSettingsSubtitle);
+  if (appCallLog) {
+    add(android, l10n.callsFromOtherApps, system('voipCallLog'), subtitle: l10n.callsFromOtherAppsSubtitle);
+  }
 
   final top = l10n.callSettings;
   add(top, l10n.softwareUpdate, SoftwareUpdateScreen.open);
-  add(top, l10n.supportOneDialer, page(const SupportScreen()), rows: [l10n.leaveATip]);
+  add(top, l10n.supportOneDialer, page(const SupportScreen()), rows: [l10n.leaveATip, l10n.rateOnPlay, l10n.shareApp]);
   add(top, l10n.helpFeedback, page(const HelpFeedbackScreen()));
   add(top, l10n.privacyPolicy, (_) => TelecomBridge.instance.openSystemSettings('url:${AppInfo.privacyPolicyUrl}'));
   add(top, l10n.aboutOneDialer, page(const AboutScreen()));

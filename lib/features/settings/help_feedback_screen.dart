@@ -112,7 +112,6 @@ class HelpFeedbackScreen extends StatelessWidget {
           ],
         ),
         OneUIGroupCard(
-          headerTitle: context.l10n.community,
           items: [
             OneUIGroupItem(
               title: context.l10n.joinDiscord,
@@ -122,9 +121,12 @@ class HelpFeedbackScreen extends StatelessWidget {
           ],
         ),
         OneUIGroupCard(
-          headerTitle: context.l10n.developer,
           items: [
-            OneUIGroupItem(title: context.l10n.name, value: AppInfo.developerName, trailing: const SizedBox.shrink()),
+            OneUIGroupItem(
+              title: context.l10n.developer,
+              value: AppInfo.developerName,
+              trailing: const SizedBox.shrink(),
+            ),
             OneUIGroupItem(
               title: 'GitHub',
               value: AppInfo.developerGithub,

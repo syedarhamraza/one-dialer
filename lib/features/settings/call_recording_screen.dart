@@ -150,7 +150,6 @@ class _CallRecordingScreenState extends State<CallRecordingScreen> with WidgetsB
               ],
             ),
             OneUIGroupCard(
-              headerTitle: l10n.autoRecord,
               items: [
                 choiceRow(
                   context,
@@ -185,7 +184,6 @@ class _CallRecordingScreenState extends State<CallRecordingScreen> with WidgetsB
               ],
             ),
             OneUIGroupCard(
-              headerTitle: l10n.storage,
               items: [
                 OneUIGroupItem(title: l10n.storageUsed, value: _size(r.bytes), trailing: const SizedBox.shrink()),
                 choiceRow(
