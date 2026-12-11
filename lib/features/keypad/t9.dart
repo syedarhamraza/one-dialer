@@ -77,10 +77,13 @@ final _foreignKeys = () {
 
 const _cyrillicKeys = {'2': 'АБВГ', '3': 'ДЕЖЗ', '4': 'ИЙКЛ', '5': 'МНОП', '6': 'РСТУ', '7': 'ФХЦЧ', '8': 'ШЩЪЫ', '9': 'ЬЭЮЯ'};
 
-/// A key's printed letters: [latin], plus the Cyrillic ones when the app is in Russian, as
-/// Google's and Samsung's dialers print them (one line, so the key keeps its height).
-String keyLetters(String digit, String latin, String localeName) =>
-    localeName == 'ru' && _cyrillicKeys[digit] != null ? '$latin ${_cyrillicKeys[digit]}' : latin;
+/// A key's printed letters: [latin], or in Russian the Cyrillic ones, after [latin] only when
+/// [showLatin] (Settings › Language › Show ABC on keypad; one line, so the key keeps its height).
+String keyLetters(String digit, String latin, String localeName, {bool showLatin = false}) =>
+    switch (localeName == 'ru' ? _cyrillicKeys[digit] : null) {
+      final cyrillic? => showLatin ? '$latin $cyrillic' : cyrillic,
+      null => latin,
+    };
 
 // Combining accents (a decomposed "é" is "e" + U+0301) belong to the letter before them.
 final _combining = RegExp('[̀-ͯ]');

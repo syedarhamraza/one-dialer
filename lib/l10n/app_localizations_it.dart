@@ -114,6 +114,9 @@ class AppLocalizationsIt extends AppLocalizations {
       'Scegli la lingua nelle impostazioni di Android';
 
   @override
+  String get keypadLatinLetters => 'Mostra ABC sul tastierino';
+
+  @override
   String get call => 'Chiama';
 
   @override

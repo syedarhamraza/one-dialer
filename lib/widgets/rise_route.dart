@@ -125,7 +125,7 @@ class _BackGestureState extends State<_BackGesture> with WidgetsBindingObserver 
 /// and settled by ~400 ms. The green fades out as the page shows through and the + fades first.
 /// Behind it the tab dims (no blur: a full-screen backdrop read every frame cost too much). It
 /// closes back into the button, shrinking around the screen's middle before heading there and
-/// turning green once it's small, and follows Android's back swipe.
+/// turning green once it's small; back closes it the same way.
 final kGrow = GlassSpringCurve(
   SpringDescription.withDampingRatio(mass: 1, stiffness: 260, ratio: 1),
   const Duration(milliseconds: 600),
@@ -199,7 +199,7 @@ class GrowPageRoute<T> extends PageRoute<T> {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    child = _BackGesture(route: this, child: child);
+    // No back swipe that drags it: back closes it the way Cancel does (the editor sees to that).
     // The button hides only once the card has been drawn over it (a new route's first frame is
     // offstage), else one frame shows neither.
     if (!offstage && hiding?.value == false && animation.status == AnimationStatus.forward) {
@@ -209,10 +209,7 @@ class GrowPageRoute<T> extends PageRoute<T> {
     }
     if (MediaQuery.disableAnimationsOf(context)) return FadeTransition(opacity: animation, child: child);
     return _Grow(
-      // Linear during Android's back swipe, so the card follows the finger.
-      animation: popGestureInProgress
-          ? animation
-          : CurvedAnimation(parent: animation, curve: kGrow, reverseCurve: kGrowBack.flipped),
+      animation: CurvedAnimation(parent: animation, curve: kGrow, reverseCurve: kGrowBack.flipped),
       from: from,
       color: color,
       icon: icon,

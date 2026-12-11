@@ -304,6 +304,12 @@ abstract class AppLocalizations {
   /// **'Choose the language in Android\'s settings'**
   String get settingsAndroidLanguageSubtitle;
 
+  /// No description provided for @keypadLatinLetters.
+  ///
+  /// In en, this message translates to:
+  /// **'Show ABC on keypad'**
+  String get keypadLatinLetters;
+
   /// No description provided for @call.
   ///
   /// In en, this message translates to:

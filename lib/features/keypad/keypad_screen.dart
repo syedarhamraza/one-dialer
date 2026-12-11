@@ -516,24 +516,22 @@ class _Results extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // No match: offer to save the number, as ColorOS does.
-    if (matches.isEmpty) {
-      return ListView(
-        padding: EdgeInsets.only(top: 4, bottom: bottomPadding),
-        children: [
-          _SaveRow(
-            icon: Icons.person_add_alt_outlined,
-            label: context.l10n.newContact,
-            onTap: () => openContactEditor(context, number: number),
-          ),
-          _SaveRow(
-            icon: Icons.save_outlined,
-            label: context.l10n.addToExistingContact,
-            onTap: () => addToExistingContact(context, number),
-          ),
-        ],
-      );
-    }
+    // Nothing saved matches (no results, or only unsaved numbers from Recents): offer to save
+    // the number first, as ColorOS does.
+    final saveRows = matches.every((m) => m.entry is RecentNumber)
+        ? [
+            _SaveRow(
+              icon: Icons.person_add_alt_outlined,
+              label: context.l10n.newContact,
+              onTap: () => openContactEditor(context, number: number),
+            ),
+            _SaveRow(
+              icon: Icons.save_outlined,
+              label: context.l10n.addToExistingContact,
+              onTap: () => addToExistingContact(context, number),
+            ),
+          ]
+        : const <Widget>[];
     return NotificationListener<ScrollStartNotification>(
       onNotification: (notification) {
         if (notification.dragDetails != null && !expanded) {
@@ -544,14 +542,18 @@ class _Results extends StatelessWidget {
       child: ListView.builder(
         key: ValueKey(expanded),
         padding: EdgeInsets.only(top: 4, bottom: bottomPadding),
-        itemCount: matches.length,
-        itemBuilder: (context, i) => Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (i > 0) Divider(height: 1, indent: 76, color: context.palette.divider),
-            _ResultTile(match: matches[i], onTap: () => onPick(matches[i])),
-          ],
-        ),
+        itemCount: saveRows.length + matches.length,
+        itemBuilder: (context, i) {
+          if (i < saveRows.length) return saveRows[i];
+          final m = i - saveRows.length;
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (m > 0) Divider(height: 1, indent: 76, color: context.palette.divider),
+              _ResultTile(match: matches[m], onTap: () => onPick(matches[m])),
+            ],
+          );
+        },
       ),
     );
   }
@@ -879,10 +881,13 @@ class _Keypad extends StatelessWidget {
                           else if (letters.isNotEmpty)
                             Transform.translate(
                               offset: const Offset(0, -_letterPull / 2),
-                              child: Text(
-                                keyLetters(digit, letters, context.l10n.localeName),
-                                maxLines: 1,
-                                style: TextStyle(fontSize: 12.5, color: context.palette.textSecondary),
+                              child: ValueListenableBuilder(
+                                valueListenable: DialerPrefs.instance.keypadLatin,
+                                builder: (context, showLatin, _) => Text(
+                                  keyLetters(digit, letters, context.l10n.localeName, showLatin: showLatin),
+                                  maxLines: 1,
+                                  style: TextStyle(fontSize: 12.5, color: context.palette.textSecondary),
+                                ),
                               ),
                             ),
                         ],

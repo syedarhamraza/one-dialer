@@ -131,7 +131,12 @@ List<SettingsEntry> settingsIndex(AppLocalizations l10n, {bool recorder = false,
       SettingsEntry(l10n.glassSettings, '$display › ${l10n.displayAndEffects}', page(const GlassSettingsScreen())),
     );
   }
-  add(display, l10n.settingsLanguageHeader, page(const LanguageScreen()), rows: [l10n.settingsAppLanguage]);
+  add(
+    display,
+    l10n.settingsLanguageHeader,
+    page(const LanguageScreen()),
+    rows: [l10n.settingsAppLanguage, if (l10n.localeName == 'ru') l10n.keypadLatinLetters],
+  );
 
   final sys = l10n.sectionSystem;
   add(

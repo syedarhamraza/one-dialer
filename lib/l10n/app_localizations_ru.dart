@@ -114,6 +114,9 @@ class AppLocalizationsRu extends AppLocalizations {
       'Выберите язык в настройках Android';
 
   @override
+  String get keypadLatinLetters => 'Показывать ABC на клавиатуре';
+
+  @override
   String get call => 'Вызов';
 
   @override

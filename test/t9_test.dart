@@ -69,6 +69,11 @@ void main() {
     expect(t9Search('', all), isEmpty);
     expect(t9Search('564669', all), isEmpty); // Johnny has no number
   });
+  test('Russian keys print Cyrillic, and Latin only when asked', () {
+    expect(keyLetters('2', 'ABC', 'ru'), 'АБВГ');
+    expect(keyLetters('2', 'ABC', 'ru', showLatin: true), 'ABC АБВГ');
+    expect(keyLetters('2', 'ABC', 'en', showLatin: true), 'ABC');
+  });
   test('accented and Cyrillic names match like AOSP SmartDial', () {
     const ivan = T9Entry(name: 'Иван Петров', numbers: ['0300 1234567']);
     const jose = T9Entry(name: 'José', numbers: ['0300 1234568']);

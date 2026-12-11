@@ -403,11 +403,21 @@ class DialerPrefs {
   /// Android 13+ keeps its own per-app language, so it's read again on every resume.
   final language = ValueNotifier('system');
 
+  /// Russian only: Latin letters beside the Cyrillic ones on the dialpad keys. Loaded with the
+  /// language, which both engines read at start and on resume.
+  final keypadLatin = ValueNotifier(false);
+
   Future<void> loadLanguage() async {
     try {
       final tag = await TelecomBridge.instance.getAppLanguage();
       language.value = tag == 'system' ? tag : tag.split(RegExp('[-_]')).first; // Android's page may add a region
+      keypadLatin.value = await _prefs.getBool('keypad_latin_letters') ?? false;
     } catch (_) {} // no bridge (tests): keep the system language
+  }
+
+  Future<void> setKeypadLatin(bool value) async {
+    keypadLatin.value = value;
+    await _prefs.setBool('keypad_latin_letters', value);
   }
 
   Future<void> setLanguage(String tag) async {
