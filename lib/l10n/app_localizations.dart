@@ -2062,11 +2062,23 @@ abstract class AppLocalizations {
   /// **'Always'**
   String get always;
 
-  /// No description provided for @onlyWithHeadphones.
+  /// No description provided for @whenToAnnounce.
   ///
   /// In en, this message translates to:
-  /// **'Only with headphones'**
-  String get onlyWithHeadphones;
+  /// **'When to announce'**
+  String get whenToAnnounce;
+
+  /// No description provided for @announceOnBluetooth.
+  ///
+  /// In en, this message translates to:
+  /// **'When connected to Bluetooth'**
+  String get announceOnBluetooth;
+
+  /// No description provided for @announceOnHeadphones.
+  ///
+  /// In en, this message translates to:
+  /// **'When headphones are plugged in'**
+  String get announceOnHeadphones;
 
   /// No description provided for @incomingCallReminders.
   ///

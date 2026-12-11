@@ -1197,7 +1197,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get always => 'Всегда';
 
   @override
-  String get onlyWithHeadphones => 'Только с наушниками';
+  String get whenToAnnounce => 'Когда объявлять';
+
+  @override
+  String get announceOnBluetooth => 'При подключении Bluetooth';
+
+  @override
+  String get announceOnHeadphones => 'При подключении наушников';
 
   @override
   String get incomingCallReminders => 'Входящие вызовы';

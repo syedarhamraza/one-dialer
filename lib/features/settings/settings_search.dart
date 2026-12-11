@@ -54,7 +54,14 @@ List<SettingsEntry> settingsIndex(AppLocalizations l10n, {bool recorder = false,
     l10n.incomingCallReminders,
     page(const IncomingCallRemindersScreen()),
     subtitle: l10n.incomingCallsSubtitle,
-    rows: [l10n.announceCalls, l10n.flashOnCall],
+    rows: [l10n.flashOnCall],
+  );
+  add(
+    '$calls › ${l10n.incomingCallReminders}',
+    l10n.announceCalls,
+    page(const AnnounceCallsScreen()),
+    subtitle: l10n.announceCallsSubtitle,
+    rows: [l10n.whenToAnnounce, l10n.announceOnBluetooth, l10n.announceOnHeadphones],
   );
   add(
     calls,
