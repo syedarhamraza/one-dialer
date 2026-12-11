@@ -20,6 +20,9 @@ export const tr: Dict = {
     getApp: "Uygulamayı al",
     joinBeta: "Betaya katıl",
     beta: "Beta",
+    // The header's menu button on phones, for screen readers.
+    menu: "Menü",
+    closeMenu: "Menüyü kapat",
   },
   stage: {
     headline: ["Aramalar,", "cam", "gibi."],

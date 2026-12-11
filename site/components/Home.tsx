@@ -8,6 +8,7 @@ import { ArrowUpRightIcon, CaretDownIcon, GooglePlayLogoIcon, UsersThreeIcon } f
 import { Footer } from "@/components/Footer";
 import { Rich } from "@/components/Rich";
 import { EffectsPicker, Keypad } from "@/components/Keypad";
+import { MobileMenu } from "@/components/MobileMenu";
 import { Motion } from "@/components/Motion";
 import { PlayButton } from "@/components/PlayButton";
 import { SmoothScroll } from "@/components/SmoothScroll";
@@ -110,6 +111,16 @@ export function Home({ lang }: { lang: Lang }) {
               t.nav.joinBeta
             )}
           </a>
+          <MobileMenu
+            open={t.nav.menu}
+            close={t.nav.closeMenu}
+            links={[
+              { label: t.nav.whatsNew, href: "#whats-new" },
+              { label: t.nav.recorder, href: href(lang, "/recorder/") },
+              { label: t.nav.privacy, href: "/privacy/" },
+              { label: "GitHub", href: REPO_URL, external: true },
+            ]}
+          />
         </nav>
       </header>
 

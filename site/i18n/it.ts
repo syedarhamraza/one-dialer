@@ -20,6 +20,9 @@ export const it: Dict = {
     getApp: "Scarica l'app",
     joinBeta: "Entra nella beta",
     beta: "Beta",
+    // The header's menu button on phones, for screen readers.
+    menu: "Menu",
+    closeMenu: "Chiudi menu",
   },
   stage: {
     headline: ["Chiamate,", "in", "vetro."],
