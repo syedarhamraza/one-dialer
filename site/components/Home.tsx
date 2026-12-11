@@ -8,14 +8,14 @@ import { ArrowUpRightIcon, CaretDownIcon, GooglePlayLogoIcon, UsersThreeIcon } f
 import { Footer } from "@/components/Footer";
 import { Rich } from "@/components/Rich";
 import { EffectsPicker, Keypad } from "@/components/Keypad";
-import { MobileMenu } from "@/components/MobileMenu";
+import { LanguageMenu, MobileMenu } from "@/components/HeaderMenu";
 import { Motion } from "@/components/Motion";
 import { PlayButton } from "@/components/PlayButton";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { Stage } from "@/components/Stage";
 import { WhatsNew } from "@/components/WhatsNew";
 import { GROUP_URL, PLAY_URL, RELEASED, REPO_URL, TESTING_URL } from "@/app/links";
-import { DICTS, type Lang, alternates, fill, href } from "@/i18n";
+import { DICTS, LANGS, type Lang, NAMES, alternates, fill, href } from "@/i18n";
 
 export function homeMetadata(lang: Lang): Metadata {
   const t = DICTS[lang].meta;
@@ -69,6 +69,7 @@ function Step({ n, label, title, text, note, href, cta, icon }: { n: number; lab
 export function Home({ lang }: { lang: Lang }) {
   const t = DICTS[lang];
   const screens = t.screens.map((s, i) => ({ ...s, src: SHOTS[i] }));
+  const languages = LANGS.map((l) => ({ lang: l, name: NAMES[l], href: href(l), current: l === lang }));
   const faq = t.faq.items.filter((f) => !(f.beta && RELEASED)).map((f) => ({ q: f.q, a: !RELEASED && f.aBeta ? f.aBeta : f.a }));
   const apk = (
     <>
@@ -81,7 +82,7 @@ export function Home({ lang }: { lang: Lang }) {
       <SmoothScroll />
 
       <header className={`site-header pointer-events-none fixed inset-x-0 top-0 z-50 flex items-center justify-between pt-4 ${pad}`}>
-        <Link href={href(lang)} className="pointer-events-auto flex items-center gap-2.5 text-[17px] font-semibold tracking-[-0.02em]">
+        <Link href={href(lang)} className="pointer-events-auto flex shrink-0 items-center gap-2.5 whitespace-nowrap text-[17px] font-semibold tracking-[-0.02em]">
           <Image src="/one-dialer/icon.png" alt="" width={32} height={32} className="rounded-[9px]" priority />
           One Dialer
           {!RELEASED && <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[12px] font-semibold text-ink-2 max-sm:hidden">{t.nav.beta}</span>}
@@ -96,9 +97,10 @@ export function Home({ lang }: { lang: Lang }) {
           <Link href="/privacy/" className="px-4 transition-colors hover:text-ink max-md:hidden">
             {t.nav.privacy}
           </Link>
-          <a href={REPO_URL} {...external} className="px-4 transition-colors hover:text-ink max-md:hidden">
+          <a href={REPO_URL} {...external} className="px-4 transition-colors hover:text-ink max-lg:hidden">
             GitHub
           </a>
+          <LanguageMenu languages={languages} label={t.footer.language} />
           <a
             {...(RELEASED ? { href: PLAY_URL, ...external } : { href: "#join" })}
             className="press inline-flex h-10 items-center gap-2 rounded-full bg-white/10 px-4 font-semibold whitespace-nowrap text-ink transition-colors hover:bg-white/[0.16] md:ml-2"
@@ -112,6 +114,8 @@ export function Home({ lang }: { lang: Lang }) {
             )}
           </a>
           <MobileMenu
+            languages={languages}
+            languageLabel={t.footer.language}
             open={t.nav.menu}
             close={t.nav.closeMenu}
             links={[
