@@ -419,6 +419,29 @@ export const en = {
         ],
       },
       {
+        id: "ask-ai",
+        title: "Check it with AI",
+        blocks: [
+          { p: "You don't have to read code yourself to have it checked. An AI assistant such as ChatGPT, Gemini or Claude can read One Dialer's code and answer your questions about it, in your own language." },
+          {
+            ol: [
+              "**Give it the code.** Paste the link to [One Dialer on GitHub]({repo}). If your assistant can't open links, download the code there (Code › Download ZIP) and upload it, or paste the [list of permissions]({repo}/blob/main/android/app/src/main/AndroidManifest.xml): it's short, and it's everything the app is allowed to do.",
+              "**Ask it plainly**, with questions like the ones below.",
+              "**Ask where it found each answer**, the file and the line, and look there yourself.",
+            ],
+          },
+          {
+            ul: [
+              "Does this app send my contacts, call history or phone numbers anywhere?",
+              "Which servers does this app connect to, and what does it send them?",
+              "Does this app show ads or track me?",
+              "Is there anything in this code that looks hidden or suspicious?",
+            ],
+          },
+          { p: "AI can get things wrong, and it only knows the code it's given. That's why it helps that the code is the same code [Google Play's version is built from](#built-in-public): what it reads is what's on your phone." },
+        ],
+      },
+      {
         id: "questions",
         title: "Still not sure?",
         blocks: [

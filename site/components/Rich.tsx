@@ -12,6 +12,10 @@ export function Rich({ text }: { text: string }) {
       <Link key={i} href={url}>
         {label}
       </Link>
+    ) : url.startsWith("#") ? (
+      <a key={i} href={url}>
+        {label}
+      </a>
     ) : (
       <a key={i} href={url} target="_blank" rel="noopener noreferrer">
         {label}

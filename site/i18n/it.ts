@@ -412,6 +412,29 @@ export const it: Dict = {
         ],
       },
       {
+        id: "ask-ai",
+        title: "Controlla con l'IA",
+        blocks: [
+          { p: "Non devi leggere il codice da solo per farlo controllare. Un assistente IA come ChatGPT, Gemini o Claude può leggere il codice di One Dialer e rispondere alle tue domande, nella tua lingua." },
+          {
+            ol: [
+              "**Dagli il codice.** Incolla il link a [One Dialer su GitHub]({repo}). Se il tuo assistente non apre i link, scarica lì il codice (Code › Download ZIP) e caricalo, oppure incolla l'[elenco delle autorizzazioni]({repo}/blob/main/android/app/src/main/AndroidManifest.xml): è breve, ed è tutto ciò che l'app può fare.",
+              "**Chiedi in modo semplice**, con domande come quelle qui sotto.",
+              "**Chiedi dove ha trovato ogni risposta**, il file e la riga, e controlla tu stesso.",
+            ],
+          },
+          {
+            ul: [
+              "Questa app invia i miei contatti, il registro chiamate o i numeri di telefono da qualche parte?",
+              "A quali server si collega questa app e cosa invia?",
+              "Questa app mostra pubblicità o mi traccia?",
+              "C'è qualcosa in questo codice che sembra nascosto o sospetto?",
+            ],
+          },
+          { p: "L'IA può sbagliare e conosce solo il codice che le dai. Per questo conta che sia lo stesso codice da cui viene [compilata la versione di Google Play](#built-in-public): ciò che legge è ciò che hai sul telefono." },
+        ],
+      },
+      {
         id: "questions",
         title: "Hai ancora dubbi?",
         blocks: [

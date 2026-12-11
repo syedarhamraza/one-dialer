@@ -412,6 +412,29 @@ export const de: Dict = {
         ],
       },
       {
+        id: "ask-ai",
+        title: "Mit KI prüfen",
+        blocks: [
+          { p: "Du musst den Code nicht selbst lesen, um ihn prüfen zu lassen. Ein KI-Assistent wie ChatGPT, Gemini oder Claude kann den Code von One Dialer lesen und deine Fragen dazu in deiner Sprache beantworten." },
+          {
+            ol: [
+              "**Gib ihm den Code.** Füge den Link zu [One Dialer auf GitHub]({repo}) ein. Wenn dein Assistent keine Links öffnen kann, lade den Code dort herunter (Code › Download ZIP) und lade ihn hoch, oder füge die [Liste der Berechtigungen]({repo}/blob/main/android/app/src/main/AndroidManifest.xml) ein: Sie ist kurz und enthält alles, was die App darf.",
+              "**Frag ganz direkt**, etwa so wie unten.",
+              "**Frag, wo er jede Antwort gefunden hat**, Datei und Zeile, und sieh selbst nach.",
+            ],
+          },
+          {
+            ul: [
+              "Sendet diese App meine Kontakte, meine Anrufliste oder Telefonnummern irgendwohin?",
+              "Mit welchen Servern verbindet sich diese App, und was sendet sie ihnen?",
+              "Zeigt diese App Werbung oder verfolgt sie mich?",
+              "Gibt es in diesem Code etwas, das versteckt oder verdächtig aussieht?",
+            ],
+          },
+          { p: "KI kann sich irren und kennt nur den Code, den sie bekommt. Darum zählt, dass es derselbe Code ist, aus dem die [Version bei Google Play gebaut wird](#built-in-public): Was sie liest, ist das, was auf deinem Handy ist." },
+        ],
+      },
+      {
         id: "questions",
         title: "Noch unsicher?",
         blocks: [

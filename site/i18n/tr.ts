@@ -412,6 +412,29 @@ export const tr: Dict = {
         ],
       },
       {
+        id: "ask-ai",
+        title: "Yapay zekâ ile kontrol edin",
+        blocks: [
+          { p: "Kodun kontrol edilmesi için onu kendiniz okumanız gerekmez. ChatGPT, Gemini veya Claude gibi bir yapay zekâ asistanı One Dialer'ın kodunu okuyup sorularınızı kendi dilinizde yanıtlayabilir." },
+          {
+            ol: [
+              "**Kodu verin.** [GitHub'daki One Dialer]({repo}) bağlantısını yapıştırın. Asistanınız bağlantı açamıyorsa kodu oradan indirip (Code › Download ZIP) yükleyin ya da [izinler listesini]({repo}/blob/main/android/app/src/main/AndroidManifest.xml) yapıştırın: kısadır ve uygulamanın yapmasına izin verilen her şey oradadır.",
+              "**Açıkça sorun**, aşağıdakiler gibi sorularla.",
+              "**Her yanıtı nerede bulduğunu sorun**, dosyayı ve satırı, ve oraya kendiniz bakın.",
+            ],
+          },
+          {
+            ul: [
+              "Bu uygulama kişilerimi, arama geçmişimi veya telefon numaralarını bir yere gönderiyor mu?",
+              "Bu uygulama hangi sunuculara bağlanıyor ve onlara ne gönderiyor?",
+              "Bu uygulama reklam gösteriyor mu ya da beni takip ediyor mu?",
+              "Bu kodda gizli veya şüpheli görünen bir şey var mı?",
+            ],
+          },
+          { p: "Yapay zekâ yanılabilir ve yalnızca kendisine verilen kodu bilir. Bu yüzden kodun, [Google Play sürümünün derlendiği](#built-in-public) kodla aynı olması önemlidir: okuduğu şey telefonunuzdakidir." },
+        ],
+      },
+      {
         id: "questions",
         title: "Hâlâ emin değil misiniz?",
         blocks: [
