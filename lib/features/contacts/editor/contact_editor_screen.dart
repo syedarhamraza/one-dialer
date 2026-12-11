@@ -394,8 +394,9 @@ class _ContactEditorScreenState extends State<ContactEditorScreen> {
   Widget build(BuildContext context) {
     final form = _form;
     final screen = PopScope(
-      // Unchanged, Android's back swipe drags the page away; with changes, back asks first.
-      canPop: !_dirty && !_saving,
+      // Unchanged, Android's back swipe drags the page away; with changes, back asks first. A page
+      // grown out of the + closes like Cancel instead, shrinking back into it.
+      canPop: !_dirty && !_saving && ModalRoute.of(context) is! GrowPageRoute,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) {
           _closing = true;
