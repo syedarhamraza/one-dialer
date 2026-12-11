@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
+import { type MouseEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { CheckIcon, GlobeIcon, ListIcon, XIcon } from "@phosphor-icons/react";
@@ -34,10 +34,15 @@ function usePanel() {
   return { open, setOpen, root, panel };
 }
 
-/** The panel under the header pill, in <body>: a blur nested in another blur only sees its parent, not the page. */
-function Panel({ id, panel, className, children }: { id: string; panel: RefObject<HTMLDivElement | null>; className: string; children: ReactNode }) {
+/** A header button's panel, in <body>: a blur nested in another blur only sees its parent, not the page. Right-aligned with the header unless `left` is given. */
+function Panel({ id, panel, className, left, children }: { id: string; panel: RefObject<HTMLDivElement | null>; className: string; left?: number; children: ReactNode }) {
   return createPortal(
-    <div ref={panel} id={id} className={`glass fixed top-20 right-[clamp(16px,4.4vw,64px)] z-50 rounded-[var(--radius-card)] p-2 ${className}`}>
+    <div
+      ref={panel}
+      id={id}
+      style={left === undefined ? undefined : { left }}
+      className={`glass fixed top-20 z-50 rounded-[var(--radius-card)] p-2 ${left === undefined ? "right-[clamp(16px,4.4vw,64px)]" : ""} ${className}`}
+    >
       {children}
     </div>,
     document.body,
@@ -80,10 +85,19 @@ export function MobileMenu({ links, open: openLabel, close: closeLabel }: { link
   );
 }
 
+const PANEL_WIDTH = 224; // w-56
+
 /** The header's language switch, a glass button of its own beside the pill: a globe (and the language's code from tablets up), opening the list of languages. */
 export function LanguageMenu({ languages, label }: { languages: LanguageLink[]; label: string }) {
   const { open, setOpen, root, panel } = usePanel();
   const current = languages.find((l) => l.current);
+  // Under the globe, its left edge on the button's, kept 16 px inside the screen.
+  const [left, setLeft] = useState(0);
+  const toggle = (e: MouseEvent<HTMLButtonElement>) => {
+    const { left: x } = e.currentTarget.getBoundingClientRect();
+    setLeft(Math.max(16, Math.min(x, document.documentElement.clientWidth - PANEL_WIDTH - 16)));
+    setOpen((o) => !o);
+  };
   return (
     <div ref={root}>
       <button
@@ -91,14 +105,14 @@ export function LanguageMenu({ languages, label }: { languages: LanguageLink[]; 
         aria-label={label}
         aria-expanded={open}
         aria-controls="language-menu"
-        onClick={() => setOpen((o) => !o)}
+        onClick={toggle}
         className="glass press inline-flex h-[52px] min-w-[52px] items-center justify-center gap-1.5 rounded-full px-4 text-[15px] text-ink-2 transition-colors hover:text-ink aria-expanded:text-ink max-md:px-0"
       >
         <GlobeIcon size={19} weight="bold" aria-hidden />
         <span className="text-[14px] font-semibold uppercase max-md:sr-only">{current?.lang}</span>
       </button>
       {open && (
-        <Panel id="language-menu" panel={panel} className="w-56">
+        <Panel id="language-menu" panel={panel} left={left} className="w-56">
           <nav aria-label={label}>
             {languages.map((l) => (
               <Link
