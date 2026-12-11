@@ -1,19 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { CheckIcon, CopyIcon } from "@phosphor-icons/react";
 
 /** A block of text to paste somewhere else (an AI prompt), with a button that copies it. */
 export function CopyPrompt({ text, copy, copied }: { text: string; copy: string; copied: string }) {
   const [done, setDone] = useState(false);
+  const pre = useRef<HTMLPreElement>(null);
   const onCopy = async () => {
-    await navigator.clipboard.writeText(text);
-    setDone(true);
-    setTimeout(() => setDone(false), 2000);
+    try {
+      await navigator.clipboard.writeText(text);
+      setDone(true);
+      setTimeout(() => setDone(false), 2000);
+    } catch {
+      // No clipboard access (blocked, or not https): select the text so it can be copied by hand.
+      if (pre.current) getSelection()?.selectAllChildren(pre.current);
+    }
   };
   return (
     <figure className="my-6 rounded-[var(--radius-card)] bg-card p-5 md:p-6">
-      <pre className="m-0 font-sans text-[15px] leading-[1.6] whitespace-pre-wrap text-ink-2 [overflow-wrap:anywhere]">{text}</pre>
+      <pre ref={pre} className="m-0 font-sans text-[15px] leading-[1.6] whitespace-pre-wrap text-ink-2 [overflow-wrap:anywhere]">{text}</pre>
       <button
         type="button"
         onClick={onCopy}
