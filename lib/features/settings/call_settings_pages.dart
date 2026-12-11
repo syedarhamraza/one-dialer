@@ -5,8 +5,11 @@ import '../../core/prefs/dialer_prefs.dart';
 import '../../core/telecom/telecom_bridge.dart';
 import '../../widgets/choice_row.dart';
 import '../../widgets/cos_subpage.dart';
+import '../../theme/one_ui_theme.dart';
 import '../../widgets/one_ui_group_card.dart';
+import '../../widgets/one_ui_radio.dart';
 import '../../widgets/one_ui_switch.dart';
+import '../../widgets/select_mark.dart';
 import '../../widgets/showcase_picker.dart';
 import '../in_call/call_background.dart';
 import '../in_call/call_controls.dart' show answerGreen, declineRed;
@@ -28,7 +31,10 @@ class _CallSettings {
       if (s['proximitySensor'] case final bool v) proximity.value = v;
       if (s['autoAnswer'] case final bool v) autoAnswer.value = v;
       if (s['autoAnswerDelay'] case final int v) delay.value = '$v';
-      if (s['announceCalls'] case final String v) announce.value = v;
+      // "headset" (Only with headphones) was Custom with both boxes ticked.
+      if (s['announceCalls'] case final String v) announce.value = v == 'headset' ? 'custom' : v;
+      if (s['announceBluetooth'] case final bool v) announceBluetooth.value = v;
+      if (s['announceWired'] case final bool v) announceWired.value = v;
       if (s['flashOnCall'] case final bool v) flash.value = v;
     });
   }
@@ -41,13 +47,27 @@ class _CallSettings {
   final autoAnswer = ValueNotifier(false);
   final delay = ValueNotifier<String?>('5');
   final announce = ValueNotifier('off');
+  final announceBluetooth = ValueNotifier(true);
+  final announceWired = ValueNotifier(true);
   final flash = ValueNotifier(false);
 
   bool _disposed = false;
 
   void dispose() {
     _disposed = true;
-    for (final n in [incomingStyle, answerInBanner, vibrate, speaker, proximity, autoAnswer, delay, announce, flash]) {
+    for (final n in [
+      incomingStyle,
+      answerInBanner,
+      vibrate,
+      speaker,
+      proximity,
+      autoAnswer,
+      delay,
+      announce,
+      announceBluetooth,
+      announceWired,
+      flash,
+    ]) {
       n.dispose();
     }
   }
@@ -129,7 +149,6 @@ class IncomingCallRemindersScreen extends StatefulWidget {
 
 class _IncomingCallRemindersScreenState extends State<IncomingCallRemindersScreen> {
   final _settings = _CallSettings();
-  final _announceKey = GlobalKey();
 
   /// Skins with their own flash notification, where ours would blink on top of it.
   static const _ownFlash = ['vivo', 'iqoo', 'oppo', 'oneplus', 'realme', 'samsung', 'xiaomi', 'honor', 'huawei'];
@@ -159,7 +178,7 @@ class _IncomingCallRemindersScreenState extends State<IncomingCallRemindersScree
   static Map<String, String> _announce(AppLocalizations l10n) => {
     'off': l10n.off,
     'always': l10n.always,
-    'headset': l10n.onlyWithHeadphones,
+    'custom': l10n.custom,
   };
 
   @override
@@ -235,18 +254,27 @@ class _IncomingCallRemindersScreenState extends State<IncomingCallRemindersScree
               ),
             ],
           ),
-        OneUIGroupCard(
-          items: [
-            choiceRow(
-              context,
-              title: context.l10n.announceCalls,
-              subtitle: context.l10n.announceCallsSubtitle,
-              anchor: _announceKey,
-              value: _settings.announce,
-              labels: _announce(context.l10n),
-              onPick: (v) => _settings.set(_settings.announce, 'announceCalls', v),
-            ),
-          ],
+        ValueListenableBuilder(
+          valueListenable: _settings.announce,
+          builder: (context, announce, _) => OneUIGroupCard(
+            items: [
+              OneUIGroupItem(
+                title: context.l10n.announceCalls,
+                subtitle: context.l10n.announceCallsSubtitle,
+                value: _announce(context.l10n)[announce],
+                onTap: () async {
+                  await Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => const AnnounceCallsScreen()));
+                  // The page saved its own choices; show them here.
+                  final s = await TelecomBridge.instance.getCallSettings();
+                  if (!mounted) return;
+                  if (s['announceCalls'] case final String v) {
+                    _settings.announce.value = v == 'headset' ? 'custom' : v;
+                  }
+                },
+              ),
+            ],
+          ),
         ),
         OneUIGroupCard(
           items: [
@@ -269,6 +297,77 @@ class _IncomingCallRemindersScreenState extends State<IncomingCallRemindersScree
           ],
         ),
       ],
+    );
+  }
+}
+
+/// Settings › Incoming call reminders › Announce incoming calls, ColorOS 17's page: a switch, then
+/// Always or Custom (when Bluetooth audio is connected, when headphones are plugged in).
+/// `CallAnnouncer.kt` speaks.
+class AnnounceCallsScreen extends StatefulWidget {
+  const AnnounceCallsScreen({super.key});
+
+  @override
+  State<AnnounceCallsScreen> createState() => _AnnounceCallsScreenState();
+}
+
+class _AnnounceCallsScreenState extends State<AnnounceCallsScreen> {
+  final _settings = _CallSettings();
+
+  @override
+  void dispose() {
+    _settings.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = _settings;
+    final l10n = context.l10n;
+    return ListenableBuilder(
+      listenable: Listenable.merge([s.announce, s.announceBluetooth, s.announceWired]),
+      builder: (context, _) {
+        final mode = s.announce.value;
+        final on = mode != 'off';
+        void pick(String v) => s.set(s.announce, 'announceCalls', v);
+        OneUIGroupItem radio(String value, String title) => OneUIGroupItem(
+          title: title,
+          onTap: () => pick(value),
+          trailing: OneUIRadio(isSelected: mode == value),
+        );
+        OneUIGroupItem check(IconData icon, String title, ValueNotifier<bool> box, String key) => OneUIGroupItem(
+          leading: Icon(icon, color: context.palette.textPrimary),
+          title: title,
+          onTap: () => s.set(box, key, !box.value),
+          trailing: SelectMark(selected: box.value, gap: 0),
+        );
+        return CosSubpage(
+          title: l10n.announceCalls,
+          children: [
+            OneUIGroupCard(
+              items: [
+                OneUIGroupItem(
+                  title: l10n.announceCalls,
+                  onTap: () => pick(on ? 'off' : 'always'),
+                  trailing: OneUISwitch(value: on, onChanged: (v) => pick(v ? 'always' : 'off')),
+                ),
+              ],
+            ),
+            if (on)
+              OneUIGroupCard(
+                headerTitle: l10n.whenToAnnounce,
+                items: [
+                  radio('always', l10n.always),
+                  radio('custom', l10n.custom),
+                  if (mode == 'custom') ...[
+                    check(Icons.bluetooth_rounded, l10n.announceOnBluetooth, s.announceBluetooth, 'announceBluetooth'),
+                    check(Icons.headphones_rounded, l10n.announceOnHeadphones, s.announceWired, 'announceWired'),
+                  ],
+                ],
+              ),
+          ],
+        );
+      },
     );
   }
 }

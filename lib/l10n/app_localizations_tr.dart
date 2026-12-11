@@ -1171,7 +1171,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get always => 'Her zaman';
 
   @override
-  String get onlyWithHeadphones => 'Yalnızca kulaklıkla';
+  String get whenToAnnounce => 'Ne zaman sesli bildirilsin';
+
+  @override
+  String get announceOnBluetooth => 'Bluetooth bağlıyken';
+
+  @override
+  String get announceOnHeadphones => 'Kulaklık takılıyken';
 
   @override
   String get incomingCallReminders => 'Gelen aramalar';

@@ -6,9 +6,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.media.AudioAttributes
 import android.media.AudioManager
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
@@ -18,15 +16,11 @@ import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.InCallService
 import android.telecom.VideoProfile
-import android.speech.tts.TextToSpeech
 import androidx.core.content.ContextCompat
 import io.flutter.FlutterInjector
 import io.flutter.embedding.engine.FlutterEngineCache
-import java.util.concurrent.Executors
-import com.syedarhamraza.dialer.AppLanguage
 import com.syedarhamraza.dialer.InCallActivity
 import com.syedarhamraza.dialer.InCallEngine
-import com.syedarhamraza.dialer.R
 
 /**
  * Telecom binds to this service for every call once the app holds the default dialer role.
@@ -34,11 +28,6 @@ import com.syedarhamraza.dialer.R
  * surfaces the UI; the screens themselves live in Flutter.
  */
 class DialerInCallService : InCallService() {
-    private companion object {
-        const val ANNOUNCE_EVERY_MS = 6000L
-    }
-
-
     private var proximityLock: PowerManager.WakeLock? = null
     private var pocketGuard = false
     private val handler = Handler(Looper.getMainLooper())
@@ -70,6 +59,8 @@ class DialerInCallService : InCallService() {
     override fun onCreate() {
         super.onCreate()
         CallManager.service = this
+        // A crash mid-announcement can't leave the ring volume lowered.
+        CallAnnouncer.restoreVolume(this)
         // Telecom binds before the first call: load Flutter's native library and snapshot in the
         // background now, so building the call screen's engine on a cold process waits less.
         FlutterInjector.instance().flutterLoader().startInitialization(applicationContext)
@@ -84,10 +75,8 @@ class DialerInCallService : InCallService() {
 
     override fun onDestroy() {
         CallFlash.stop()
+        CallAnnouncer.release(this)
         handler.removeCallbacksAndMessages(null)
-        // Runs after the service is gone; never let a late unbind take the process down with it.
-        onTts { runCatching { shutdown() } }
-        ttsThread.shutdown()
         CallManager.removeListener(onCallsChanged)
         RecorderCompanion.unwatch(this)
         unregisterReceiver(onUnlocked)
@@ -132,8 +121,7 @@ class DialerInCallService : InCallService() {
                 CallOpenTrace.mark("start_requested")
                 fallBackToBanner(id, call, secondChance = true)
             }
-            val announce = prefs["announceCalls"]
-            if (announce == "always" || (announce == "headset" && headsetConnected())) announce(call)
+            CallAnnouncer.start(this, call)
             if (prefs["autoAnswer"] == true && CallManager.all().size == 1 && headsetConnected()) {
                 handler.postDelayed({
                     if (CallManager.idOf(call) != null && CallManager.stateOf(call) == Call.STATE_RINGING) {
@@ -171,6 +159,7 @@ class DialerInCallService : InCallService() {
         CallManager.onCallRemoved(call)
         if (CallManager.all().none { (_, c) -> CallManager.stateOf(c) == Call.STATE_RINGING }) {
             CallFlash.stop()
+            CallAnnouncer.stop(this)
             VipRing.restore(this)
         }
         if (!CallManager.hasCalls) {
@@ -187,7 +176,7 @@ class DialerInCallService : InCallService() {
     fun onStateChanged(call: Call, from: Int?, to: Int) {
         if (from == Call.STATE_RINGING) {
             CallOpenTrace.ringingEnded(CallManager.idOf(call))
-            onTts { stop() }
+            CallAnnouncer.stop(this)
             CallFlash.stop()
             if (CallManager.all().none { (_, c) -> CallManager.stateOf(c) == Call.STATE_RINGING }) VipRing.restore(this)
         }
@@ -203,51 +192,13 @@ class DialerInCallService : InCallService() {
         ) setAudioRoute(CallAudioState.ROUTE_SPEAKER)
     }
 
-    @Volatile private var tts: TextToSpeech? = null
-
-    // TextToSpeech calls block on the speech engine (3 s seen on a MediaTek OPPO), so never on the main thread.
-    private val ttsThread = Executors.newSingleThreadExecutor()
-
-    /** Called from the main thread only, so the shutdown check can't race. */
-    private fun onTts(action: TextToSpeech.() -> Unit) {
-        if (!ttsThread.isShutdown) ttsThread.execute { tts?.action() }
-    }
-
-    /** Settings › Announce incoming calls: says who's calling, every few seconds while it rings. */
-    private fun announce(call: Call) {
-        val details = call.details
-        val res = AppLanguage.localized(this).resources
-        val text = res.getString(
-            R.string.announce_calling,
-            (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) details.contactDisplayName else null)
-                ?: details.callerDisplayName?.takeIf { it.isNotBlank() }
-                // Digit by digit, not "three billion…".
-                ?: details.handle?.schemeSpecificPart?.takeIf { it.isNotBlank() }?.toList()?.joinToString(" ")
-                ?: res.getString(R.string.unknown_caller),
-        )
-        val ringing = { CallManager.idOf(call) != null && CallManager.stateOf(call) == Call.STATE_RINGING }
-        val speak = object : Runnable {
-            override fun run() {
-                if (!ringing()) return
-                onTts { speak(text, TextToSpeech.QUEUE_FLUSH, null, "announce") }
-                handler.postDelayed(this, ANNOUNCE_EVERY_MS)
-            }
-        }
-        tts?.let { return speak.run() }
-        // Bound to the app, not this service: onDestroy's shutdown runs later on ttsThread, after
-        // Android already unbound the destroyed service's connections ("Service not registered").
-        tts = TextToSpeech(applicationContext) { status ->
-            if (status != TextToSpeech.SUCCESS) return@TextToSpeech
-            tts?.setAudioAttributes(
-                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
-            )
-            speak.run()
-        }
-    }
-
     private fun headsetConnected() = getSystemService(AudioManager::class.java)
         .getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { CallPrefs.isHeadset(it.type) }
+
+    /** The user silenced the ringer (a volume or power key): the announcement goes quiet too. */
+    override fun onSilenceRinger() {
+        CallAnnouncer.stop(this)
+    }
 
     /** TelecomManager.showInCallScreen (the return-to-call banner) lands here; without it nothing opens. */
     override fun onBringToForeground(showDialpad: Boolean) {

@@ -44,7 +44,8 @@ The UI is laid out for English lengths; check these on the phone in Italian, esp
 | `backUpRestore`, `autoBackup`, `backupFootnote` and the other `backup*` keys | Settings › Backup e ripristino; "backup" kept as Android's Italian uses it. |
 | `contactsMerged` ★ | `=1` means one *group* merged ("Contatti uniti"). |
 | `selectedCount`, `foundCount` | Masculine plural agreement (selezionati, trovati). |
-| `announce_calling` (`values-it`) | Spoken by text-to-speech: "{name} ti sta chiamando". TTS speaks in the phone's TTS language, not the app's. |
+| `announce_calling` (`values-it`) | Spoken by text-to-speech: "{name} ti sta chiamando", in the app's language (English when the phone has no Italian voice). |
+| `whenToAnnounce`, `announceOnBluetooth`, `announceOnHeadphones` | Settings › Announce incoming calls (ColorOS 17's page): "Quando annunciare", then two checkboxes under Personalizzato: "Con il Bluetooth connesso", "Con le cuffie collegate". |
 | `quick_replies` (`values-it`) | Android's Italian quick responses; only shown until the user edits the list. |
 | `durationHoursMinutes/MinutesSeconds/Seconds` | "1 h 2 min", "3 min 5 s" |
 | `tapRecentCall`, `chooseSimForCalls` | Setting titles phrased as nouns ("Tocco su una chiamata recente"). |
@@ -77,7 +78,8 @@ Written to each language's AOSP Dialer and Contacts terms (glossaries in `docs/l
 | `answerVerb`, `declineVerb`, `swipeUpHint`, `swipeUpDownHint` | Screen-reader hint built from a verb: de "um anzunehmen", tr "yanıtlamak için". |
 | `sameAsKeypad` | Shortened to fit as a grey value: "Wie Wähltastatur", "Как на клавиатуре". |
 | `quick_replies` (`values-xx`) | Android's default quick responses in each language; only shown until edited. |
-| `announce_calling` (`values-xx`) | Spoken by text-to-speech in the phone's TTS language. |
+| `announce_calling` (`values-xx`) | Spoken by text-to-speech in the app's language (English when the phone has no voice for it). |
+| `whenToAnnounce`, `announceOnBluetooth`, `announceOnHeadphones` | Settings › Announce incoming calls: the "When to announce" header and the two Custom checkboxes. Custom reuses `custom` (ru "Свой вариант"); check it reads right here. |
 | `swapVideos` | Screen reader only: the video call's camera tile, which swaps your picture and theirs. |
 | `callButtonLabels*`, `callScreenDetails*`, `proximitySensor*` | Call screen switches: "Proximity sensor" should match Android's own name in each language (de Annäherungssensor, ru Датчик приближения); the details subtitle lists what hides and that the timer stays. |
 | `simpleKeypad`, `simpleKeypadSubtitle` | Settings › Keypad switch (ColorOS 17's Simple dial pad): keys drawn without their button backgrounds; use the keypad term the other keypad strings use. |

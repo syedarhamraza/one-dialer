@@ -20,7 +20,9 @@ object CallPrefs {
         "proximitySensor" to true, // screen off at the ear during a call (DialerInCallService)
         "autoAnswer" to false,
         "autoAnswerDelay" to 5, // seconds
-        "announceCalls" to "off", // "always", or "headset" (only with headphones)
+        "announceCalls" to "off", // "always" or "custom" (CallAnnouncer; "headset" before, read as "custom")
+        "announceBluetooth" to true, // custom: when Bluetooth audio is connected
+        "announceWired" to true, // custom: when headphones are plugged in
         "flashOnCall" to false, // blink the camera flash while a call rings (CallFlash)
         "autoRecordMode" to "off", // "all", "unknown" (no contact) or "contacts" (RecordRules; needs the companion)
         "recordContacts" to "[]", // contact ids (JSON) recorded in "contacts" mode

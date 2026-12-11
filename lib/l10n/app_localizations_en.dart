@@ -1170,7 +1170,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get always => 'Always';
 
   @override
-  String get onlyWithHeadphones => 'Only with headphones';
+  String get whenToAnnounce => 'When to announce';
+
+  @override
+  String get announceOnBluetooth => 'When connected to Bluetooth';
+
+  @override
+  String get announceOnHeadphones => 'When headphones are plugged in';
 
   @override
   String get incomingCallReminders => 'Incoming calls';
