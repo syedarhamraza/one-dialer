@@ -267,12 +267,16 @@ body {
     h1.stage-word [data-seg] {
       display: block;
     }
+    /* The screen dashes get their own row under the Play button: side by side, a longer label (Russian) ran under them. */
     .stage-copy {
       right: var(--pad);
+      bottom: calc(var(--pad) + 34px);
       width: auto;
     }
     .stage-index {
-      bottom: calc(var(--pad) + 4px);
+      right: auto;
+      left: calc(var(--pad) - 8px);
+      bottom: calc(var(--pad) - 10px);
     }
   }
 
@@ -424,12 +428,14 @@ body {
     font-weight: 600;
     color: var(--color-ink);
   }
-  .policy a {
+  .policy a,
+  .faq p a {
     color: var(--color-accent);
     text-decoration: underline 1px;
     text-underline-offset: 4px;
   }
-  .policy a:hover {
+  .policy a:hover,
+  .faq p a:hover {
     color: var(--color-ink);
   }
   .policy table {
