@@ -82,7 +82,7 @@ Written to each language's AOSP Dialer and Contacts terms (glossaries in `docs/l
 | `whenToAnnounce`, `announceOnBluetooth`, `announceOnHeadphones` | Settings › Announce incoming calls: the "When to announce" header and the two Custom checkboxes. Custom reuses `custom` (ru "Свой вариант"); check it reads right here. |
 | `swapVideos` | Screen reader only: the video call's camera tile, which swaps your picture and theirs. |
 | `callButtonLabels*`, `callScreenDetails*`, `proximitySensor*` | Call screen switches: "Proximity sensor" should match Android's own name in each language (de Annäherungssensor, ru Датчик приближения); the details subtitle lists what hides and that the timer stays. |
-| `simpleKeypad`, `simpleKeypadSubtitle` | Settings › Keypad switch (ColorOS 17's Simple dial pad): keys drawn without their button backgrounds; use the keypad term the other keypad strings use. |
+| `simpleKeypad`, `keypadStyleButtons`, `keypadStyleSimple` | Settings › Keypad picker (ColorOS 17's Simple dial pad): keys on their button backgrounds (Buttons) or without them (Simple); `simpleKeypad` is the settings search name. The two labels sit under small phones, so keep them one short word; use the keypad term the other keypad strings use. |
 | `keypadLatinLetters` | Settings › Language switch, shown only in Russian: Latin letters (ABC) beside the Cyrillic ones on the keypad keys; ru "Показывать ABC на клавиатуре". |
 
 | `onboarding*`, `feedbackTypeTitle`, `feedbackBug`, `feedbackIdea`, `feedbackQuestion` | First-run pages and the feedback type picker, added after the four languages; de "Los geht’s", ru "Под себя". |

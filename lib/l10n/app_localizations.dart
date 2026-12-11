@@ -4180,11 +4180,17 @@ abstract class AppLocalizations {
   /// **'Simple keypad'**
   String get simpleKeypad;
 
-  /// No description provided for @simpleKeypadSubtitle.
+  /// No description provided for @keypadStyleButtons.
   ///
   /// In en, this message translates to:
-  /// **'Keys without button backgrounds'**
-  String get simpleKeypadSubtitle;
+  /// **'Buttons'**
+  String get keypadStyleButtons;
+
+  /// No description provided for @keypadStyleSimple.
+  ///
+  /// In en, this message translates to:
+  /// **'Simple'**
+  String get keypadStyleSimple;
 
   /// No description provided for @keypadSettings.
   ///

@@ -2373,7 +2373,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get simpleKeypad => 'Tastierino semplice';
 
   @override
-  String get simpleKeypadSubtitle => 'Tasti senza sfondo';
+  String get keypadStyleButtons => 'Pulsanti';
+
+  @override
+  String get keypadStyleSimple => 'Semplice';
 
   @override
   String get keypadSettings => 'Tastierino';
