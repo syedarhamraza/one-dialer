@@ -114,6 +114,9 @@ class AppLocalizationsTr extends AppLocalizations {
       'Dili Android ayarlarından seçin';
 
   @override
+  String get keypadLatinLetters => 'Tuş takımında ABC göster';
+
+  @override
   String get call => 'Ara';
 
   @override

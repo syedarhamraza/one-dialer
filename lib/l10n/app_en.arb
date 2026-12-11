@@ -50,6 +50,7 @@
   "settingsLanguageSystem": "Same as phone",
   "settingsAndroidLanguage": "Android language settings",
   "settingsAndroidLanguageSubtitle": "Choose the language in Android's settings",
+  "keypadLatinLetters": "Show ABC on keypad",
   "call": "Call",
   "message": "Message",
   "add": "Add",

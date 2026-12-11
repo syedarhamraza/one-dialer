@@ -879,10 +879,13 @@ class _Keypad extends StatelessWidget {
                           else if (letters.isNotEmpty)
                             Transform.translate(
                               offset: const Offset(0, -_letterPull / 2),
-                              child: Text(
-                                keyLetters(digit, letters, context.l10n.localeName),
-                                maxLines: 1,
-                                style: TextStyle(fontSize: 12.5, color: context.palette.textSecondary),
+                              child: ValueListenableBuilder(
+                                valueListenable: DialerPrefs.instance.keypadLatin,
+                                builder: (context, showLatin, _) => Text(
+                                  keyLetters(digit, letters, context.l10n.localeName, showLatin: showLatin),
+                                  maxLines: 1,
+                                  style: TextStyle(fontSize: 12.5, color: context.palette.textSecondary),
+                                ),
                               ),
                             ),
                         ],
