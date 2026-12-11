@@ -2409,7 +2409,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get simpleKeypad => 'Простая клавиатура';
 
   @override
-  String get simpleKeypadSubtitle => 'Кнопки без фона';
+  String get keypadStyleButtons => 'Кнопки';
+
+  @override
+  String get keypadStyleSimple => 'Простая';
 
   @override
   String get keypadSettings => 'Клавиатура';

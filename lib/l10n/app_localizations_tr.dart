@@ -2367,7 +2367,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get simpleKeypad => 'Sade tuş takımı';
 
   @override
-  String get simpleKeypadSubtitle => 'Arka plansız tuşlar';
+  String get keypadStyleButtons => 'Düğmeler';
+
+  @override
+  String get keypadStyleSimple => 'Sade';
 
   @override
   String get keypadSettings => 'Tuş takımı';

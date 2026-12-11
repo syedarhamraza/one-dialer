@@ -2390,7 +2390,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get simpleKeypad => 'Teclado simple';
 
   @override
-  String get simpleKeypadSubtitle => 'Teclas sin fondo';
+  String get keypadStyleButtons => 'Botones';
+
+  @override
+  String get keypadStyleSimple => 'Simple';
 
   @override
   String get keypadSettings => 'Teclado';

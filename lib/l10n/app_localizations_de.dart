@@ -2391,7 +2391,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get simpleKeypad => 'Einfache Wähltastatur';
 
   @override
-  String get simpleKeypadSubtitle => 'Tasten ohne Hintergrund';
+  String get keypadStyleButtons => 'Tasten';
+
+  @override
+  String get keypadStyleSimple => 'Einfach';
 
   @override
   String get keypadSettings => 'Wähltastatur';
