@@ -25,7 +25,10 @@ async function policy() {
   const updated = /^_Last updated: (.+)_\s*$/m.exec(md)?.[1];
   const sections: { id: string; title: string }[] = [];
   const body = md.replace(/^# .*\r?\n/, "").replace(/^_Last updated: .+_\s*$/m, "");
-  const html = (await marked.parse(body)).replace(/<h2>(.*?)<\/h2>/g, (_, title: string) => {
+  const html = (await marked.parse(body))
+    // The policy links this site by its full URL (it's also read on GitHub); here those links stay on the server showing it.
+    .replaceAll('href="https://syedarhamraza.github.io/one-dialer/', 'href="/one-dialer/')
+    .replace(/<h2>(.*?)<\/h2>/g, (_, title: string) => {
     const id = slug(title);
     sections.push({ id, title });
     return `<h2 id="${id}">${title}</h2>`;

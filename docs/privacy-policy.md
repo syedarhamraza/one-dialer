@@ -1,6 +1,6 @@
 # One Dialer — Privacy Policy
 
-_Last updated: 25 November 2026_
+_Last updated: 11 December 2026_
 
 One Dialer is a phone app for Android made by Syed Arham Raza. This policy explains what the app accesses and what it does with it.
 
@@ -38,6 +38,12 @@ The app also sends usage statistics to Firebase Analytics (Google): when the app
 The app also sends limited performance diagnostics when it detects a severe slowdown or suspected freeze. You can send recent diagnostics yourself using Settings › Help & feedback › Report lag. These reports include screen and action names, performance timings, visual-effects settings, how many taps reached the app (counts only, never where you tapped), the device's chip, device and app versions, and a technical stack trace when available. Random report and session IDs help match a report to your feedback. They do not contain dialled digits, phone numbers, contact names or IDs, call history, or messages.
 
 Pending diagnostics are stored privately on the phone, excluded from backups, for up to 24 hours (removed on the next maintenance pass while the app is running), with a limit of 20 reports and 256 KB. Firebase may retain a report locally after accepting it and upload it later when a connection is available. A queued confirmation does not mean the server has received the report. Automatic reporting is rate-limited to avoid excessive collection.
+
+## Check it yourself
+
+You don't have to take this policy's word for it. One Dialer is open source: all of its code is public [on GitHub](https://github.com/syedarhamraza/one-dialer), and the version on Google Play is built from that code on GitHub's own servers, with a public log.
+
+[Is One Dialer safe?](https://syedarhamraza.github.io/one-dialer/safety/) lists what the app can and can't do on your phone, and shows how to check every statement in this policy without trusting the developer: in your phone's permission settings, in the Data safety section on Google Play, or by watching the app's connections with a network monitor.
 
 ## Children
 

@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRightIcon, CaretDownIcon, GooglePlayLogoIcon, UsersThreeIcon } from "@phosphor-icons/react/dist/ssr";
 import { Footer } from "@/components/Footer";
+import { Rich } from "@/components/Rich";
 import { EffectsPicker, Keypad } from "@/components/Keypad";
 import { Motion } from "@/components/Motion";
 import { PlayButton } from "@/components/PlayButton";
@@ -219,7 +220,9 @@ export function Home({ lang }: { lang: Lang }) {
                     <CaretDownIcon size={16} weight="bold" />
                   </span>
                 </summary>
-                <p className="max-w-[60ch] pb-7 text-[17px] leading-relaxed text-ink-2">{f.a}</p>
+                <p className="max-w-[60ch] pb-7 text-[17px] leading-relaxed text-ink-2">
+                  <Rich text={f.a} />
+                </p>
               </details>
             ))}
           </div>

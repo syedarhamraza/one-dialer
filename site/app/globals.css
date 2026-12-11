@@ -424,12 +424,14 @@ body {
     font-weight: 600;
     color: var(--color-ink);
   }
-  .policy a {
+  .policy a,
+  .faq p a {
     color: var(--color-accent);
     text-decoration: underline 1px;
     text-underline-offset: 4px;
   }
-  .policy a:hover {
+  .policy a:hover,
+  .faq p a:hover {
     color: var(--color-ink);
   }
   .policy table {
