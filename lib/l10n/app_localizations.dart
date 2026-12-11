@@ -4162,6 +4162,18 @@ abstract class AppLocalizations {
   /// **'Only on phones with two SIMs'**
   String get keypadSimButtonsOneSim;
 
+  /// No description provided for @simpleKeypad.
+  ///
+  /// In en, this message translates to:
+  /// **'Simple keypad'**
+  String get simpleKeypad;
+
+  /// No description provided for @simpleKeypadSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keys without button backgrounds'**
+  String get simpleKeypadSubtitle;
+
   /// No description provided for @keypadSettings.
   ///
   /// In en, this message translates to:

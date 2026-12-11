@@ -676,6 +676,8 @@
   "keypadSimButtons": "Zwei Anruftasten",
   "keypadSimButtonsSubtitle": "Eine für jede SIM, statt einer einzelnen Anruftaste",
   "keypadSimButtonsOneSim": "Nur auf Telefonen mit zwei SIMs",
+  "simpleKeypad": "Einfache Wähltastatur",
+  "simpleKeypadSubtitle": "Tasten ohne Hintergrund",
   "keypadSettings": "Wähltastatur",
   "keypadSettingsSubtitle": "Zwei Anruftasten, Kurzwahl",
   "phoneDefaultSim": "Standard-SIM des Telefons",

@@ -105,7 +105,7 @@ List<SettingsEntry> settingsIndex(AppLocalizations l10n, {bool recorder = false,
     l10n.keypadSettings,
     page(const KeypadSettingsScreen()),
     subtitle: l10n.keypadSettingsSubtitle,
-    rows: [l10n.keypadSimButtons],
+    rows: [l10n.keypadSimButtons, l10n.simpleKeypad],
   );
   entries.add(SettingsEntry(l10n.speedDial, '$making › ${l10n.keypadSettings}', page(const SpeedDialScreen())));
 

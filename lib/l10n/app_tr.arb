@@ -676,6 +676,8 @@
   "keypadSimButtons": "İki Ara düğmesi",
   "keypadSimButtonsSubtitle": "Tek bir Ara düğmesi yerine her SIM için bir tane",
   "keypadSimButtonsOneSim": "Yalnızca iki SIM'li telefonlarda",
+  "simpleKeypad": "Sade tuş takımı",
+  "simpleKeypadSubtitle": "Arka plansız tuşlar",
   "keypadSettings": "Tuş takımı",
   "keypadSettingsSubtitle": "İki Ara düğmesi, hızlı arama",
   "phoneDefaultSim": "Telefonun varsayılan SIM'i",

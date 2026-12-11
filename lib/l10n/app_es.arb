@@ -676,6 +676,8 @@
   "keypadSimButtons": "Dos botones de llamada",
   "keypadSimButtonsSubtitle": "Uno por cada SIM, en lugar de un solo botón de llamada",
   "keypadSimButtonsOneSim": "Solo en teléfonos con dos SIM",
+  "simpleKeypad": "Teclado simple",
+  "simpleKeypadSubtitle": "Teclas sin fondo",
   "keypadSettings": "Teclado",
   "keypadSettingsSubtitle": "Dos botones de llamada, marcación rápida",
   "phoneDefaultSim": "SIM predeterminada del teléfono",

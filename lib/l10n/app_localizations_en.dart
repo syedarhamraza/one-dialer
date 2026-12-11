@@ -2332,6 +2332,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get keypadSimButtonsOneSim => 'Only on phones with two SIMs';
 
   @override
+  String get simpleKeypad => 'Simple keypad';
+
+  @override
+  String get simpleKeypadSubtitle => 'Keys without button backgrounds';
+
+  @override
   String get keypadSettings => 'Keypad';
 
   @override
