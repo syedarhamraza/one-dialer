@@ -1,6 +1,8 @@
 import 'package:dialer/app/layout.dart';
 import 'package:dialer/core/contacts/contacts_repository.dart';
 import 'package:dialer/features/keypad/keypad_screen.dart';
+import 'package:dialer/features/recents/call_log.dart';
+import 'package:dialer/features/recents/call_log_repository.dart';
 import 'package:dialer/theme/one_ui_theme.dart';
 import 'package:dialer/core/prefs/dialer_prefs.dart';
 import 'package:flutter/material.dart';
@@ -74,6 +76,32 @@ void main() {
     final s25 = await keyRatio(const Size(360, 780));
     expect(s25.width, closeTo(vivo.width, .005));
     expect(s25.height, closeTo(vivo.height, .005));
+  });
+
+  testWidgets('an unsaved number from Recents still offers to save it; a contact does not', (tester) async {
+    CallLogRepository.instance.calls.value = [
+      CallLogEntry(id: 1, number: '03001234567', type: CallType.incoming, date: DateTime(2026)),
+    ];
+    addTearDown(() => CallLogRepository.instance.calls.value = []);
+    final input = ValueNotifier('03001234567');
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: OneUITheme.darkTheme,
+        home: Scaffold(
+          body: KeypadScreen(open: ValueNotifier(true), input: input),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('New contact'), findsOneWidget);
+    expect(find.text('Add to existing contact'), findsOneWidget);
+    expect(find.textContaining('03001234567', findRichText: true), findsWidgets);
+
+    input.value = '0333123450';
+    await tester.pumpAndSettle();
+    expect(find.text('New contact'), findsNothing);
   });
 
   testWidgets('Back and the dialpad pill hide the keys; reopening keeps the number', (tester) async {
