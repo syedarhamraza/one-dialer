@@ -251,6 +251,12 @@ class _KeypadSettingsScreenState extends State<KeypadSettingsScreen> {
                 subtitle: dual ? l10n.keypadSimButtonsSubtitle : l10n.keypadSimButtonsOneSim,
                 enabled: dual,
               ),
+              switchRow(
+                l10n.simpleKeypad,
+                prefs.simpleKeypad,
+                prefs.setSimpleKeypad,
+                subtitle: l10n.simpleKeypadSubtitle,
+              ),
               OneUIGroupItem(
                 title: l10n.speedDial,
                 onTap: () =>

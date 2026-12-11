@@ -675,6 +675,8 @@
   "keypadSimButtons": "Two Call buttons",
   "keypadSimButtonsSubtitle": "One for each SIM, instead of a single Call button",
   "keypadSimButtonsOneSim": "Only on phones with two SIMs",
+  "simpleKeypad": "Simple keypad",
+  "simpleKeypadSubtitle": "Keys without button backgrounds",
   "keypadSettings": "Keypad",
   "keypadSettingsSubtitle": "Two Call buttons, speed dial",
   "phoneDefaultSim": "Phone's default SIM",

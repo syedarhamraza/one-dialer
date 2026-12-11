@@ -2358,6 +2358,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get keypadSimButtonsOneSim => 'Nur auf Telefonen mit zwei SIMs';
 
   @override
+  String get simpleKeypad => 'Einfache Wähltastatur';
+
+  @override
+  String get simpleKeypadSubtitle => 'Tasten ohne Hintergrund';
+
+  @override
   String get keypadSettings => 'Wähltastatur';
 
   @override

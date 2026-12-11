@@ -2377,6 +2377,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get keypadSimButtonsOneSim => 'Только на телефонах с двумя SIM';
 
   @override
+  String get simpleKeypad => 'Простая клавиатура';
+
+  @override
+  String get simpleKeypadSubtitle => 'Кнопки без фона';
+
+  @override
   String get keypadSettings => 'Клавиатура';
 
   @override

@@ -675,6 +675,8 @@
   "keypadSimButtons": "Две кнопки вызова",
   "keypadSimButtonsSubtitle": "По одной на каждую SIM вместо одной кнопки вызова",
   "keypadSimButtonsOneSim": "Только на телефонах с двумя SIM",
+  "simpleKeypad": "Простая клавиатура",
+  "simpleKeypadSubtitle": "Кнопки без фона",
   "keypadSettings": "Клавиатура",
   "keypadSettingsSubtitle": "Две кнопки вызова, быстрый набор",
   "phoneDefaultSim": "SIM по умолчанию в телефоне",

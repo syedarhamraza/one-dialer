@@ -925,6 +925,8 @@ class _Pill extends StatelessWidget {
   final bool lit;
   final Widget child;
 
+  static final _look = Listenable.merge([OneUIEffectsController.instance, DialerPrefs.instance.simpleKeypad]);
+
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
@@ -936,12 +938,14 @@ class _Pill extends StatelessWidget {
     child: Listener(
       onPointerDown: onDown == null ? null : (_) => onDown!(),
       child: ListenableBuilder(
-        listenable: OneUIEffectsController.instance,
+        listenable: _look,
         builder: (context, _) {
           final fx = OneUIEffectsController.instance;
           if (lit) return LitButton(color: color, shape: const StadiumBorder(), child: _ink());
           // White glass keys in light mode press dark.
           final light = context.palette.isLight;
+          // Simple keypad: no body, only the press highlight.
+          if (DialerPrefs.instance.simpleKeypad.value) return _ink(light: light);
           return PressGlow(
             // Below full visual effects light mode is flat One UI: no shadows.
             shadows: context.palette.isLight && fx.isFull ? OneUIPalette.lightGlassShadow : null,

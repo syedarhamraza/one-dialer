@@ -2337,6 +2337,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get keypadSimButtonsOneSim => 'Yalnızca iki SIM\'li telefonlarda';
 
   @override
+  String get simpleKeypad => 'Sade tuş takımı';
+
+  @override
+  String get simpleKeypadSubtitle => 'Arka plansız tuşlar';
+
+  @override
   String get keypadSettings => 'Tuş takımı';
 
   @override

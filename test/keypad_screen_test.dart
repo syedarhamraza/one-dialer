@@ -1,7 +1,9 @@
 import 'package:dialer/app/layout.dart';
 import 'package:dialer/core/contacts/contacts_repository.dart';
+import 'package:dialer/features/in_call/call_controls.dart';
 import 'package:dialer/features/keypad/keypad_screen.dart';
 import 'package:dialer/theme/one_ui_theme.dart';
+import 'package:dialer/widgets/press_glow.dart';
 import 'package:dialer/core/prefs/dialer_prefs.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -74,6 +76,26 @@ void main() {
     final s25 = await keyRatio(const Size(360, 780));
     expect(s25.width, closeTo(vivo.width, .005));
     expect(s25.height, closeTo(vivo.height, .005));
+  });
+
+  testWidgets('Simple keypad drops the key bodies but keeps the lit Call button', (tester) async {
+    addTearDown(() => DialerPrefs.instance.simpleKeypad.value = false);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: OneUITheme.darkTheme,
+        home: Scaffold(
+          body: KeypadScreen(open: ValueNotifier(true), input: ValueNotifier('')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(CallBodyArtwork), findsWidgets);
+    DialerPrefs.instance.simpleKeypad.value = true;
+    await tester.pump();
+    expect(find.byType(CallBodyArtwork), findsNothing);
+    expect(find.byType(LitButton), findsOneWidget);
   });
 
   testWidgets('Back and the dialpad pill hide the keys; reopening keeps the number', (tester) async {

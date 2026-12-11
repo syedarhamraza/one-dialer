@@ -230,6 +230,10 @@ class DialerPrefs {
   /// as before this was its own setting.
   final keypadSimButtons = ValueNotifier<bool?>(null);
 
+  /// Settings › Keypad › Simple keypad: the keypad's keys without their bodies (ColorOS 17's
+  /// Simple dial pad); the Call button keeps its own.
+  final simpleKeypad = ValueNotifier(false);
+
   // Settings › Keypad & recents, quick calling (all off by default): a call button on Calls and
   // Contacts rows, swipe right to call / left to message.
   final rowCallButton = ValueNotifier(false);
@@ -303,6 +307,7 @@ class DialerPrefs {
       if (old == 'menu') keypadSimButtons.value = false;
     }
     keypadSimButtons.value = await _prefs.getBool('keypad_sim_buttons') ?? keypadSimButtons.value;
+    simpleKeypad.value = await _prefs.getBool('simple_keypad') ?? false;
   }
 
   /// Settings › "Appearance": `system`, `light` or `dark`.
@@ -655,6 +660,11 @@ class DialerPrefs {
   Future<void> setKeypadSimButtons(bool value) async {
     keypadSimButtons.value = value;
     await _prefs.setBool('keypad_sim_buttons', value);
+  }
+
+  Future<void> setSimpleKeypad(bool value) async {
+    simpleKeypad.value = value;
+    await _prefs.setBool('simple_keypad', value);
   }
 
   /// Settings › Software update › Auto download (an `AutoUpdateCheck` name); null = never.
