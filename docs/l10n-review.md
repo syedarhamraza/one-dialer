@@ -61,6 +61,7 @@ The UI is laid out for English lengths; check these on the phone in Italian, esp
 | `splashIcon*` | Display & effects: "Icona app all'avvio" (the launch splash's icon switch). |
 | `blocklist*`, `allowlist*`, `blockCalls`, `blockMessages*`, `blockByPrefix`, `numberPrefix`, `startsWith`, `removeFromBlocklist/Allowlist`, `noNumbers`, `none` | Block & filter: "Lista bloccati" / "Lista consentiti" (ColorOS's Italian may say "Lista nera" / "Lista bianca"), "Blocca per prefisso". |
 | `mergeDuplicatedNames/Numbers`, `manuallyMergeDuplicates`, `mergeManually`, `manualMergingDetails`, `nameRequired`, `numbersSelectMany`, `mergeDeletesNumbers`, `sameNumberContacts`, `sameNameContacts`, `groupCount`, `searchContactNumbers` | Merge duplicates and the number picker: "Unisci manualmente", "Dettagli unione manuale", "Numero (puoi sceglierne più di uno)". |
+| `site/i18n/*.ts`: `nav.menu`, `nav.closeMenu` | The website's menu button on phones (screen readers only): it "Menu" / "Chiudi menu", ru "Меню" / "Закрыть меню", es "Menú" / "Cerrar menú", tr "Menü" / "Menüyü kapat", de "Menü" / "Menü schließen". |
 
 ## Russian, Spanish, Turkish, German
 

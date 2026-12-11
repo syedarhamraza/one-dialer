@@ -22,6 +22,9 @@ export const en = {
     getApp: "Get the app",
     joinBeta: "Join the beta",
     beta: "Beta",
+    // The header's menu button on phones, for screen readers.
+    menu: "Menu",
+    closeMenu: "Close menu",
   },
   stage: {
     // The three words of the first screen's headline; the last one is green.

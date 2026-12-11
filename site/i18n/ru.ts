@@ -20,6 +20,9 @@ export const ru: Dict = {
     getApp: "Скачать",
     joinBeta: "В бету",
     beta: "Бета",
+    // The header's menu button on phones, for screen readers.
+    menu: "Меню",
+    closeMenu: "Закрыть меню",
   },
   stage: {
     headline: ["Звонки,", "в", "стекле."],
