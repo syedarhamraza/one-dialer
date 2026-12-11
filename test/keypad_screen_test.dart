@@ -24,12 +24,16 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('com.syedarhamraza.dialer/telecom');
   final nativeCalls = <MethodCall>[];
+  var chatApps = <Map<String, Object?>>[];
   setUp(() {
     SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
     nativeCalls.clear();
+    chatApps = [];
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
       nativeCalls.add(call);
       if (call.method == 'getSims') return [];
+      if (call.method == 'getChatAppsForNumber') return chatApps;
+      if (call.method == 'openChatByNumber') return true;
       if (call.method == 'formatAsYouType') {
         final n = call.arguments['number'] as String;
         return n.length > 4 ? '${n.substring(0, 4)} ${n.substring(4)}' : n;
@@ -120,10 +124,52 @@ void main() {
     expect(find.text('New contact'), findsOneWidget);
     expect(find.text('Add to existing contact'), findsOneWidget);
     expect(find.textContaining('03001234567', findRichText: true), findsWidgets);
+    expect(find.text('Call logs'), findsOneWidget);
+    expect(find.textContaining('Incoming call ·'), findsOneWidget);
 
     input.value = '0333123450';
     await tester.pumpAndSettle();
     expect(find.text('New contact'), findsNothing);
+  });
+
+  testWidgets('a whole number offers a chat in each installed app; a partial one only SMS', (tester) async {
+    // A phone's height, so the rows sit above the keypad sheet.
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    chatApps = [
+      {'label': 'WhatsApp', 'pkg': 'com.whatsapp', 'icon': null},
+      {'label': 'Telegram', 'pkg': 'org.telegram.messenger', 'icon': null},
+    ];
+    final input = ValueNotifier('03001234567');
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: OneUITheme.darkTheme,
+        home: Scaffold(
+          body: KeypadScreen(open: ValueNotifier(true), input: input),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('New contact'), findsOneWidget);
+    expect(find.text('Send message'), findsOneWidget);
+    expect(find.byTooltip('WhatsApp'), findsOneWidget);
+    expect(find.byTooltip('Telegram'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Telegram'));
+    await tester.pumpAndSettle();
+    final open = nativeCalls.singleWhere((c) => c.method == 'openChatByNumber');
+    expect(open.arguments, {'number': '03001234567', 'pkg': 'org.telegram.messenger'});
+
+    // Too short to be a whole number: the keypad doesn't even ask.
+    nativeCalls.clear();
+    input.value = '0300';
+    await tester.pumpAndSettle();
+    expect(find.text('Send message'), findsOneWidget); // SMS still reaches any number
+    expect(find.byTooltip('WhatsApp'), findsNothing);
+    expect(nativeCalls.where((c) => c.method == 'getChatAppsForNumber'), isEmpty);
   });
 
   testWidgets('Back and the dialpad pill hide the keys; reopening keeps the number', (tester) async {

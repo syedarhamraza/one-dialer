@@ -7,7 +7,10 @@ import '../core/prefs/dialer_prefs.dart';
 /// The contact's photo, or ColorOS 17's solid colour circle with the name's first letter
 /// ("Aamir Zaman" → "A"). Unsaved numbers and hidden callers get ColorOS's grey silhouette.
 class LetterAvatar extends StatelessWidget {
-  const LetterAvatar({super.key, required this.name, this.size = 42, this.photo});
+  const LetterAvatar({super.key, required this.name, this.size = defaultSize, this.photo});
+
+  /// The lists' avatar size; rows without an avatar keep a column this wide so labels line up.
+  static const defaultSize = 42.0;
 
   final String name;
   final Uint8List? photo;

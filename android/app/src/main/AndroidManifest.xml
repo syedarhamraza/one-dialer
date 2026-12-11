@@ -183,6 +183,7 @@
         <!-- Messaging apps shown on the contact page (their icons need package visibility) -->
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
+        <package android:name="org.telegram.messenger" />
         <!-- Google Meet, for the call screen's Video button -->
         <package android:name="com.google.android.apps.tachyon" />
         <!-- One Recorder, the sideloaded companion that records calls (telecom/RecorderCompanion.kt) -->
