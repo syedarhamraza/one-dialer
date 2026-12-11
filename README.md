@@ -103,7 +103,13 @@ It needs Android 10 or newer.
 
 ## Privacy
 
-No ads, no accounts and no servers of its own. Your call log, contacts and notes never leave the phone. The only data sent anywhere is crash and lag diagnostics (Firebase Crashlytics), which contain no numbers, names or call history. Details: [privacy policy](https://syedarhamraza.github.io/one-dialer/privacy/).
+No ads, no accounts and no servers of its own. One Dialer never sends your call log, contacts or notes anywhere. What it does send:
+
+- **Crash and slowdown reports** to Firebase Crashlytics, and **usage statistics** (installs, sessions, app version, phone model, country) to Firebase Analytics. Neither contains numbers, names or call history.
+- **Google Play's own requests**, when it checks for an update or you leave a tip.
+- **A request for release notes** to this project's website, when an update is available.
+
+Android's own backup, if you use it, can also include One Dialer's settings and call notes. Details: [privacy policy](https://syedarhamraza.github.io/one-dialer/privacy/) and [Is it safe?](https://syedarhamraza.github.io/one-dialer/safety/).
 
 ## Permissions
 
