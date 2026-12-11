@@ -1,7 +1,7 @@
 // The site's English text: the reference every other language in this folder follows, key for key.
 // In the recorder guide, **bold** and `code` mark up words (components/Rich.tsx); {name} is filled in.
 
-export type Block = { p: string } | { ul: string[] } | { ol: string[] };
+export type Block = { p: string } | { ul: string[] } | { ol: string[] } | { prompt: string };
 
 export const en = {
   meta: {
@@ -371,6 +371,8 @@ export const en = {
       "Show you ads or track you for them. It has no ads and doesn't use your advertising ID.",
     ],
     toc: "On this page",
+    copy: "Copy prompt",
+    copied: "Copied",
     sections: [
       {
         id: "open-source",
@@ -426,10 +428,12 @@ export const en = {
           {
             ol: [
               "**Give it the code.** Paste the link to [One Dialer on GitHub]({repo}). If your assistant can't open links, download the code there (Code › Download ZIP) and upload it, or paste the [list of permissions]({repo}/blob/main/android/app/src/main/AndroidManifest.xml): it's short, and it's everything the app is allowed to do.",
-              "**Ask it plainly**, with questions like the ones below.",
-              "**Ask where it found each answer**, the file and the line, and look there yourself.",
+              "**Paste the prompt below**, or ask in your own words.",
+              "**Check its answers.** The prompt asks it to name the file and line for each one: look there yourself.",
             ],
           },
+          { prompt: "I want to know if the Android app One Dialer is safe to use. Its source code is public: {repo}\n\nThe app's own code is in lib/ (the Flutter interface) and android/ (the Kotlin layer that talks to Android's phone system). The permissions it asks for are listed in android/app/src/main/AndroidManifest.xml.\n\nPlease read the code and tell me:\n1. Every permission the app has, and what the code actually uses it for.\n2. Every server the app connects to, and exactly what data it sends there.\n3. Whether my contacts, call history, phone numbers, messages, location or call audio are ever sent off the phone, or saved where other apps could read them.\n4. Which third-party libraries or services receive any data, and what they receive.\n5. Anything hidden or obfuscated, code downloaded and run later, or behaviour that doesn't match what the app says it does.\n\nFor every answer, name the file and line you found it in. Then give me a short verdict in plain words, and list anything you couldn't check. If you can't open the code, say so instead of guessing." },
+          { p: "Then ask anything else you want to know, for example:" },
           {
             ul: [
               "Does this app send my contacts, call history or phone numbers anywhere?",

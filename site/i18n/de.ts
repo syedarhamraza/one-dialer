@@ -364,6 +364,8 @@ export const de: Dict = {
       "Dir Werbung zeigen oder dich dafür verfolgen. Es hat keine Werbung und nutzt deine Werbe-ID nicht.",
     ],
     toc: "Auf dieser Seite",
+    copy: "Prompt kopieren",
+    copied: "Kopiert",
     sections: [
       {
         id: "open-source",
@@ -419,10 +421,12 @@ export const de: Dict = {
           {
             ol: [
               "**Gib ihm den Code.** Füge den Link zu [One Dialer auf GitHub]({repo}) ein. Wenn dein Assistent keine Links öffnen kann, lade den Code dort herunter (Code › Download ZIP) und lade ihn hoch, oder füge die [Liste der Berechtigungen]({repo}/blob/main/android/app/src/main/AndroidManifest.xml) ein: Sie ist kurz und enthält alles, was die App darf.",
-              "**Frag ganz direkt**, etwa so wie unten.",
-              "**Frag, wo er jede Antwort gefunden hat**, Datei und Zeile, und sieh selbst nach.",
+              "**Füge den Prompt unten ein**, oder frag mit deinen eigenen Worten.",
+              "**Prüf die Antworten.** Der Prompt bittet um Datei und Zeile zu jeder: Sieh dort selbst nach.",
             ],
           },
+          { prompt: "Ich möchte wissen, ob die Android-App One Dialer sicher ist. Ihr Quellcode ist öffentlich: {repo}\n\nDer Code der App liegt in lib/ (die Flutter-Oberfläche) und android/ (die Kotlin-Schicht, die mit dem Telefonsystem von Android spricht). Die Berechtigungen, die sie anfordert, stehen in android/app/src/main/AndroidManifest.xml.\n\nBitte lies den Code und sag mir:\n1. Jede Berechtigung der App und wofür der Code sie tatsächlich nutzt.\n2. Jeden Server, mit dem sich die App verbindet, und welche Daten sie genau dorthin sendet.\n3. Ob meine Kontakte, meine Anrufliste, Telefonnummern, Nachrichten, mein Standort oder der Ton von Anrufen jemals das Handy verlassen oder dort gespeichert werden, wo andere Apps sie lesen können.\n4. Welche Bibliotheken oder Dienste von Drittanbietern Daten bekommen, und welche.\n5. Alles Versteckte oder Verschleierte, Code, der später heruntergeladen und ausgeführt wird, oder Verhalten, das nicht zu dem passt, was die App angibt.\n\nNenne bei jeder Antwort die Datei und die Zeile, in der du sie gefunden hast. Gib mir dann ein kurzes Fazit in einfachen Worten und liste auf, was du nicht prüfen konntest. Wenn du den Code nicht öffnen kannst, sag das, statt zu raten." },
+          { p: "Frag dann alles, was du wissen willst, zum Beispiel:" },
           {
             ul: [
               "Sendet diese App meine Kontakte, meine Anrufliste oder Telefonnummern irgendwohin?",

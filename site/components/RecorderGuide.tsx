@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CaretLeftIcon, CheckIcon, DownloadSimpleIcon, MinusIcon } from "@phosphor-icons/react/dist/ssr";
+import { CopyPrompt } from "@/components/CopyPrompt";
 import { Footer } from "@/components/Footer";
 import { Rich } from "@/components/Rich";
 import { SmoothScroll } from "@/components/SmoothScroll";
@@ -32,8 +33,10 @@ export function Card({ title, items, good }: { title: string; items: string[]; g
   );
 }
 
-export function Blocks({ blocks }: { blocks: Block[] }) {
+/** A page's text blocks. `copy` labels the button of a prompt block. */
+export function Blocks({ blocks, copy }: { blocks: Block[]; copy?: { copy: string; copied: string } }) {
   return blocks.map((b, i) => {
+    if ("prompt" in b) return <CopyPrompt key={i} text={b.prompt} copy={copy?.copy ?? ""} copied={copy?.copied ?? ""} />;
     if ("p" in b)
       return (
         <p key={i}>

@@ -364,6 +364,8 @@ export const it: Dict = {
       "Mostrarti pubblicità o tracciarti per la pubblicità. Non ha pubblicità e non usa il tuo ID pubblicità.",
     ],
     toc: "In questa pagina",
+    copy: "Copia prompt",
+    copied: "Copiato",
     sections: [
       {
         id: "open-source",
@@ -419,10 +421,12 @@ export const it: Dict = {
           {
             ol: [
               "**Dagli il codice.** Incolla il link a [One Dialer su GitHub]({repo}). Se il tuo assistente non apre i link, scarica lì il codice (Code › Download ZIP) e caricalo, oppure incolla l'[elenco delle autorizzazioni]({repo}/blob/main/android/app/src/main/AndroidManifest.xml): è breve, ed è tutto ciò che l'app può fare.",
-              "**Chiedi in modo semplice**, con domande come quelle qui sotto.",
-              "**Chiedi dove ha trovato ogni risposta**, il file e la riga, e controlla tu stesso.",
+              "**Incolla il prompt qui sotto**, oppure chiedi con parole tue.",
+              "**Controlla le risposte.** Il prompt gli chiede il file e la riga di ognuna: guarda lì tu stesso.",
             ],
           },
+          { prompt: "Voglio sapere se l'app Android One Dialer è sicura da usare. Il suo codice sorgente è pubblico: {repo}\n\nIl codice dell'app è in lib/ (l'interfaccia Flutter) e android/ (la parte in Kotlin che dialoga con il sistema telefonico di Android). Le autorizzazioni che chiede sono elencate in android/app/src/main/AndroidManifest.xml.\n\nLeggi il codice e dimmi:\n1. Ogni autorizzazione dell'app, e per cosa la usa davvero il codice.\n2. Ogni server a cui l'app si collega, e quali dati esattamente invia.\n3. Se i miei contatti, il registro chiamate, i numeri di telefono, i messaggi, la posizione o l'audio delle chiamate escono mai dal telefono, o vengono salvati dove altre app potrebbero leggerli.\n4. Quali librerie o servizi di terze parti ricevono dati, e quali.\n5. Qualsiasi cosa nascosta od offuscata, codice scaricato ed eseguito in seguito, o comportamenti diversi da ciò che l'app dichiara.\n\nPer ogni risposta indica il file e la riga in cui l'hai trovata. Poi dammi un breve giudizio in parole semplici ed elenca ciò che non sei riuscito a verificare. Se non riesci ad aprire il codice, dillo invece di tirare a indovinare." },
+          { p: "Poi chiedi tutto ciò che vuoi sapere, per esempio:" },
           {
             ul: [
               "Questa app invia i miei contatti, il registro chiamate o i numeri di telefono da qualche parte?",

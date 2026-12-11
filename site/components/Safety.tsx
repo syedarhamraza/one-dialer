@@ -10,7 +10,8 @@ import { EMAIL, PLAY_URL, REPO_URL } from "@/app/links";
 import { type Block, DICTS, type Lang, alternates, fill, href } from "@/i18n";
 
 const LINKS = { repo: REPO_URL, play: PLAY_URL, email: EMAIL };
-const withLinks = (b: Block): Block => ("p" in b ? { p: fill(b.p, LINKS) } : "ul" in b ? { ul: b.ul.map((s) => fill(s, LINKS)) } : { ol: b.ol.map((s) => fill(s, LINKS)) });
+const withLinks = (b: Block): Block =>
+  "prompt" in b ? { prompt: fill(b.prompt, LINKS) } : "p" in b ? { p: fill(b.p, LINKS) } : "ul" in b ? { ul: b.ul.map((s) => fill(s, LINKS)) } : { ol: b.ol.map((s) => fill(s, LINKS)) };
 
 export function safetyMetadata(lang: Lang): Metadata {
   const t = DICTS[lang].meta;
@@ -57,7 +58,7 @@ export function Safety({ lang }: { lang: Lang }) {
             {t.sections.map((s) => (
               <Fragment key={s.id}>
                 <h2 id={s.id}>{s.title}</h2>
-                <Blocks blocks={s.blocks.map(withLinks)} />
+                <Blocks blocks={s.blocks.map(withLinks)} copy={t} />
               </Fragment>
             ))}
           </article>

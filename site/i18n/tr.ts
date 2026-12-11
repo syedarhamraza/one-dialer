@@ -364,6 +364,8 @@ export const tr: Dict = {
       "Size reklam gösteremez veya reklam için sizi izleyemez. Reklamı yoktur ve reklam kimliğinizi kullanmaz.",
     ],
     toc: "Bu sayfada",
+    copy: "İstemi kopyala",
+    copied: "Kopyalandı",
     sections: [
       {
         id: "open-source",
@@ -419,10 +421,12 @@ export const tr: Dict = {
           {
             ol: [
               "**Kodu verin.** [GitHub'daki One Dialer]({repo}) bağlantısını yapıştırın. Asistanınız bağlantı açamıyorsa kodu oradan indirip (Code › Download ZIP) yükleyin ya da [izinler listesini]({repo}/blob/main/android/app/src/main/AndroidManifest.xml) yapıştırın: kısadır ve uygulamanın yapmasına izin verilen her şey oradadır.",
-              "**Açıkça sorun**, aşağıdakiler gibi sorularla.",
-              "**Her yanıtı nerede bulduğunu sorun**, dosyayı ve satırı, ve oraya kendiniz bakın.",
+              "**Aşağıdaki istemi yapıştırın** ya da kendi sözlerinizle sorun.",
+              "**Yanıtlarını kontrol edin.** İstem, her yanıt için dosyayı ve satırı belirtmesini ister: oraya kendiniz bakın.",
             ],
           },
+          { prompt: "Android uygulaması One Dialer'ın kullanmak için güvenli olup olmadığını öğrenmek istiyorum. Kaynak kodu herkese açık: {repo}\n\nUygulamanın kendi kodu lib/ (Flutter arayüzü) ve android/ (Android'in telefon sistemiyle konuşan Kotlin katmanı) klasörlerinde. İstediği izinler android/app/src/main/AndroidManifest.xml dosyasında listeleniyor.\n\nLütfen kodu oku ve bana şunları söyle:\n1. Uygulamanın sahip olduğu her izin ve kodun onu gerçekte ne için kullandığı.\n2. Uygulamanın bağlandığı her sunucu ve oraya tam olarak hangi verileri gönderdiği.\n3. Kişilerim, arama geçmişim, telefon numaraları, mesajlar, konum veya arama sesi hiç telefondan dışarı gönderiliyor mu, ya da başka uygulamaların okuyabileceği bir yere kaydediliyor mu.\n4. Hangi üçüncü taraf kütüphanelerin veya hizmetlerin veri aldığı ve ne aldıkları.\n5. Gizlenmiş veya karartılmış (obfuscated) her şey, sonradan indirilip çalıştırılan kod ya da uygulamanın söylediğiyle uyuşmayan davranışlar.\n\nHer yanıt için onu bulduğun dosyayı ve satırı belirt. Sonra sade bir dille kısa bir değerlendirme yap ve kontrol edemediğin şeyleri listele. Kodu açamıyorsan tahmin etmek yerine bunu söyle." },
+          { p: "Sonra merak ettiğiniz her şeyi sorun, örneğin:" },
           {
             ul: [
               "Bu uygulama kişilerimi, arama geçmişimi veya telefon numaralarını bir yere gönderiyor mu?",
