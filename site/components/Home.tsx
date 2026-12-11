@@ -118,6 +118,7 @@ export function Home({ lang }: { lang: Lang }) {
               { label: t.nav.whatsNew, href: "#whats-new" },
               { label: t.nav.recorder, href: href(lang, "/recorder/") },
               { label: t.nav.privacy, href: "/privacy/" },
+              { label: t.footer.safety, href: href(lang, "/safety/") },
               { label: "GitHub", href: REPO_URL, external: true },
             ]}
           />
