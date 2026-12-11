@@ -13,7 +13,7 @@ export function CopyPrompt({ text, copy, copied }: { text: string; copy: string;
   };
   return (
     <figure className="my-6 rounded-[var(--radius-card)] bg-card p-5 md:p-6">
-      <pre className="m-0 font-sans text-[15px] leading-[1.6] whitespace-pre-wrap text-ink-2">{text}</pre>
+      <pre className="m-0 font-sans text-[15px] leading-[1.6] whitespace-pre-wrap text-ink-2 [overflow-wrap:anywhere]">{text}</pre>
       <button
         type="button"
         onClick={onCopy}
