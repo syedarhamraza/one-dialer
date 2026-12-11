@@ -75,13 +75,22 @@ class TelecomBridge {
   Future<Uint8List?> takePhoto() => _methods.invokeMethod<Uint8List>('takePhoto');
 
   // Contact extras (ContactExtras.kt)
-  /// WhatsApp / WhatsApp Business chat rows for a contact: label, dataId, mimeType, icon (PNG bytes).
+  /// WhatsApp / WhatsApp Business / Telegram chat rows for a contact: label, dataId, mimeType, icon (PNG bytes).
   Future<List<Map<Object?, Object?>>> getMessagingApps(String contactId) async =>
       await _methods.invokeListMethod<Map<Object?, Object?>>('getMessagingApps', {'contactId': contactId}) ?? const [];
 
   /// The contact's video-call rows, one per app (WhatsApp, Telegram, Meet...): label, dataId, mimeType.
   Future<List<Map<Object?, Object?>>> getVideoApps(String contactId) async =>
       await _methods.invokeListMethod<Map<Object?, Object?>>('getVideoApps', {'contactId': contactId}) ?? const [];
+
+  /// The installed chat apps (WhatsApp, WhatsApp Business, Telegram) that can open a chat with a typed
+  /// [number]: label, pkg, icon (PNG bytes). Empty when the number can't be placed internationally.
+  Future<List<Map<Object?, Object?>>> getChatAppsForNumber(String number) async =>
+      await _methods.invokeListMethod<Map<Object?, Object?>>('getChatAppsForNumber', {'number': number}) ?? const [];
+
+  /// Opens app [pkg]'s chat with [number] by its own link. False when nothing opened.
+  Future<bool> openChatByNumber(String number, String pkg) async =>
+      await _methods.invokeMethod<bool>('openChatByNumber', {'number': number, 'pkg': pkg}) ?? false;
 
   /// Opens [contactId]'s [mimeType] app row (read again natively; [dataId] is the page's copy, null
   /// for a WhatsApp chat by number). False when nothing opened.

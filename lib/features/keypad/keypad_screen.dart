@@ -20,10 +20,13 @@ import '../contacts/contact_details_screen.dart';
 import '../recents/call_details_screen.dart';
 import '../recents/call_log.dart';
 import '../recents/call_log_repository.dart';
+import '../recents/recents_screen.dart' show callTypeLabel;
 import 'special_codes.dart';
 import 'speed_dial_screen.dart';
 import '../../widgets/call_glass.dart';
+import '../../widgets/call_glyph.dart';
 import '../../widgets/letter_avatar.dart';
+import '../../widgets/one_ui_toast.dart';
 import '../../widgets/place_call.dart';
 import '../../widgets/press_glow.dart';
 import '../../widgets/rise_route.dart';
@@ -121,8 +124,10 @@ class _KeypadScreenState extends State<KeypadScreen> with WidgetsBindingObserver
       if (mounted && sims.length > 1) setState(() => _sims = sims);
     });
     widget.input.addListener(_syncField);
+    widget.input.addListener(_findChatApps);
     _field.addListener(_onFieldChanged);
     _syncField();
+    _findChatApps();
     WidgetsBinding.instance.addObserver(this);
     widget.open.addListener(_fillFromClipboard);
     _fillFromClipboard();
@@ -154,6 +159,8 @@ class _KeypadScreenState extends State<KeypadScreen> with WidgetsBindingObserver
     WidgetsBinding.instance.removeObserver(this);
     widget.open.removeListener(_fillFromClipboard);
     widget.input.removeListener(_syncField);
+    widget.input.removeListener(_findChatApps);
+    _chatApps.dispose();
     _field.dispose();
     _fieldFocus.dispose();
     super.dispose();
@@ -214,6 +221,21 @@ class _KeypadScreenState extends State<KeypadScreen> with WidgetsBindingObserver
     }
     _pendingCursor = start + text.length;
     widget.input.value = raw.replaceRange(start, end, text);
+  }
+
+  /// The chat apps (WhatsApp, Telegram...) that can message the typed number, with the number they're for.
+  final _chatApps = ValueNotifier<(String, List<Map<Object?, Object?>>)>(('', const []));
+
+  /// Asks which chat apps can message the typed number; a late answer for an older number is dropped.
+  Future<void> _findChatApps() async {
+    final number = widget.input.value;
+    // Too short to be a whole number: no app could place it, so don't ask.
+    if (number.replaceAll(RegExp(r'\D'), '').length < 6) {
+      if (_chatApps.value.$2.isNotEmpty) _chatApps.value = (number, const []);
+      return;
+    }
+    final apps = await _telecom.getChatAppsForNumber(number).catchError((Object _) => <Map<Object?, Object?>>[]);
+    if (mounted && widget.input.value == number) _chatApps.value = (number, apps);
   }
 
   /// The last search, so showing/hiding the sheet or opening a menu doesn't search again.
@@ -394,16 +416,20 @@ class _KeypadScreenState extends State<KeypadScreen> with WidgetsBindingObserver
                                 valueListenable: ContactsRepository.instance.contacts,
                                 builder: (context, contacts, _) => ValueListenableBuilder<List<CallLogEntry>>(
                                   valueListenable: CallLogRepository.instance.calls,
-                                  builder: (context, calls, _) => _Results(
-                                    number: number,
-                                    matches: _matches(number, contacts, calls),
-                                    expanded: !open,
-                                    bottomPadding: open ? sheetHeight : clearance,
-                                    onScroll: _collapse,
-                                    onPick: (m) {
-                                      widget.input.value = m.number;
-                                      _show();
-                                    },
+                                  builder: (context, calls, _) => ValueListenableBuilder(
+                                    valueListenable: _chatApps,
+                                    builder: (context, chats, _) => _Results(
+                                      number: number,
+                                      matches: _matches(number, contacts, calls),
+                                      chatApps: chats.$1 == number ? chats.$2 : const [],
+                                      expanded: !open,
+                                      bottomPadding: open ? sheetHeight : clearance,
+                                      onScroll: _collapse,
+                                      onPick: (m) {
+                                        widget.input.value = m.number;
+                                        _show();
+                                      },
+                                    ),
                                   ),
                                 ),
                               ),
@@ -501,6 +527,7 @@ class _Results extends StatelessWidget {
   const _Results({
     required this.number,
     required this.matches,
+    required this.chatApps,
     required this.onPick,
     required this.onScroll,
     required this.expanded,
@@ -509,6 +536,9 @@ class _Results extends StatelessWidget {
 
   final String number;
   final List<T9Match> matches;
+
+  /// Chat apps that can message [number] (label, pkg, icon), each a "Message on …" row.
+  final List<Map<Object?, Object?>> chatApps;
   final ValueChanged<T9Match> onPick;
   final VoidCallback onScroll;
   final bool expanded;
@@ -518,20 +548,41 @@ class _Results extends StatelessWidget {
   Widget build(BuildContext context) {
     // Nothing saved matches (no results, or only unsaved numbers from Recents): offer to save
     // the number first, as ColorOS does.
-    final saveRows = matches.every((m) => m.entry is RecentNumber)
-        ? [
-            _SaveRow(
-              icon: Icons.person_add_alt_outlined,
-              label: context.l10n.newContact,
-              onTap: () => openContactEditor(context, number: number),
-            ),
-            _SaveRow(
-              icon: Icons.save_outlined,
-              label: context.l10n.addToExistingContact,
-              onTap: () => addToExistingContact(context, number),
-            ),
-          ]
-        : const <Widget>[];
+    final unsaved = matches.every((m) => m.entry is RecentNumber);
+    final topRows = <Widget>[
+      if (unsaved) ...[
+        _SaveRow(
+          icon: Icons.person_add_alt_1_rounded, // the details pages' Add glyph
+          label: context.l10n.newContact,
+          onTap: () => openContactEditor(context, number: number),
+        ),
+        _SaveRow(
+          icon: Icons.contacts_rounded,
+          label: context.l10n.addToExistingContact,
+          onTap: () => addToExistingContact(context, number),
+        ),
+      ],
+      // One row for every way to message it: the row is SMS, the round buttons each chat app
+      // that can reach a whole number (saved or not).
+      if (unsaved || chatApps.isNotEmpty)
+        _SaveRow(
+          icon: Icons.chat_rounded, // the contact page's Message icon
+          label: context.l10n.sendMessage,
+          onTap: () => openOrToast(context, () => TelecomBridge.instance.sendSms(number)),
+          trailing: chatApps.isEmpty
+              ? null
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [for (final app in chatApps) _ChatAppButton(number: number, app: app)],
+                ),
+        ),
+      // The unsaved number's own calls follow under a heading, so they read as a separate list.
+      if (unsaved && matches.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(76, 18, 20, 4),
+          child: Text(context.l10n.callLogs, style: TextStyle(fontSize: 14, color: context.palette.textSecondary)),
+        ),
+    ];
     return NotificationListener<ScrollStartNotification>(
       onNotification: (notification) {
         if (notification.dragDetails != null && !expanded) {
@@ -542,10 +593,10 @@ class _Results extends StatelessWidget {
       child: ListView.builder(
         key: ValueKey(expanded),
         padding: EdgeInsets.only(top: 4, bottom: bottomPadding),
-        itemCount: saveRows.length + matches.length,
+        itemCount: topRows.length + matches.length,
         itemBuilder: (context, i) {
-          if (i < saveRows.length) return saveRows[i];
-          final m = i - saveRows.length;
+          if (i < topRows.length) return topRows[i];
+          final m = i - topRows.length;
           return Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -561,9 +612,12 @@ class _Results extends StatelessWidget {
 
 /// A ColorOS list row: outlined icon, label, chevron, and a divider under the label.
 class _SaveRow extends StatelessWidget {
-  const _SaveRow({required this.icon, required this.label, required this.onTap});
+  const _SaveRow({required this.icon, required this.label, required this.onTap, this.trailing});
 
   final IconData icon;
+
+  /// In the chevron's place (the chat apps' buttons).
+  final Widget? trailing;
   final String label;
   final VoidCallback onTap;
 
@@ -576,8 +630,13 @@ class _SaveRow extends StatelessWidget {
       padding: const EdgeInsets.only(left: 20),
       child: Row(
         children: [
-          Icon(icon, size: 26, color: context.palette.textPrimary),
-          const SizedBox(width: 20),
+          // As wide as a result's avatar, so labels start where the results' names do.
+          SizedBox(
+            width: LetterAvatar.defaultSize,
+            // CallGlyph: our own artwork where the details pages use it (Message), else the icon.
+            child: CallGlyph(icon, size: 26, color: context.palette.textPrimary),
+          ),
+          const SizedBox(width: 14),
           Expanded(
             child: Container(
               height: 60,
@@ -595,7 +654,7 @@ class _SaveRow extends StatelessWidget {
                       style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w500, letterSpacing: -0.2),
                     ),
                   ),
-                  Icon(Icons.chevron_right_rounded, color: context.palette.textSecondary),
+                  trailing ?? Icon(Icons.chevron_right_rounded, color: context.palette.textSecondary),
                 ],
               ),
             ),
@@ -608,6 +667,31 @@ class _SaveRow extends StatelessWidget {
 
 /// A T9 match laid out like a Calls row: avatar, name, and the number below, with the
 /// matched part in blue.
+/// A chat app (WhatsApp, Telegram...) as a round button that opens its chat with [number].
+class _ChatAppButton extends StatelessWidget {
+  const _ChatAppButton({required this.number, required this.app});
+
+  final String number;
+  final Map<Object?, Object?> app;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = app['icon'];
+    return IconButton(
+      tooltip: app['label']! as String,
+      onPressed: () async {
+        final opened = await TelecomBridge.instance
+            .openChatByNumber(number, app['pkg']! as String)
+            .catchError((Object _) => false, test: (e) => e is PlatformException);
+        if (!opened && context.mounted) OneUIToast.show(context, context.l10n.couldNotOpenApp);
+      },
+      icon: icon is Uint8List
+          ? ClipOval(child: Image.memory(icon, width: 30, height: 30))
+          : Icon(CupertinoIcons.chat_bubble, size: 26, color: context.palette.textPrimary),
+    );
+  }
+}
+
 class _ResultTile extends StatelessWidget {
   const _ResultTile({required this.match, required this.onTap});
 
@@ -641,8 +725,19 @@ class _ResultTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Unsaved numbers (from Recents) are named by their number; show it once.
-                  if (name == match.number)
+                  // Unsaved numbers (from Recents) are named by their number; show it once, with
+                  // their latest call under it, so it's clear why the number is listed.
+                  if (match.entry case RecentNumber(:final call)) ...[
+                    _highlighted(name, match.numberRange, nameStyle, highlight),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${callTypeLabel(context.l10n, call.type)} · '
+                      '${dayLabel(context.l10n, call.date, DateTime.now())}, ${timeLabel(context.l10n, call.date)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 14, color: context.palette.textSecondary),
+                    ),
+                  ] else if (name == match.number)
                     _highlighted(name, match.numberRange, nameStyle, highlight)
                   else ...[
                     _highlighted(name, match.nameRange, nameStyle, highlight),

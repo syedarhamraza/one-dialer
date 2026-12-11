@@ -228,6 +228,14 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
             }
             "getMessagingApps" -> inBackground(result) { ContactExtras.messagingApps(context, call.argument<String>("contactId")!!) }
             "getVideoApps" -> inBackground(result) { ContactExtras.videoApps(context, call.argument<String>("contactId")!!) }
+            "getChatAppsForNumber" -> inBackground(result) { ContactExtras.chatAppsForNumber(context, call.argument<String>("number")!!) }
+            "openChatByNumber" -> {
+                runCatching {
+                    ContactExtras.openChatByNumber(context, call.argument<String>("number")!!, call.argument<String>("pkg")!!) { opened ->
+                        result.success(opened)
+                    }
+                }.onFailure { result.error("NO_APP", it.message, null) }
+            }
             "openContactData" -> {
                 runCatching {
                     ContactExtras.openData(

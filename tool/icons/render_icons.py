@@ -252,10 +252,22 @@ arrow('<circle cx="12" cy="12" r="7.5"/><path d="M6.7 17.3L17.3 6.7"/>', "arrow_
 
 
 # The details page's Add tile: a solid person with a plus, beside the Call and Message glyphs.
-glyph('<g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="1.2" stroke-linejoin="round">'
+# The person is centred (it lines up with the glyphs above and below it); the plus is a badge at its
+# top right, cut clear of the head.
+glyph('<mask id="a"><rect width="24" height="24" fill="#fff"/>'
+      '<path d="M20.5 3.6V8.4M18.1 6H22.9" stroke="#000" stroke-width="4.3" stroke-linecap="round"/></mask>'
+      '<g mask="url(#a)"><g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="1.2" stroke-linejoin="round" transform="translate(3 0)">'
       '<circle cx="9" cy="7.6" r="4.1"/>'
-      '<path d="M1.8 20.2C1.8 16.3 5 13.8 9 13.8S16.2 16.3 16.2 20.2V21H1.8Z"/></g>'
-      '<path d="M19.6 6V13M16.1 9.5H23.1" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round"/>', "add_contact")
+      '<path d="M1.8 20.2C1.8 16.3 5 13.8 9 13.8S16.2 16.3 16.2 20.2V21H1.8Z"/></g></g>'
+      '<path d="M20.5 3.6V8.4M18.1 6H22.9" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round"/>', "add_contact")
+# The keypad's Add to existing contact: a solid contact card (a person cut out of it, the binder's
+# rings above and below), from the same set as Add and Message.
+glyph('<mask id="c"><rect width="24" height="24" fill="#fff"/>'
+      '<circle cx="12" cy="10" r="2.6"/>'
+      '<path d="M7.4 16.8C7.4 14.6 9.5 13.5 12 13.5S16.6 14.6 16.6 16.8Z"/></mask>'
+      '<g mask="url(#c)" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="1.2" stroke-linejoin="round">'
+      '<rect x="2" y="5.2" width="20" height="13.6" rx="3.8"/></g>'
+      '<path d="M4.6 2.2H19.4M4.6 21.8H19.4" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>', "add_to_contact")
 
 
 # One Recorder (companion/): Phone's Glossy tile with a glossy sound wave (rounded bars) in
