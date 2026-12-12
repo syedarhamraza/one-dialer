@@ -29,7 +29,7 @@ export function Footer({ recorder = true, lang = "en", page }: { recorder?: bool
           </a>
         </div>
       </div>
-      <p data-wordmark aria-hidden className="text-[clamp(3.6rem,17.5vw,17rem)] leading-[0.9] font-bold tracking-[-0.04em] whitespace-nowrap text-card-hi">
+      <p data-wordmark aria-hidden dir="ltr" className="text-[clamp(3.6rem,17.5vw,17rem)] leading-[0.9] font-bold tracking-[-0.04em] whitespace-nowrap text-card-hi">
         One Dialer
       </p>
       {page && (

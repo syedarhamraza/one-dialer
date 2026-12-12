@@ -44,7 +44,7 @@ export default async function OneDialerPrivacy() {
       {/* The app's pushed-page header: a round glass Back button, and the title once the big one has scrolled under it. */}
       <header className="subpage-bar sticky top-0 z-50 flex h-[72px] items-center gap-4 px-[clamp(16px,4.4vw,64px)]">
         <Link href="/" aria-label="Back to One Dialer" className="glass press grid h-11 w-11 place-items-center rounded-full">
-          <CaretLeftIcon size={20} weight="bold" />
+          <CaretLeftIcon size={20} weight="bold" className="rtl:-scale-x-100" />
         </Link>
         <span aria-hidden className="subpage-title text-[18px] font-semibold tracking-[-0.02em]">
           Privacy policy
