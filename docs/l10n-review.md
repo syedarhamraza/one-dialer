@@ -121,6 +121,18 @@ Contributed by goalene24-sudo (issue #263, December 2026) for One Dialer's `app_
 | Keypad letters (`keyLetters` in `lib/features/keypad/t9.dart`) | The keys print ETSI ES 202 130's Arabic layout (2 ب ت ث، 3 ا ء، 4 س ش ص ض، 5 د ذ ر ز، 6 ج ح خ، 7 ن ه و ي، 8 ف ق ك ل م، 9 ط ظ ع غ). Check it matches the phones Arabic speakers know. |
 | Plurals (`deleteCallsTitle`, `contactsCount`, `missed_calls`...) | zero/one/two/few/many/other; 3–10 take a plural noun, 11–99 a singular one. |
 
+## French
+
+Contributed by C.caillat (cedriccaillat-jpg, issue #282, December 2026) for One Dialer's `app_fr.arb` and `values-fr/strings.xml`, then brought up to date by the maintainer, not by a native speaker. Its short labels match AOSP Dialer and Contacts' French. Check in this order:
+
+| Key | Why |
+| --- | --- |
+| `setupDisclosure`, `reportLagMessage`, `supportIntro` | Google Play prominent disclosure, what a lag report sends, and what Support says about data: must match the privacy policy and Android's French permission names. `supportIntro` was rewritten for the current English. |
+| Not from the contributor: `appLock*`, `lockAfter*`, `lockImmediately`, `appLocked`, `appLockedHint`, `unlock*`, `privacySecurity*`, `privateVault*`, `moveToVault*`, `movedToVault`, `moveOutOfVault`, `movedOutOfVault`, `couldNotOpenVault`, `deleteFromVaultMessage`, `vaultEmpty`, `vaultCalls`, `vaultImport`, `vaultExportMessage`, `vaultUninstallNote`, `move` | App lock (Verrouillage de l'app) and Private vault (Coffre privé). The vault, export and uninstall notes must stay exact. |
+| Not from the contributor: `keypadLatinLetters`, `couldNotDeleteContacts`, `reorderFavourites`, `swapVideos`, `whenToAnnounce`, `announceOn*`, `answerInBanner*`, `callButtonLabels*`, `callScreenDetails*`, `proximitySensor*`, `ringPopupOff*`, `xiaomiPopups*`, `supportThanksTitle`, `rateOnPlay`, `shareApp*`, `lagSuggestMessage`, `reduce`, `feedbackBugBody`, `joinDiscord*`, `androidSettings*`, `callRecordingSubtitle`, `blockAndFilterSubtitle`, `contactsSettingsSubtitle`, `simpleKeypad`, `keypadStyle*`, `private_contact`, `tts_language` (`values-fr`) | Added to English after the contribution. `xiaomiPopupsAsk` quotes MIUI/HyperOS's French Other permissions rows (Autres autorisations). |
+| Retranslated because the English changed: `incomingFootnote`, `systemFlashSubtitle`, `hideContactNumbersSubtitle`, `vibrateAnswerEnd`, `autoAnswer*`, `speakerDefaultSubtitle`, `displaySizeApp`, `displaySizeNavBar`, `splashIconSubtitle`, `navBarGlassSubtitle`, `answerButtonsSubtitle`, `incomingCallsSubtitle`, `answerEndCallsSubtitle`, `sectionBlocking`, `backUpRestoreSubtitle`, `restoreBackupSubtitle`, `backupFootnote`, `vipRingSubtitle`, `vipDndHint`, `quickCallingSubtitle`, `keypadSettingsSubtitle`, `blocklistSubtitle`, `allowlistSubtitle` | Short one-line rewrites; the Settings summaries were shortened to fit one line. `backupFootnote` must stay accurate. |
+| `quick_replies` (`values-fr`) | Android's own French quick responses (AOSP Telecomm), not the contributor's. |
+
 ## Arabic (website)
 
 `site/i18n/ar.ts`, Modern Standard Arabic, written to the app terms of the contributed `app_ar.arb` (issue #263), not yet checked by a native speaker. The site reads right to left in Arabic. Check in this order:

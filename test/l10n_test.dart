@@ -75,7 +75,7 @@ void main() {
 
   test('every language names itself and translates the tabs', () {
     final names = {for (final l in AppLocalizations.supportedLocales) lookupAppLocalizations(l).languageName};
-    expect(names, {'English', 'Italiano', 'Русский', 'Español', 'Türkçe', 'Deutsch', 'العربية'});
+    expect(names, {'English', 'Italiano', 'Русский', 'Español', 'Türkçe', 'Deutsch', 'العربية', 'Français'});
     expect(lookupAppLocalizations(const Locale('de')).navCalls, 'Anrufe');
     expect(lookupAppLocalizations(const Locale('tr')).navContacts, 'Kişiler');
     expect(lookupAppLocalizations(const Locale('es')).callTypeMissed, 'Llamada perdida');
