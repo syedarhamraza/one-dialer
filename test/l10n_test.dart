@@ -75,10 +75,18 @@ void main() {
 
   test('every language names itself and translates the tabs', () {
     final names = {for (final l in AppLocalizations.supportedLocales) lookupAppLocalizations(l).languageName};
-    expect(names, {'English', 'Italiano', 'Русский', 'Español', 'Türkçe', 'Deutsch'});
+    expect(names, {'English', 'Italiano', 'Русский', 'Español', 'Türkçe', 'Deutsch', 'العربية'});
     expect(lookupAppLocalizations(const Locale('de')).navCalls, 'Anrufe');
     expect(lookupAppLocalizations(const Locale('tr')).navContacts, 'Kişiler');
     expect(lookupAppLocalizations(const Locale('es')).callTypeMissed, 'Llamada perdida');
+  });
+
+  test('Arabic uses its one, two, few and many forms', () {
+    final ar = lookupAppLocalizations(const Locale('ar'));
+    expect(ar.contactsCount(1), 'جهة اتصال واحدة');
+    expect(ar.contactsCount(2), 'جهتا اتصال');
+    expect(ar.contactsCount(5), '5 جهات اتصال');
+    expect(ar.contactsCount(11), '11 جهة اتصال');
   });
 
   test('Russian uses its one, few and many forms', () {

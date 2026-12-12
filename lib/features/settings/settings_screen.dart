@@ -25,12 +25,14 @@ import 'call_settings_pages.dart';
 import 'dialing_settings_screen.dart';
 import 'display_settings_screen.dart';
 import 'help_feedback_screen.dart';
+import '../keypad/t9.dart';
 import '../search/search_screen.dart';
 import 'settings_search.dart';
 import 'software_update_screen.dart';
 import 'privacy_screen.dart';
 import 'support_screen.dart';
 import 'vip_calls_screen.dart';
+import '../../app/layout.dart';
 import '../../l10n/l10n.dart';
 import '../../core/ask_permission.dart';
 
@@ -74,6 +76,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    SettingsDirection.instance.add(ModalRoute.of(context));
     if (_loadStarted) return;
     _loadStarted = true;
     final animation = ModalRoute.of(context)?.animation;
@@ -191,6 +194,15 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
   Widget build(BuildContext context) {
     final problems = _problems;
     final l10n = context.l10n;
+    // Settings follows the language's own direction (right to left in Arabic), and so does every
+    // page opened from it (SettingsDirection); the rest of the app stays left to right.
+    return Directionality(
+      textDirection: WidgetsLocalizations.of(context).textDirection,
+      child: _page(context, problems, l10n),
+    );
+  }
+
+  Widget _page(BuildContext context, List<OneUIGroupItem> problems, AppLocalizations l10n) {
     // Unheaded groups, each row saying what's inside it; the header's search covers every row.
     return OneUISubpage(
       title: l10n.callSettings,
@@ -404,8 +416,8 @@ class _LanguageScreenState extends State<LanguageScreen> {
             subtitle: context.l10n.settingsAndroidLanguageSubtitle,
             onTap: () => openSystemSetting(context, 'language'),
           ),
-          // Russian keys print Cyrillic only unless asked for the Latin letters too.
-          if (context.l10n.localeName == 'ru')
+          // Russian and Arabic keys print their own letters only unless asked for the Latin ones too.
+          if (hasLocalKeyLetters(context.l10n.localeName))
             switchRow(
               context.l10n.keypadLatinLetters,
               DialerPrefs.instance.keypadLatin,

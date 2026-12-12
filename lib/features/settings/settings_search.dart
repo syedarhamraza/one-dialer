@@ -9,6 +9,7 @@ import '../../widgets/one_ui_group_card.dart';
 import '../blocking/blocking_screen.dart';
 import '../search/search_screen.dart';
 import '../keypad/speed_dial_screen.dart';
+import '../keypad/t9.dart';
 import 'about_screen.dart';
 import 'backup_screen.dart';
 import 'call_recording_screen.dart';
@@ -147,7 +148,7 @@ List<SettingsEntry> settingsIndex(AppLocalizations l10n, {bool recorder = false,
     display,
     l10n.settingsLanguageHeader,
     page(const LanguageScreen()),
-    rows: [l10n.settingsAppLanguage, if (l10n.localeName == 'ru') l10n.keypadLatinLetters],
+    rows: [l10n.settingsAppLanguage, if (hasLocalKeyLetters(l10n.localeName)) l10n.keypadLatinLetters],
   );
 
   final sys = l10n.sectionSystem;

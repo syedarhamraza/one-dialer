@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../features/in_call/call_controls.dart';
 import '../theme/one_ui_theme.dart';
 import 'call_glass.dart';
+import '../app/layout.dart';
 import '../l10n/l10n.dart';
 
 /// One button of a [showCosActions] dialog.
@@ -121,7 +122,8 @@ Future<T?> showCosCard<T>(BuildContext context, WidgetBuilder content) {
       barrierLabel: context.l10n.dismiss,
       transitionDuration: const Duration(milliseconds: 400),
       reverseTransitionDuration: const Duration(milliseconds: 170),
-      pageBuilder: (context, animation, _) => _Frame(animation: animation, child: content(context)),
+      pageBuilder: (context, animation, _) =>
+          SettingsDirection.wrap(context, ModalRoute.of(context), _Frame(animation: animation, child: content(context))),
     ),
   );
 }

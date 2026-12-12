@@ -158,7 +158,7 @@ class _SearchRoute extends PageRoute<void> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
     Widget child,
-  ) => BackdropGroup(child: GlassBackdropGroup(child: child));
+  ) => SettingsDirection.wrap(context, this, BackdropGroup(child: GlassBackdropGroup(child: child)));
 }
 
 /// What a search finds for a (trimmed) query, as slivers.

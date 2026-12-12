@@ -10,11 +10,12 @@ DialerContact c(String name, [String number = '0300 1234567']) =>
     DialerContact(id: name, name: name, numbers: [number], labels: const ['Mobile']);
 
 void main() {
-  test('sections are A–Z with non-letters last under #', () {
-    final s = sectionContacts([c('ali'), c('Amar'), c('123 Taxi'), c('Zara'), c('عمر')]);
-    expect([for (final (l, _) in s) l], ['A', 'Z', '#']);
+  test('sections are A–Z, then the Arabic alphabet, with non-letters last under #', () {
+    final s = sectionContacts([c('ali'), c('Amar'), c('123 Taxi'), c('Zara'), c('عمر'), c('أحمد'), c('ابراهيم')]);
+    expect([for (final (l, _) in s) l], ['A', 'Z', 'ا', 'ع', '#']);
     expect(s.first.$2.map((x) => x.name), ['ali', 'Amar']);
-    expect(s.last.$2.length, 2);
+    expect(s[2].$2.map((x) => x.name), ['أحمد', 'ابراهيم']); // hamza forms sort under alef
+    expect(s.last.$2.single.name, '123 Taxi');
   });
 
   test('favourites follow the saved order, new ones after by name, missing ids skipped', () {
