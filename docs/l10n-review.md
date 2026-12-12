@@ -85,3 +85,16 @@ Written to each language's AOSP Dialer and Contacts terms (glossaries in `docs/l
 | `onboarding*`, `feedbackTypeTitle`, `feedbackBug`, `feedbackIdea`, `feedbackQuestion` | First-run pages and the feedback type picker, added after the four languages; de "Los geht’s", ru "Под себя". |
 | One Recorder's `off_wifi*`, `pair_again*`, `setup_helper_connect_failed`, `setup_helper_debugging_off`, `setup_helper_no_wifi`, `stopped_*` | Wi-Fi and pairing messages; they name Android's Developer options rows (Build number, Wireless debugging), which must match each language's own Settings. |
 | `supportOneDialer`, `supportIntro`, `leaveATip`, `tipSmall`, `tipMedium`, `tipLarge`, `tipsLoading`, `tipsUnavailable`, `tipThanks`, `tipPending`, `tipFailed` | Settings › Support One Dialer (Google Play tips); `supportIntro` says tips unlock nothing and the app stays free, which must stay accurate. |
+
+## Arabic (website)
+
+`site/i18n/ar.ts`, Modern Standard Arabic, written to the app terms of the contributed `app_ar.arb` (issue #263), not yet checked by a native speaker. The site reads right to left in Arabic. Check in this order:
+
+| Key | Why |
+| --- | --- |
+| `safety`, `meta.safety*`, `footer.safety`, the FAQ's "هل One Dialer آمن؟", the "ask-ai" section | The safety page. Claims about permissions and data must stay exact and match the privacy policy; check Android's Arabic Settings path (الإعدادات › التطبيقات › One Dialer › الأذونات) and Play's Arabic name for "Data safety" (أمان البيانات). The AI prompt should read like something a person would type; keep its file paths and the link exactly as they are. |
+| `recorder.sections` privacy and legal ("إشعار قانوني"), `recorder.cons` | Legal wording about recording consent. |
+| `recorder.sections` both, trouble | Name Android's Developer options rows (خيارات المطور، تصحيح الأخطاء اللاسلكي، رقم الإصدار، إقران الجهاز باستخدام رمز الاقتران) and One Recorder's own labels (جاهز، بدء، اقتران تلقائي); they must match Android's Arabic Settings and One Recorder's `values-ar`. |
+| `stage.headline` ("مكالمات من زجاج.") and `screens` titles | Giant words on the first screen; "Calls, in glass." rendered as "calls made of glass". |
+| `levels` (كاملة، مخففة، متوقفة) | Settings › Reduce visual effects levels; should match the app's own Arabic labels. |
+| `join.group.text`, `join.tester.text` | Quote Google Groups' and Play's Arabic buttons («الانضمام إلى المجموعة»، «أصبح مختبِراً»); check what those pages really say in Arabic. |
