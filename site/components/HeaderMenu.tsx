@@ -34,14 +34,14 @@ function usePanel() {
   return { open, setOpen, root, panel };
 }
 
-/** A header button's panel, in <body>: a blur nested in another blur only sees its parent, not the page. Right-aligned with the header unless `left` is given. */
+/** A header button's panel, in <body>: a blur nested in another blur only sees its parent, not the page. Aligned with the header's end unless `left` is given. */
 function Panel({ id, panel, className, left, children }: { id: string; panel: RefObject<HTMLDivElement | null>; className: string; left?: number; children: ReactNode }) {
   return createPortal(
     <div
       ref={panel}
       id={id}
       style={left === undefined ? undefined : { left }}
-      className={`glass fixed top-20 z-50 rounded-[var(--radius-card)] p-2 ${left === undefined ? "right-[clamp(16px,4.4vw,64px)]" : ""} ${className}`}
+      className={`glass fixed top-20 z-50 rounded-[var(--radius-card)] p-2 ${left === undefined ? "end-[clamp(16px,4.4vw,64px)]" : ""} ${className}`}
     >
       {children}
     </div>,
@@ -55,7 +55,7 @@ export function MobileMenu({ links, open: openLabel, close: closeLabel }: { link
   const close = () => setOpen(false);
   const item = "press block rounded-2xl px-5 py-3.5 text-[17px] font-semibold text-ink transition-colors hover:bg-white/10";
   return (
-    <div ref={root} className="relative ml-1.5 md:hidden">
+    <div ref={root} className="relative ms-1.5 md:hidden">
       <button
         type="button"
         aria-label={open ? closeLabel : openLabel}
@@ -91,10 +91,11 @@ const PANEL_WIDTH = 224; // w-56
 export function LanguageMenu({ languages, label }: { languages: LanguageLink[]; label: string }) {
   const { open, setOpen, root, panel } = usePanel();
   const current = languages.find((l) => l.current);
-  // Under the globe, its left edge on the button's, kept 16 px inside the screen.
+  // Under the globe, its start edge on the button's (the right one in Arabic), kept 16 px inside the screen.
   const [left, setLeft] = useState(0);
   const toggle = (e: MouseEvent<HTMLButtonElement>) => {
-    const { left: x } = e.currentTarget.getBoundingClientRect();
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = getComputedStyle(e.currentTarget).direction === "rtl" ? r.right - PANEL_WIDTH : r.left;
     setLeft(Math.max(16, Math.min(x, document.documentElement.clientWidth - PANEL_WIDTH - 16)));
     setOpen((o) => !o);
   };

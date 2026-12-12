@@ -120,3 +120,16 @@ Contributed by goalene24-sudo (issue #263, December 2026) for One Dialer's `app_
 | Retranslated because the English changed: `incomingFootnote`, `systemFlashSubtitle`, `hideContactNumbersSubtitle`, `vibrateAnswerEnd`, `autoAnswer*`, `speakerDefaultSubtitle`, `displaySizeApp`, `displaySizeNavBar`, `splashIconSubtitle`, `navBarGlassSubtitle`, `answerButtonsSubtitle`, `incomingCallsSubtitle`, `answerEndCallsSubtitle`, `sectionBlocking`, `backUpRestoreSubtitle`, `restoreBackupSubtitle`, `backupFootnote`, `vipRingSubtitle`, `vipDndHint`, `quickCallingSubtitle`, `keypadSettingsSubtitle`, `blocklistSubtitle`, `allowlistSubtitle` | Short one-line rewrites; `backupFootnote` must stay accurate. |
 | Keypad letters (`keyLetters` in `lib/features/keypad/t9.dart`) | The keys print ETSI ES 202 130's Arabic layout (2 ب ت ث، 3 ا ء، 4 س ش ص ض، 5 د ذ ر ز، 6 ج ح خ، 7 ن ه و ي، 8 ف ق ك ل م، 9 ط ظ ع غ). Check it matches the phones Arabic speakers know. |
 | Plurals (`deleteCallsTitle`, `contactsCount`, `missed_calls`...) | zero/one/two/few/many/other; 3–10 take a plural noun, 11–99 a singular one. |
+
+## Arabic (website)
+
+`site/i18n/ar.ts`, Modern Standard Arabic, written to the app terms of the contributed `app_ar.arb` (issue #263), not yet checked by a native speaker. The site reads right to left in Arabic. Check in this order:
+
+| Key | Why |
+| --- | --- |
+| `safety`, `meta.safety*`, `footer.safety`, the FAQ's "هل One Dialer آمن؟", the "ask-ai" section | The safety page. Claims about permissions and data must stay exact and match the privacy policy; check Android's Arabic Settings path (الإعدادات › التطبيقات › One Dialer › الأذونات) and Play's Arabic name for "Data safety" (أمان البيانات). The AI prompt should read like something a person would type; keep its file paths and the link exactly as they are. |
+| `recorder.sections` privacy and legal ("إشعار قانوني"), `recorder.cons` | Legal wording about recording consent. |
+| `recorder.sections` both, trouble | Name Android's Developer options rows (خيارات المطور، تصحيح الأخطاء اللاسلكي، رقم الإصدار، إقران الجهاز باستخدام رمز الاقتران) and One Recorder's own labels (جاهز، بدء، اقتران تلقائي); they must match Android's Arabic Settings and One Recorder's `values-ar`. |
+| `stage.headline` ("مكالمات من زجاج.") and `screens` titles | Giant words on the first screen; "Calls, in glass." rendered as "calls made of glass". |
+| `levels` (كاملة، مخففة، متوقفة) | Settings › Reduce visual effects levels; should match the app's own Arabic labels. |
+| `join.group.text`, `join.tester.text` | Quote Google Groups' and Play's Arabic buttons («الانضمام إلى المجموعة»، «أصبح مختبِراً»); check what those pages really say in Arabic. |

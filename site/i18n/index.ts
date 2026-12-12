@@ -1,4 +1,5 @@
 import { type Dict, en } from "./en";
+import { ar } from "./ar";
 import { de } from "./de";
 import { es } from "./es";
 import { it } from "./it";
@@ -9,10 +10,13 @@ export type { Block, Dict } from "./en";
 
 // English stays at the site's own URLs (the app and Play link them); every other language lives under /<lang>/.
 // The privacy policy and the release notes are English only.
-export const LANGS = ["en", "it", "ru", "es", "tr", "de"] as const;
+export const LANGS = ["en", "it", "ru", "es", "tr", "de", "ar"] as const;
 export type Lang = (typeof LANGS)[number];
-export const NAMES: Record<Lang, string> = { en: "English", it: "Italiano", ru: "Русский", es: "Español", tr: "Türkçe", de: "Deutsch" };
-export const DICTS: Record<Lang, Dict> = { en, it, ru, es, tr, de };
+export const NAMES: Record<Lang, string> = { en: "English", it: "Italiano", ru: "Русский", es: "Español", tr: "Türkçe", de: "Deutsch", ar: "العربية" };
+export const DICTS: Record<Lang, Dict> = { en, it, ru, es, tr, de, ar };
+
+/** Languages written right to left (app/layout.tsx sets the page's dir from this). */
+export const RTL: readonly Lang[] = ["ar"];
 
 /** A page's path in a language, as next/link takes it ("/" or "/recorder/"). */
 export const href = (lang: Lang, page = "/") => (lang === "en" ? page : `/${lang}${page}`);
