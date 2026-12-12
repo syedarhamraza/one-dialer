@@ -137,7 +137,8 @@ Bug reports, translations and pull requests are welcome.
 
 Thanks to the people who translated or reviewed One Dialer in their language:
 
-- **French:** C.caillat ([#282](https://github.com/syedarhamraza/one-dialer/issues/282))
+- **Arabic:** [Abody](https://github.com/goalene24-sudo) ([#263](https://github.com/syedarhamraza/one-dialer/issues/263))
+- **French:** [C.caillat](https://github.com/cedriccaillat-jpg) ([#282](https://github.com/syedarhamraza/one-dialer/issues/282))
 - **German:** [Hyvan187](https://github.com/Hyvan187) (review)
 
 Want your language here? See [TRANSLATING.md](TRANSLATING.md).
