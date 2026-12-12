@@ -22,6 +22,6 @@ test("t9Match reads Arabic, folding hamza forms and skipping harakat", () => {
   assert.deepEqual(t9Match("أحمد", "3685"), [0, 4]);
   assert.deepEqual(t9Match("فاطمة الزهراء", "3857"), [6, 10]);
   assert.deepEqual(t9Match("مُحَمَّد", "8685"), [0, 8]);
-  assert.deepEqual(t9Match("مصطفى", "84987"), [0, 5]);
+  assert.deepEqual(t9Match("مصطفى", "84983"), [0, 5]);
   assert.equal(t9Match("علي", "77"), null);
 });

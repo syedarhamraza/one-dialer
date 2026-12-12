@@ -2,10 +2,10 @@ const KEYS = ["abc", "def", "ghi", "jkl", "mno", "pqrs", "tuv", "wxyz"];
 /** The Russian letters on each key, as AOSP's dialer has them; the Russian page shows them on the keys. */
 export const CYRILLIC: Record<string, string> = { "2": "АБВГ", "3": "ДЕЁЖЗ", "4": "ИЙКЛ", "5": "МНОП", "6": "РСТУ", "7": "ФХЦЧ", "8": "ШЩЪЫ", "9": "ЬЭЮЯ" };
 const CYR = Object.entries(CYRILLIC).map(([d, l]) => [d, l.toLowerCase()]);
-/** The Arabic letters on each key, as the standard (Nokia) Arabic keypad has them; the Arabic page shows them on the keys. */
+/** The Arabic letters on each key, as ETSI ES 202 130 (Table 65) and the app's T9 have them; the Arabic page shows them on the keys. */
 export const ARABIC: Record<string, string> = { "2": "ب ت ث", "3": "ا ء", "4": "س ش ص ض", "5": "د ذ ر ز", "6": "ج ح خ", "7": "ن ه و ي", "8": "ف ق ك ل م", "9": "ط ظ ع غ" };
-// Every letter a name can hold, hamza forms with ا as that keypad puts them, ة with ت, ى with ي.
-const ARA = Object.entries({ ...ARABIC, "2": "بتثة", "3": "اأإآءؤئ", "7": "نهويى" }).map(([d, l]) => [d, l.replace(/ /g, "")]);
+// Every letter a name can hold: ة with ت, and the alef and hamza forms (ى included) with ا.
+const ARA = Object.entries({ ...ARABIC, "2": "بتثة", "3": "اأإآءؤئى" }).map(([d, l]) => [d, l.replace(/ /g, "")]);
 // Harakat, the dagger alif and the tatweel carry no key.
 const SKIP = /[\u0640\u064B-\u065F\u0670]/;
 
