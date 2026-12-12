@@ -145,3 +145,15 @@ Contributed by C.caillat (cedriccaillat-jpg, issue #282, December 2026) for One 
 | `stage.headline` ("مكالمات من زجاج.") and `screens` titles | Giant words on the first screen; "Calls, in glass." rendered as "calls made of glass". |
 | `levels` (كاملة، مخففة، متوقفة) | Settings › Reduce visual effects levels; should match the app's own Arabic labels. |
 | `join.group.text`, `join.tester.text` | Quote Google Groups' and Play's Arabic buttons («الانضمام إلى المجموعة»، «أصبح مختبِراً»); check what those pages really say in Arabic. |
+
+## French (website)
+
+`site/i18n/fr.ts`, written to the app terms of the contributed `app_fr.arb` (C.caillat, issue #282), not yet checked by a native speaker. Check in this order:
+
+| Key | Why |
+| --- | --- |
+| `safety`, `meta.safety*`, `footer.safety`, the FAQ's "One Dialer est-il sûr ?", the "ask-ai" section | The safety page. Claims about permissions and data must stay exact and match the privacy policy; check Android's French Settings path (Paramètres › Applications › One Dialer › Autorisations) and Play's French name for "Data safety" (Sécurité des données). The AI prompt should read like something a person would type; keep its file paths and the link exactly as they are. |
+| `recorder.sections` privacy and legal ("Mentions légales"), `recorder.cons` | Legal wording about recording consent. |
+| `recorder.sections` both, trouble | Name Android's Developer options rows (Options pour les développeurs, Débogage sans fil, Numéro de build, Associer l'appareil avec un code d'association, Infos sur l'appli › Autoriser les paramètres restreints) and One Recorder's own labels (Enregistrer les deux voix, Prêt, Démarrer, Associer automatiquement, Saisir le code, Batterie : sans restriction); they must match Android's French Settings and One Recorder's `values-fr`. |
+| `stage.headline` ("Les appels, en verre.") and `screens` titles | Giant words on the first screen. |
+| `join.group.text`, `join.tester.text`, `faq` "Quitter le programme" | Quote Google Groups' and Play's French buttons (Rejoindre le groupe, Devenir testeur, Télécharger sur Google Play); check what those pages really say in French. |
