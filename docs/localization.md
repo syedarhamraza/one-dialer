@@ -2,12 +2,12 @@
 
 > **Translators:** you don't need this page. Follow [TRANSLATING.md](../TRANSLATING.md) instead. This page is for developers.
 
-One Dialer and One Recorder ship in English, Italian, Russian, Spanish, Turkish, German and Arabic. The Flutter UI uses Flutter's gen-l10n; the Kotlin layer's notification text uses Android string resources.
+One Dialer and One Recorder ship in English, Italian, Russian, Spanish, Turkish, German, Arabic and French. The Flutter UI uses Flutter's gen-l10n; the Kotlin layer's notification text uses Android string resources.
 
 | What | Where |
 | --- | --- |
 | UI text (template) | `lib/l10n/app_en.arb` |
-| UI text, other languages | `lib/l10n/app_xx.arb` (`it`, `ru`, `es`, `tr`, `de`, `ar`) |
+| UI text, other languages | `lib/l10n/app_xx.arb` (`it`, `ru`, `es`, `tr`, `de`, `ar`, `fr`) |
 | Generated classes | `lib/l10n/app_localizations*.dart` (`flutter gen-l10n`, also run by `flutter pub get`/`build`) |
 | Access in widgets | `context.l10n.key` (`lib/l10n/l10n.dart`) |
 | Notifications, channels, call announcement, default quick replies | `android/app/src/main/res/values/strings.xml`, `values-xx/strings.xml` |
@@ -15,7 +15,7 @@ One Dialer and One Recorder ship in English, Italian, Russian, Spanish, Turkish,
 | One Recorder (all its text) | `companion/app/src/main/res/values*/strings.xml`, its own `res/xml/locales_config.xml` |
 | Layout check in every language | `test/l10n_layout_test.dart` (real Roboto font; `--dart-define=L10N_PREVIEWS=true` writes `build/l10n-previews/<locale>/`) |
 
-Keys are camelCase by meaning (`deleteCallsTitle`, `callTypeMissed`). Counts are ICU plurals, names and numbers are placeholders. Russian uses `one`/`few`/`many`/`other`; Flutter puts `=1` and `one` in the same slot, so a Russian message has no `=1` (its `one` covers 1, 21, 31...). Arabic adds `two`, `few` (3–10) and `many` (11–99). Turkish nouns stay singular after a number. Contact names, phone numbers, brand names (One Dialer, WhatsApp, Google Play) and internal ids (call states, audio routes, `call-N`) are never translated. Release notes (`lib/core/config/changelog.dart`) stay English.
+Keys are camelCase by meaning (`deleteCallsTitle`, `callTypeMissed`). Counts are ICU plurals, names and numbers are placeholders. Russian uses `one`/`few`/`many`/`other`; Flutter puts `=1` and `one` in the same slot, so a Russian message has no `=1` (its `one` covers 1, 21, 31...). Arabic adds `two`, `few` (3–10) and `many` (11–99). French counts 0 as singular, but its messages keep the English `=1` branch, which writes out "1". Turkish nouns stay singular after a number. Contact names, phone numbers, brand names (One Dialer, WhatsApp, Google Play) and internal ids (call states, audio routes, `call-N`) are never translated. Release notes (`lib/core/config/changelog.dart`) stay English.
 
 Code without a `BuildContext` takes an `AppLocalizations` argument from its caller (`dayLabel(l10n, ...)`, `callerName(l10n, call)`, `labelDisplay(l10n, label)`), never a global lookup. Dates and times go through `intl`'s `DateFormat` with `l10n.localeName`.
 
@@ -63,6 +63,7 @@ Each follows its language's AOSP Dialer and Contacts terms, shortened where a ro
 - **Spanish (Spain):** Llamadas, Contactos, Teclado, Favoritos, Llamada perdida, Responder, Rechazar, Colgar, Finalizar llamada, Silenciar, Retener, Altavoz, Buzón de voz, Marcación rápida. Informal *tú*.
 - **Russian:** Вызовы, Контакты, Клавиатура, Избранное, Пропущенный вызов, Ответить, Отклонить, Завершить, Без звука, Удержать, Динамик, Голосовая почта, Быстрый набор. Formal *вы*.
 - **Arabic:** المكالمات، جهات الاتصال، لوحة الأرقام، المفضلة، مكالمة فائتة، رد، رفض، إنهاء، كتم الصوت، تعليق، مكبر الصوت، البريد الصوتي، الاتصال السريع، حظر، الخزنة الخاصة. Modern Standard Arabic, from the contributor's translation (issue #263).
+- **French:** Appels, Contacts, Clavier, Favoris, Appel manqué, Répondre, Refuser, Raccrocher (notification), Terminer l'appel, Muet, En attente, Haut-parleur, Messagerie vocale, Numérotation rapide, Bloquer, Liste noire / Liste blanche, Coffre privé. Formal *vous*, "app" for application; from the contributor's translation (issue #282), whose short labels match AOSP's French.
 - **Turkish:** Aramalar, Kişiler, Tuş takımı, Favoriler, Cevapsız arama, Yanıtla, Reddet, Kapat, Aramayı bitir, Sessiz, Beklet, Hoparlör, Sesli mesaj, Hızlı arama. Formal imperative (*-in*); placeholders are kept free of suffixes ("Kaldır: {item}").
 
 ## Italian glossary
