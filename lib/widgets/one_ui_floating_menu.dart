@@ -122,13 +122,17 @@ class OneUIFloatingMenu {
           // Android's Remove animations: it just appears and goes.
           transitionDuration: still ? Duration.zero : _PopoverMenu.openDuration,
           reverseTransitionDuration: still ? Duration.zero : const Duration(milliseconds: 110),
-          pageBuilder: (context, animation, _) => _PopoverMenu(
-            items: items,
-            button: anchor!,
-            menu: menu,
-            upwards: upwards,
-            animation: animation,
-            size: scale,
+          pageBuilder: (context, animation, _) => SettingsDirection.wrap(
+            context,
+            ModalRoute.of(context),
+            _PopoverMenu(
+              items: items,
+              button: anchor!,
+              menu: menu,
+              upwards: upwards,
+              animation: animation,
+              size: scale,
+            ),
           ),
           transitionsBuilder: (context, animation, secondary, child) => child,
         ),

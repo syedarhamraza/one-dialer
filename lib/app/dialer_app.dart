@@ -48,7 +48,7 @@ class DialerApp extends StatelessWidget {
         locale: appLocale(prefs.language.value),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        navigatorObservers: [_diagnosticsObserver],
+        navigatorObservers: [_diagnosticsObserver, SettingsDirection.instance],
         debugShowCheckedModeBanner: false,
         theme: OneUITheme.lightTheme.copyWith(pageTransitionsTheme: transitions),
         darkTheme: OneUITheme.darkTheme.copyWith(pageTransitionsTheme: transitions),
@@ -91,7 +91,7 @@ class _GroupedSlide extends PredictiveBackPageTransitionsBuilder {
     animation,
     secondaryAnimation,
     // Liquid glass shares its own read the same way.
-    BackdropGroup(child: GlassBackdropGroup(child: child)),
+    SettingsDirection.wrap(context, route, BackdropGroup(child: GlassBackdropGroup(child: child))),
   );
 }
 
@@ -130,7 +130,7 @@ class _NoTransition extends PageTransitionsBuilder {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
     Widget child,
-  ) => BackdropGroup(child: GlassBackdropGroup(child: child));
+  ) => SettingsDirection.wrap(context, route, BackdropGroup(child: GlassBackdropGroup(child: child)));
 }
 
 /// Whether onboarding shows: after this run's [SetupScreen] ([setupShown]), or when nothing is
