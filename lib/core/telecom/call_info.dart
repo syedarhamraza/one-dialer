@@ -230,9 +230,15 @@ class CallSnapshot {
   /// The call the in-call screen should focus on.
   CallInfo? get primary {
     if (calls.isEmpty) return null;
+    bool ended(CallInfo c) => c.state == CallState.disconnected || c.state == CallState.disconnecting;
+    // A call Telecom hasn't removed yet (a missed call, then the caller rings again) is older
+    // than the live one, and would keep the screen on "Call ended".
     return calls.firstWhere(
       (c) => c.state == CallState.ringing,
-      orElse: () => calls.firstWhere((c) => c.state != CallState.holding, orElse: () => calls.first),
+      orElse: () => calls.firstWhere(
+        (c) => c.state != CallState.holding && !ended(c),
+        orElse: () => calls.firstWhere((c) => c.state != CallState.holding, orElse: () => calls.first),
+      ),
     );
   }
 }

@@ -20,4 +20,15 @@ void main() {
     expect(snapshot.audio.muted, isTrue);
     expect(snapshot.audio.route, AudioRoute.speaker);
   });
+
+  test('an answered call is primary over a missed one Telecom has not removed yet', () {
+    final snapshot = CallSnapshot.fromMap({
+      'calls': [
+        {'id': 'call-0', 'state': 'disconnected', 'number': '111'},
+        {'id': 'call-1', 'state': 'active', 'number': '111'},
+      ],
+      'audio': {'muted': false, 'route': 'earpiece', 'supportedRoutes': ['earpiece']},
+    });
+    expect(snapshot.primary?.id, 'call-1');
+  });
 }
