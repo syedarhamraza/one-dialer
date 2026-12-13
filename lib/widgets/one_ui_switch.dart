@@ -30,9 +30,12 @@ class OneUISwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Its state joins the row it sits in, which flips it when tapped: screen readers then hear one
+    // item, the row's title and "switch, on", not the title and an unnamed switch.
     return Semantics(
       toggled: value,
       child: GestureDetector(
+        excludeFromSemantics: true,
         onTap: () {
           Haptics.select();
           onChanged(!value);
