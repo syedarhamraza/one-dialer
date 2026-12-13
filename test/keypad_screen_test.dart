@@ -132,6 +132,26 @@ void main() {
     expect(find.text('New contact'), findsNothing);
   });
 
+  testWidgets('an unsaved number with a caller-ID name in Recents shows without breaking', (tester) async {
+    CallLogRepository.instance.calls.value = [
+      CallLogEntry(id: 1, number: '+923001234567', name: 'CITY BANK', type: CallType.incoming, date: DateTime(2026)),
+    ];
+    addTearDown(() => CallLogRepository.instance.calls.value = []);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: OneUITheme.darkTheme,
+        home: Scaffold(
+          body: KeypadScreen(open: ValueNotifier(true), input: ValueNotifier('1234567')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('CITY BANK'), findsOneWidget);
+  });
+
   testWidgets('a whole number offers a chat in each installed app; a partial one only SMS', (tester) async {
     // A phone's height, so the rows sit above the keypad sheet.
     tester.view.physicalSize = const Size(1080, 2340);

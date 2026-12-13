@@ -728,7 +728,8 @@ class _ResultTile extends StatelessWidget {
                   // Unsaved numbers (from Recents) are named by their number; show it once, with
                   // their latest call under it, so it's clear why the number is listed.
                   if (match.entry case RecentNumber(:final call)) ...[
-                    _highlighted(name, match.numberRange, nameStyle, highlight),
+                    // The range is the number's: a name from the call log (caller ID) has none.
+                    _highlighted(name, name == match.number ? match.numberRange : null, nameStyle, highlight),
                     const SizedBox(height: 2),
                     Text(
                       '${callTypeLabel(context.l10n, call.type)} · '
