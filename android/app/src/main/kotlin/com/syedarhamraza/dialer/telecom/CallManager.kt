@@ -10,6 +10,9 @@ import android.telecom.TelecomManager
 import android.telephony.TelephonyManager
 import java.util.concurrent.CopyOnWriteArraySet
 
+/** Sent when an ended call was still listed after Telecom should have removed it; one Crashlytics issue. */
+class LeftoverEndedCall(message: String) : Exception(message)
+
 /**
  * Single source of truth for the calls Telecom has handed to [DialerInCallService].
  * Everything runs on the main thread (Telecom delivers callbacks there).
@@ -82,9 +85,57 @@ object CallManager {
     /** True while the call screen should stay up: live calls or the brief "Call ended" summary. */
     val isShowingCalls: Boolean get() = calls.isNotEmpty() || ended != null
 
+    /**
+     * Ended calls Telecom never removed (vivo, after a missed call): they'd stand in for the next
+     * call, its "Call ended" naming the missed caller and keeping the call screen up. Dropped
+     * whenever another call comes or goes; a late onCallRemoved for one finds nothing to do.
+     */
+    private fun dropEnded(trigger: Call, added: Boolean) {
+        val stale = calls.values.filter { stateOf(it) == Call.STATE_DISCONNECTED }
+        if (stale.isEmpty()) return
+        reportLeftover(stale, trigger, added)
+        stale.forEach { c ->
+            c.unregisterCallback(callback)
+            VideoCalls.release(c)
+            speakerForVideo.remove(c)
+            vonr.remove(c)
+            lastState.remove(c)
+            ids.remove(c)?.let(calls::remove)
+        }
+    }
+
+    /**
+     * Beta diagnostics (docs/beta-only.md): proof the fix above meets real leftovers, and what they
+     * were. Never the number: only whether it was the same one as the call that came or went.
+     */
+    private fun reportLeftover(stale: List<Call>, trigger: Call, added: Boolean) {
+        val first = stale.first().details
+        val keys = mapOf(
+            "leftover_count" to stale.size.toString(),
+            "leftover_when" to if (added) "next_call_added" else "other_call_removed",
+            "leftover_cause" to (disconnectName(first.disconnectCause?.code) ?: "code_${first.disconnectCause?.code}"),
+            "leftover_incoming" to (first.callDirection == Call.Details.DIRECTION_INCOMING).toString(),
+            "leftover_age_s" to ((System.currentTimeMillis() - first.creationTimeMillis) / 1000).toString(),
+            "leftover_same_number" to (first.handle != null && first.handle == trigger.details.handle).toString(),
+            "leftover_trigger_state" to stateName(stateOf(trigger)),
+        )
+        // Off the main thread: waiting for Firebase to start must never hold up a ringing call.
+        Thread {
+            runCatching {
+                com.syedarhamraza.dialer.DialerApplication.awaitFirebase()
+                val crashlytics = com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance()
+                keys.forEach { (k, v) -> crashlytics.setCustomKey(k, v) }
+                crashlytics.recordException(
+                    LeftoverEndedCall(if (added) "ended call left over when the next call came" else "ended call left over when another call ended"),
+                )
+            } // No Firebase (no google-services.json): nothing to send to.
+        }.start()
+    }
+
     fun onCallAdded(call: Call): String {
         handler.removeCallbacks(clearEnded)
         ended = null
+        dropEnded(call, added = true)
         val id = "call-${nextId++}"
         calls[id] = call
         ids[call] = id
@@ -105,6 +156,7 @@ object CallManager {
             ?.let { name -> service?.let { CallLogSource.rememberCnap(it, call.details.creationTimeMillis, name) } }
         lastState.remove(call)
         val id = ids.remove(call)?.also { calls.remove(it) }
+        dropEnded(call, added = false)
         if (id != null && calls.isEmpty()) {
             ended = serialize(id, call) + ("state" to "disconnected")
             handler.removeCallbacks(clearEnded)
