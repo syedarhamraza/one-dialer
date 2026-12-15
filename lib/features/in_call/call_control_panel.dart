@@ -544,17 +544,19 @@ class _CallControlPanelState extends State<CallControlPanel> with TickerProvider
                                         RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(endHeight / 2)),
                                         flat: callFlat(context),
                                       ),
-                                      child: Semantics(
-                                        label: context.l10n.endCall,
-                                        child: IconButton(
-                                          iconSize: 46,
-                                          style: IconButton.styleFrom(
-                                            foregroundColor: Colors.white,
-                                            disabledForegroundColor: Colors.white,
-                                            shape: const StadiumBorder(),
+                                      child: MergeSemantics(
+                                        child: Semantics(
+                                          label: context.l10n.endCall,
+                                          child: IconButton(
+                                            iconSize: 46,
+                                            style: IconButton.styleFrom(
+                                              foregroundColor: Colors.white,
+                                              disabledForegroundColor: Colors.white,
+                                              shape: const StadiumBorder(),
+                                            ),
+                                            onPressed: _ending ? null : _endCall,
+                                            icon: const CallGlyph(Icons.call_end_rounded),
                                           ),
-                                          onPressed: _ending ? null : _endCall,
-                                          icon: const CallGlyph(Icons.call_end_rounded),
                                         ),
                                       ),
                                     ),

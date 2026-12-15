@@ -849,21 +849,27 @@ class _NumberDisplay extends StatelessWidget {
                   selectionColor: context.palette.green.withValues(alpha: .35),
                   selectionHandleColor: context.palette.green,
                 ),
-                child: TextField(
-                  controller: controller,
-                  focusNode: focusNode,
-                  keyboardType: TextInputType.none,
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  style: style.copyWith(fontSize: fit.clamp(_minFontSize, _fontSize)),
-                  cursorWidth: 2,
-                  // Pasted text keeps only what can be dialled; spaces are the grouping.
-                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+*#,; ]'))],
-                  // Keys tapped below keep the cursor where it is.
-                  onTapOutside: (_) {},
-                  decoration: const InputDecoration.collapsed(hintText: null),
+                // Named for screen readers without a visible label; merged so the name sits on the field.
+                child: MergeSemantics(
+                  child: Semantics(
+                    label: context.l10n.phoneNumber,
+                    child: TextField(
+                      controller: controller,
+                      focusNode: focusNode,
+                      keyboardType: TextInputType.none,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      style: style.copyWith(fontSize: fit.clamp(_minFontSize, _fontSize)),
+                      cursorWidth: 2,
+                      // Pasted text keeps only what can be dialled; spaces are the grouping.
+                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+*#,; ]'))],
+                      // Keys tapped below keep the cursor where it is.
+                      onTapOutside: (_) {},
+                      decoration: const InputDecoration.collapsed(hintText: null),
+                    ),
+                  ),
                 ),
               ),
             );

@@ -522,29 +522,32 @@ class CallAction extends StatelessWidget {
               ),
             ),
             // The label under the circle is visible; a tooltip on long press would only repeat it.
-            Semantics(
-              label: label,
-              child: IconButton(
-                isSelected: active,
-                iconSize: size * .5,
-                style: IconButton.styleFrom(
-                  backgroundColor: Colors.transparent,
-                  disabledBackgroundColor: Colors.transparent,
-                  shape: const CircleBorder(),
-                  side: BorderSide.none,
-                  elevation: 0,
-                ),
-                onPressed: onPressed,
-                icon: TweenAnimationBuilder<Color?>(
-                  tween: ColorTween(end: foreground),
-                  duration: fast,
-                  builder: (context, color, _) => AnimatedSwitcher(
+            // Merged, so TalkBack reads the name on the button itself, not as a stop of its own.
+            MergeSemantics(
+              child: Semantics(
+                label: label,
+                child: IconButton(
+                  isSelected: active,
+                  iconSize: size * .5,
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.transparent,
+                    disabledBackgroundColor: Colors.transparent,
+                    shape: const CircleBorder(),
+                    side: BorderSide.none,
+                    elevation: 0,
+                  ),
+                  onPressed: onPressed,
+                  icon: TweenAnimationBuilder<Color?>(
+                    tween: ColorTween(end: foreground),
                     duration: fast,
-                    transitionBuilder: (child, animation) => FadeTransition(
-                      opacity: animation,
-                      child: ScaleTransition(scale: Tween(begin: .6, end: 1.0).animate(animation), child: child),
+                    builder: (context, color, _) => AnimatedSwitcher(
+                      duration: fast,
+                      transitionBuilder: (child, animation) => FadeTransition(
+                        opacity: animation,
+                        child: ScaleTransition(scale: Tween(begin: .6, end: 1.0).animate(animation), child: child),
+                      ),
+                      child: glyph?.call(color) ?? Icon(icon, key: ValueKey(icon), color: color),
                     ),
-                    child: glyph?.call(color) ?? Icon(icon, key: ValueKey(icon), color: color),
                   ),
                 ),
               ),

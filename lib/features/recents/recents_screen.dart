@@ -839,6 +839,8 @@ class _CallRow extends StatelessWidget {
     final count = group.calls.length;
     // With the call button, the time moves under the number (beside it when a note takes that line).
     final timeBelow = onCall != null;
+    // A named caller's number stays hidden with "Hide contact phone numbers": the type shows instead.
+    final typeShown = name == call.number || call.isPrivate || DialerPrefs.instance.hideContactNumbers.value;
     // Three lines fit the row's 61 dp only at a set line height, whatever the font's own.
     final lineHeight = timeBelow ? 1.2 : null;
     final secondary = TextStyle(fontSize: 14, height: lineHeight, color: context.palette.textSecondary);
@@ -879,7 +881,11 @@ class _CallRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Row(
                     children: [
-                      CallTypeIcon(type: call.type),
+                      // Spoken unless the line below already says the type: the red name and arrow aren't heard.
+                      CallTypeIcon(
+                        type: call.type,
+                        semanticLabel: !call.isApp && typeShown ? null : callTypeLabel(context.l10n, call.type),
+                      ),
                       const SizedBox(width: 6),
                       if (simBadge != null && !call.isApp) ...[SimBadge(label: simBadge!), const SizedBox(width: 6)],
                       CallMediaMarks(call: call),
@@ -887,8 +893,7 @@ class _CallRow extends StatelessWidget {
                         child: Text(
                           call.isApp
                               ? appCallLabel(context.l10n, call)
-                              // A named caller's number stays hidden with "Hide contact phone numbers".
-                              : name == call.number || call.isPrivate || DialerPrefs.instance.hideContactNumbers.value
+                              : typeShown
                               ? callTypeLabel(context.l10n, call.type)
                               : call.number,
                           maxLines: 1,
@@ -1002,10 +1007,13 @@ class CallMediaMarks extends StatelessWidget {
 /// The small grey arrow of a call's details line (ColorOS's: in for missed calls too, a barred
 /// circle for rejected and blocked), our own glyphs from `tool/icons/render_icons.py`.
 class CallTypeIcon extends StatelessWidget {
-  const CallTypeIcon({super.key, required this.type, this.size = 16});
+  const CallTypeIcon({super.key, required this.type, this.size = 16, this.semanticLabel});
 
   final CallType type;
   final double size;
+
+  /// What a screen reader says for it; silent when null, where the text beside it names the type.
+  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -1018,8 +1026,8 @@ class CallTypeIcon extends StatelessWidget {
       _ => 'arrow_in',
     };
     return asset == null
-        ? Icon(Icons.voicemail_rounded, size: size, color: color)
-        : ImageIcon(AssetImage('assets/icons/$asset.png'), size: size, color: color);
+        ? Icon(Icons.voicemail_rounded, size: size, color: color, semanticLabel: semanticLabel)
+        : ImageIcon(AssetImage('assets/icons/$asset.png'), size: size, color: color, semanticLabel: semanticLabel);
   }
 }
 
