@@ -80,8 +80,7 @@ class FilterTabs extends StatefulWidget {
   /// squashed by. Like ColorOS 17's, its leading edge sets off first (half way at ~95 ms) and
   /// the trailing one follows (a third of the way then), so it stretches toward the tab,
   /// never more than a quarter tab, and lands with no swing. It squashes ~13% at once and
-  /// fills back out as its trailing edge arrives.
-  @visibleForTesting
+  /// fills back out as its trailing edge arrives. The toggles move on it too.
   static (double, double, double) thumbAt(double fromLeft, double fromRight, int to, double v) {
     final rightwards = to > fromLeft;
     final lead = _lead.transform(v), trail = _trail.transform(v);
