@@ -295,7 +295,7 @@ class _CallControlPanelState extends State<CallControlPanel> with TickerProvider
         ? 48.0
         : compact
         ? 56.0
-        : 76.0;
+        : 80.0;
     final stride =
         keyHeight +
         (widget.landscape

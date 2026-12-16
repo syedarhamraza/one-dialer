@@ -17,6 +17,13 @@ import '../../widgets/call_glyph.dart';
 import '../../widgets/call_marks.dart';
 import 'call_background.dart';
 
+/// A wallpaper's deep colour for the call screen's lower fades: [tone]'s hue (else [hue]), dark
+/// enough under white labels and kept a little saturated so it reads as the wallpaper's colour.
+Color callShade(Color? tone, {double hue = 200}) {
+  final hsl = tone == null ? null : HSLColor.fromColor(tone);
+  return HSLColor.fromAHSL(1, hsl?.hue ?? hue, math.min(hsl?.saturation ?? .5, .6), .08).toColor();
+}
+
 /// The call backdrop: a soft aurora tinted from the caller's photo or avatar colour (or the
 /// [background] picked for the call), under black fades at the top and bottom.
 class CallBackdrop extends StatelessWidget {
@@ -55,6 +62,17 @@ class CallBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final image = background?.image;
+    // Full call screen effects: the lower fades darken toward the wallpaper's own deep colour,
+    // as on ColorOS, instead of black. A photo's is measured once it decodes.
+    final ValueListenable<Color?> shade = !shown || callFlat(context)
+        ? const AlwaysStoppedAnimation(null)
+        : image != null
+        ? _PhotoFill.shadeOf(image)
+        : AlwaysStoppedAnimation(
+            callShade(background?.colour == null ? tones?.first : null, hue: _hue(seed, background)),
+          );
+    final still = MediaQuery.disableAnimationsOf(context);
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -70,32 +88,56 @@ class CallBackdrop extends StatelessWidget {
               : const SizedBox.expand(key: ValueKey('black')),
         ),
         ValueListenableBuilder(
-          valueListenable: dim ?? const AlwaysStoppedAnimation(0.0),
-          builder: (context, t, _) => DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                stops: const [0, .22, .5, .78, 1],
-                colors: [
-                  // ColorOS's black fades at the top and bottom, then an even dim behind the keypad.
-                  for (final (rest, keypad) in const [
-                    (Color(0x99000000), Color(0x99000000)),
-                    (Color(0x33000000), Color(0x73000000)),
-                    (Color(0x24000000), Color(0x80000000)),
-                    (Color(0xA6000000), Color(0x8C000000)),
-                    (Color(0xF2000000), Color(0xB3000000)),
-                  ])
-                    Color.lerp(rest, keypad, t.clamp(0.0, 1.0))!,
-                ],
-              ),
+          valueListenable: shade,
+          builder: (context, target, _) => TweenAnimationBuilder<Color?>(
+            tween: ColorTween(end: target ?? const Color(0xFF000000)),
+            duration: still ? Duration.zero : const Duration(milliseconds: 400),
+            builder: (context, base, _) => ValueListenableBuilder(
+              valueListenable: dim ?? const AlwaysStoppedAnimation(0.0),
+              builder: (context, t, _) => _fades(t, base!),
             ),
           ),
         ),
-        child,
+        ValueListenableBuilder(
+          valueListenable: shade,
+          builder: (context, colour, child) => CallTone(colour: colour, child: child!),
+          child: child,
+        ),
       ],
     );
   }
+
+  /// The fades at the keypad's progress [t], the lower ones in [base] (black or the wallpaper's
+  /// deep colour).
+  static Widget _fades(double t, Color base) => DecoratedBox(
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        stops: const [0, .22, .5, .78, 1],
+        colors: [
+          // ColorOS's black fades at the top and bottom, then an even dim behind the keypad.
+          for (final (i, (rest, keypad)) in const [
+            (Color(0x99000000), Color(0x99000000)),
+            (Color(0x33000000), Color(0x73000000)),
+            (Color(0x24000000), Color(0x80000000)),
+            (Color(0xA6000000), Color(0x8C000000)),
+            (Color(0xF2000000), Color(0xB3000000)),
+          ].indexed)
+            switch (Color.lerp(rest, keypad, t.clamp(0.0, 1.0))!) {
+              final c when i >= 2 => base.withValues(alpha: c.a),
+              final c => c,
+            },
+        ],
+      ),
+    ),
+  );
+
+  static double _hue(String? seed, CallBackground? background) => switch ((background?.colour, seed)) {
+    (final colour?, _) => HSLColor.fromColor(colour).hue,
+    (_, final seed?) => HSLColor.fromColor(LetterAvatar.colorFor(seed)).hue,
+    _ => 200.0,
+  };
 
   static Widget _fill(
     String? seed,
@@ -104,11 +146,7 @@ class CallBackdrop extends StatelessWidget {
     bool frosted,
     ValueListenable<double>? dim,
   ) {
-    final hue = switch ((background?.colour, seed)) {
-      (final colour?, _) => HSLColor.fromColor(colour).hue,
-      (_, final seed?) => HSLColor.fromColor(LetterAvatar.colorFor(seed)).hue,
-      _ => 200.0,
-    };
+    final hue = _hue(seed, background);
     final image = background?.image;
     // The photo's colours only for the default background: a picked colour or photo wins.
     if (image == null) return _aurora(hue, background?.colour == null ? tones : null);
@@ -164,6 +202,17 @@ class CallBackdrop extends StatelessWidget {
 /// the photo decodes, or if it can't. [soft] (Blur & dim) shows it blurred and dimmed all over.
 class _PhotoFill extends StatefulWidget {
   const _PhotoFill({required this.image, required this.fallback, required this.frosted, this.soft = false, this.dim});
+
+  /// Each photo's deep colour ([callShade]) for [CallBackdrop]'s fades, null until measured.
+  /// A few photos at most (the callers on screen and the picked ones), least recent first.
+  static final _shades = <ImageProvider, ValueNotifier<Color?>>{};
+
+  static ValueNotifier<Color?> shadeOf(ImageProvider image) {
+    final kept = _shades.remove(image);
+    if (_shades.length >= 8) _shades.remove(_shades.keys.first);
+    return _shades[image] = kept ?? ValueNotifier(null);
+  }
+
   final ImageProvider image;
   final Widget fallback;
   final bool frosted;
@@ -178,7 +227,9 @@ class _PhotoFillState extends State<_PhotoFill> with SingleTickerProviderStateMi
   ImageStream? _stream;
   late final _listener = ImageStreamListener(
     (info, _) {
-      if (mounted) setState(() => _image = info.image);
+      if (!mounted) return;
+      setState(() => _image = info.image);
+      _measure(info.image);
     },
     onError: (_, _) {
       if (mounted) setState(() => _image = null);
@@ -186,6 +237,28 @@ class _PhotoFillState extends State<_PhotoFill> with SingleTickerProviderStateMi
   );
   ui.Image? _image;
   _PhotoPainter? _painter;
+
+  /// The photo's main colour, from a small copy, for [_PhotoFill.shadeOf].
+  Future<void> _measure(ui.Image image) async {
+    final shade = _PhotoFill.shadeOf(widget.image);
+    if (shade.value != null) return;
+    const side = 24;
+    final recorder = ui.PictureRecorder();
+    Canvas(recorder).drawImageRect(
+      image,
+      Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+      const Rect.fromLTWH(0, 0, side + .0, side + .0),
+      Paint()..filterQuality = FilterQuality.medium,
+    );
+    final picture = recorder.endRecording();
+    final small = picture.toImageSync(side, side);
+    picture.dispose();
+    final pixels = await small.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
+    small.dispose();
+    if (pixels == null) return;
+    shade.value = callShade(photoTones(pixels.buffer.asUint8List(), side, side).first);
+  }
+
   late final _frost = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 450),
@@ -233,9 +306,15 @@ class _PhotoFillState extends State<_PhotoFill> with SingleTickerProviderStateMi
     if (image != null) {
       final ratio = MediaQuery.devicePixelRatioOf(context);
       final old = _painter;
-      if (old == null || old.image != image || old.ratio != ratio || old.dim != widget.dim || old.soft != widget.soft) {
+      final tint = !callFlat(context);
+      if (old == null ||
+          old.image != image ||
+          old.ratio != ratio ||
+          old.dim != widget.dim ||
+          old.soft != widget.soft ||
+          old.tint != tint) {
         old?.dispose();
-        _painter = _PhotoPainter(image, ratio, _frost, widget.dim, soft: widget.soft);
+        _painter = _PhotoPainter(image, ratio, _frost, widget.dim, soft: widget.soft, tint: tint);
       }
     }
     return Stack(
@@ -268,7 +347,7 @@ class _PhotoFillState extends State<_PhotoFill> with SingleTickerProviderStateMi
 /// ([dim], the keypad). Made once per size (the keypad one on first use), then only drawn at their
 /// opacities. [soft] draws only a dimmer all-over copy, always.
 class _PhotoPainter extends CustomPainter {
-  _PhotoPainter(this.image, this.ratio, this.frost, this.dim, {this.soft = false})
+  _PhotoPainter(this.image, this.ratio, this.frost, this.dim, {this.soft = false, this.tint = false})
     : super(repaint: soft ? null : Listenable.merge([frost, ?dim]));
   final ui.Image image;
   final double ratio;
@@ -276,8 +355,28 @@ class _PhotoPainter extends CustomPainter {
   final ValueListenable<double>? dim;
   final bool soft;
 
+  /// Full call screen effects: the frosted copy is washed in the photo's own deep colour.
+  final bool tint;
+
   /// How soft the blurred copies are.
   static const _sigma = 22.0;
+
+  /// Saturation 1.3x, then 30% brightness: the photo's colour, deep like stock's wine, so the milky buttons stand out.
+  static final _deepen = () {
+    const s = 1.3, k = .3, l = [.2126, .7152, .0722];
+    return <double>[
+      for (var row = 0; row < 3; row++) ...[
+        for (var c = 0; c < 3; c++) k * (l[c] * (1 - s) + (row == c ? s : 0)),
+        0,
+        0,
+      ],
+      0,
+      0,
+      0,
+      1,
+      0,
+    ];
+  }();
 
   Size? _size;
   ui.Image? _frosted, _blurred;
@@ -286,17 +385,47 @@ class _PhotoPainter extends CustomPainter {
   /// like the [Image] under it.
   ui.Image _bake(Size size, {required bool fade}) {
     final rect = Offset.zero & size;
+    // Tinted, the controls' frost is twice as soft: the glass is see-through, and the photo's
+    // sharp shapes showed through the top row where the tint is still fading in.
+    final sigma = fade && tint ? _sigma * 2 : _sigma;
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder)..scale(ratio);
     canvas.saveLayer(rect, Paint());
     canvas.saveLayer(
       rect,
-      Paint()..imageFilter = ui.ImageFilter.blur(sigmaX: _sigma, sigmaY: _sigma, tileMode: TileMode.clamp),
+      Paint()..imageFilter = ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma, tileMode: TileMode.clamp),
     );
     paintImage(canvas: canvas, rect: rect, image: image, fit: BoxFit.cover, filterQuality: FilterQuality.medium);
     // Blur & dim: darker, as a wallpaper under the call.
     canvas.drawRect(rect, Paint()..color = soft ? const Color(0x73000000) : const Color(0x33000000));
     canvas.restore();
+    if (fade && tint) {
+      // Stock ColorOS: under the controls the photo melts into its own deep colour, so the
+      // buttons sit on one tint rather than on the photo's shapes. A far wider blur, more
+      // saturated and darker, nearly hiding the frosted copy.
+      canvas.saveLayer(
+        rect,
+        Paint()
+          ..imageFilter = ui.ImageFilter.blur(sigmaX: 90, sigmaY: 90, tileMode: TileMode.clamp)
+          ..colorFilter = ColorFilter.matrix(_deepen)
+          ..color = const Color(0xE6000000),
+      );
+      paintImage(canvas: canvas, rect: rect, image: image, fit: BoxFit.cover, filterQuality: FilterQuality.low);
+      // Fades in down the screen: the photo flows into it with no edge, and the top row sits on a
+      // lighter shade than the bottom row.
+      canvas.drawRect(
+        rect,
+        Paint()
+          ..blendMode = BlendMode.dstIn
+          ..shader = const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: [.48, .8],
+            colors: [Color(0x00000000), Color(0xFF000000)],
+          ).createShader(rect),
+      );
+      canvas.restore();
+    }
     if (fade) {
       // Sharp under the name, frosted under the buttons.
       canvas.drawRect(
@@ -306,7 +435,7 @@ class _PhotoPainter extends CustomPainter {
           ..shader = const LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            stops: [.58, .68], // just above the controls (from ~67% down)
+            stops: [.48, .68], // a long, soft fade, done just above the controls (from ~67% down)
             colors: [Color(0x00000000), Color(0xFF000000)],
           ).createShader(rect),
       );
