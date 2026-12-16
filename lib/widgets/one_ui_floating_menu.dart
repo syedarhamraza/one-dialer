@@ -347,8 +347,8 @@ class _PopoverMenu extends StatelessWidget {
 
 /// The menu's rows with ColorOS-style press-and-drag picking: touching the card shows
 /// a squircle highlight (like the selected All | Missed thumb) on the row under the finger,
-/// which springs row to row as it slides and stays on the nearest row off the card;
-/// lifting picks the row under the finger, and lifting off the card picks nothing.
+/// which springs row to row as it slides, fades while the finger is off the card and comes
+/// back under it on return; lifting picks the row under the finger, and off the card nothing.
 class _MenuItems extends StatefulWidget {
   const _MenuItems({required this.items, this.size = 1});
 
@@ -360,7 +360,7 @@ class _MenuItems extends StatefulWidget {
 }
 
 class _MenuItemsState extends State<_MenuItems> {
-  /// The finger's y within the rows, or null when not touching.
+  /// The finger's y within the rows, or null when not touching or off the card.
   final _finger = ValueNotifier<double?>(null);
   bool _picked = false;
 
@@ -373,17 +373,23 @@ class _MenuItemsState extends State<_MenuItems> {
 
   double get _height => widget.items.length * _row;
 
+  /// How far past the card's edge the finger still counts as on it: the touch point is the
+  /// finger's middle, so the card would let go while the finger still covers its edge.
+  static const double _grace = 24;
+
   /// The row under [y], or null when the finger is off the rows.
-  int? _rowAt(double y, double x, double width) => x < 0 || x > width || y < -_pad || y > _height + _pad
+  int? _rowAt(double y, double x, double width) =>
+      x < -_grace || x > width + _grace || y < -_pad - _grace || y > _height + _pad + _grace
       ? null
       : (y / _row).floor().clamp(0, widget.items.length - 1);
 
   /// Moves the highlight to the finger, with a tick each time it reaches another row.
-  void _follow(double y, {bool tick = true}) {
-    final row = (y / _row).floor().clamp(0, widget.items.length - 1);
-    if (tick && row != _tickRow) Haptics.select();
+  void _follow(Offset local, double width, {bool tick = true}) {
+    final y = local.dy - _pad;
+    final row = _rowAt(y, local.dx, width);
+    if (tick && row != null && row != _tickRow) Haptics.select();
     _tickRow = row;
-    _finger.value = y;
+    _finger.value = row == null ? null : y;
   }
 
   int? _tickRow;
@@ -413,8 +419,8 @@ class _MenuItemsState extends State<_MenuItems> {
     return LayoutBuilder(
       builder: (context, box) => Listener(
         behavior: HitTestBehavior.opaque,
-        onPointerDown: (e) => _follow(e.localPosition.dy - _pad, tick: false),
-        onPointerMove: (e) => _follow(e.localPosition.dy - _pad),
+        onPointerDown: (e) => _follow(e.localPosition, box.maxWidth, tick: false),
+        onPointerMove: (e) => _follow(e.localPosition, box.maxWidth),
         onPointerUp: (e) => _release(e, box.maxWidth),
         onPointerCancel: (_) => _finger.value = null,
         child: Material(
@@ -426,11 +432,10 @@ class _MenuItemsState extends State<_MenuItems> {
                 ValueListenableBuilder<double?>(
                   valueListenable: _finger,
                   builder: (context, y, _) {
-                    // Shown for as long as the finger is down, even off the card (it parks on the
-                    // nearest row and finishes its spring); lifting off the card still picks nothing.
+                    // Shown while the finger is on the card; off it, it fades where it was.
                     final on = y != null;
                     if (y != null) _row0 = (y / _row).floor().clamp(0, widget.items.length - 1);
-                    // The first touch puts it straight under the finger; after that it springs
+                    // A touch or a return puts it straight under the finger; after that it springs
                     // between rows like the All | Missed thumb, swinging past and settling back.
                     final jump = !_shown || MediaQuery.disableAnimationsOf(context);
                     _shown = on;
@@ -446,7 +451,8 @@ class _MenuItemsState extends State<_MenuItems> {
                         builder: (context, top, child) => Transform.translate(offset: Offset(0, top), child: child),
                         child: AnimatedOpacity(
                           opacity: on ? 1 : 0,
-                          duration: const Duration(milliseconds: 120),
+                          // Quick to appear, slow to go: a finger slipping off doesn't blink it away.
+                          duration: Duration(milliseconds: on ? 120 : 350),
                           child: DecoratedBox(
                             decoration: ShapeDecoration(
                               color: context.palette.isLight ? const Color(0x14000000) : const Color(0x3DFFFFFF),
