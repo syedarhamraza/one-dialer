@@ -72,7 +72,9 @@ class _FavouritesReorderListState extends State<FavouritesReorderList> {
   void _move(Offset local) {
     final from = _from;
     if (from == null) return;
+    final was = _to;
     setState(() => _dy = (local.dy - _startY).clamp(-from * _h, (widget.favourites.length - 1 - from) * _h));
+    if (_to != was) Haptics.select();
   }
 
   void _drop() {
@@ -80,6 +82,7 @@ class _FavouritesReorderListState extends State<FavouritesReorderList> {
     if (from == null) return;
     final to = _to;
     setState(() => _from = null);
+    Haptics.tap();
     if (to == from) return;
     final ids = [for (final c in widget.favourites) c.id];
     ids.insert(to, ids.removeAt(from));

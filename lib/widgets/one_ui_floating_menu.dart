@@ -378,6 +378,16 @@ class _MenuItemsState extends State<_MenuItems> {
       ? null
       : (y / _row).floor().clamp(0, widget.items.length - 1);
 
+  /// Moves the highlight to the finger, with a tick each time it reaches another row.
+  void _follow(double y, {bool tick = true}) {
+    final row = (y / _row).floor().clamp(0, widget.items.length - 1);
+    if (tick && row != _tickRow) Haptics.select();
+    _tickRow = row;
+    _finger.value = y;
+  }
+
+  int? _tickRow;
+
   void _release(PointerUpEvent e, double width) {
     // The lift can arrive after the menu closed (another finger picked, or Back): nothing to pick.
     if (!mounted) return;
@@ -403,8 +413,8 @@ class _MenuItemsState extends State<_MenuItems> {
     return LayoutBuilder(
       builder: (context, box) => Listener(
         behavior: HitTestBehavior.opaque,
-        onPointerDown: (e) => _finger.value = e.localPosition.dy - _pad,
-        onPointerMove: (e) => _finger.value = e.localPosition.dy - _pad,
+        onPointerDown: (e) => _follow(e.localPosition.dy - _pad, tick: false),
+        onPointerMove: (e) => _follow(e.localPosition.dy - _pad),
         onPointerUp: (e) => _release(e, box.maxWidth),
         onPointerCancel: (_) => _finger.value = null,
         child: Material(

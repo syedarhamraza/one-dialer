@@ -890,9 +890,14 @@ class _Handle extends StatelessWidget {
     // The dialpad pill is the accessible way to hide the keys.
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: onHide,
+      onTap: () {
+        HapticFeedback.lightImpact();
+        onHide();
+      },
       onVerticalDragEnd: (d) {
-        if ((d.primaryVelocity ?? 0) > 0) onHide();
+        if ((d.primaryVelocity ?? 0) <= 0) return;
+        HapticFeedback.lightImpact();
+        onHide();
       },
       child: SizedBox(
         height: _sideMargin, // as deep as the side margin, so the sheet corners stay concentric
