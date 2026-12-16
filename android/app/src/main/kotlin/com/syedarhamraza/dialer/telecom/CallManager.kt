@@ -100,7 +100,7 @@ object CallManager {
             speakerForVideo.remove(c)
             vonr.remove(c)
             lastState.remove(c)
-            ids.remove(c)?.let(calls::remove)
+            ids.remove(c)?.let { CallOpenTrace.forget(it); calls.remove(it) }
         }
     }
 
