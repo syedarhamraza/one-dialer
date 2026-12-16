@@ -168,6 +168,7 @@ class _FilterTabsState extends State<FilterTabs> with SingleTickerProviderStateM
   /// list change to the next, so the move starts without waiting on the rebuild.
   void _select(int i) {
     if (i == _index) return;
+    Haptics.select();
     _moveTo(i);
     WidgetsBinding.instance.addPostFrameCallback((_) => widget.onChanged(i));
   }

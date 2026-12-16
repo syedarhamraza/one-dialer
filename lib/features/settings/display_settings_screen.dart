@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/haptics/haptics.dart';
 import '../../core/prefs/dialer_prefs.dart';
 import '../../core/telecom/telecom_bridge.dart';
 import '../../l10n/l10n.dart';
@@ -112,7 +113,11 @@ class _DisplaySizeCardState extends State<_DisplaySizeCard> {
               max: labels.length - 1.0,
               divisions: labels.length - 1,
               activeColor: context.palette.accent,
-              onChanged: (v) => setState(() => _steps[notifier] = v.round()),
+              onChanged: (v) {
+                if (v.round() == _steps[notifier]) return;
+                Haptics.select();
+                setState(() => _steps[notifier] = v.round());
+              },
               onChangeEnd: (v) => _prefs.setSize(notifier, DialerPrefs.displaySizes[v.round()]),
             ),
           ),
