@@ -120,6 +120,11 @@ The header sits slightly above the centre of the space the controls leave.
 
 - **Action circles** (`CallAction`):
   - The frosted `CallBody` finish (milky wash, edge glow lit from below, 3D lips along the top and bottom), shared with keypad keys. Nothing is blurred.
+  - **Wallpaper colour (Full call screen effects only)**, as on ColorOS 17, where the controls take the contact photo's colour:
+    - `callShade` is the wallpaper's deep colour: a photo's main colour (`photoTones`, measured once from a 24 px copy in `_PhotoFill._measure`, cached in `_PhotoFill.shadeOf`) or the aurora's. `CallBackdrop` darkens the lower half of its fades toward it instead of black, and hands it to the controls as `CallTone`.
+    - A photo's frosted copy under the controls (`_PhotoPainter`, `tint`) is blurred twice as softly and washed in a far wider, darker, more saturated blur of the photo, fading in from 48% to 80% of the height, so the buttons sit on the photo's own deep colour, lighter toward the top and with no edge. The frost itself fades in from 48% to 68%.
+    - `CallFrost` passes the `CallTone` to `TintedCallBody.tint`: the wash is a rich shade of it (`_milk`) rather than white, and the edge glow, lips and highlights a pale one (`_pale`), on the round buttons and the in-call keys alike. Round buttons also get `shine`: a top-left highlight, a shade toward the bottom and an inner glow from the rim toward the centre in the glass's colour.
+    - Reduced and Off, the main app's keypad, and the solid buttons (End, Answer, Decline, a lit control) are unchanged.
   - Turning an action on grows a white fill out from the icon on the bouncy glass spring (`GlassSpringCurve`). The icon colour animates and the icon crossfades.
   - Unavailable actions (Hold while dialing) show as an outline, not a dim fill.
   - Press feel from the package's `GlassButton.custom`: squeeze, stretch toward the finger and glow. It reads raw pointer events only, so taps, tooltips and semantics stay on the inner `IconButton`.

@@ -830,8 +830,8 @@ void main() {
     final mute = tester.widget<IconButton>(control('Mute'));
     expect(mute.style!.backgroundColor!.resolve({}), Colors.transparent); // The body is painted behind.
     expect(mute.style!.side?.resolve({}), anyOf(isNull, BorderSide.none));
-    expect(tester.getSize(control('Mute')), const Size(76, 76));
-    expect(tester.getSize(control('Speaker')), const Size(76, 76));
+    expect(tester.getSize(control('Mute')), const Size(80, 80));
+    expect(tester.getSize(control('Speaker')), const Size(80, 80));
     expect(tester.getBottomLeft(control('End call')).dy, lessThanOrEqualTo(915 - 48));
     await tester.pumpWidget(const SizedBox());
   });
