@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 
-import '../../core/haptics/haptics.dart';
 import '../../core/prefs/dialer_prefs.dart';
 import '../../core/telecom/telecom_bridge.dart';
 import '../../l10n/l10n.dart';
 import '../../widgets/choice_row.dart';
 import '../../widgets/cos_subpage.dart';
-import '../../theme/one_ui_theme.dart';
 import '../../widgets/one_ui_group_card.dart';
 import '../../widgets/one_ui_switch.dart';
+import '../../widgets/step_slider.dart';
 import 'call_settings_pages.dart' show effectsLabels;
 import 'glass_settings_screen.dart';
 
@@ -80,9 +79,9 @@ class _DisplaySettingsScreenState extends State<DisplaySettingsScreen> {
   }
 }
 
-/// ColorOS's Display size: stepped sliders between a small and a big "A", for the pages and
-/// the nav bar. Each applies when the finger lifts, so a slider doesn't
-/// move under it while dragging.
+/// ColorOS's Display size: a stepped slider for the pages and one for the nav bar, each under its
+/// title with the size's name beside the title (so the slider's width never changes with it).
+/// Each applies when the finger lifts, so a slider doesn't move under it while dragging.
 class _DisplaySizeCard extends StatefulWidget {
   const _DisplaySizeCard();
 
@@ -100,29 +99,18 @@ class _DisplaySizeCardState extends State<_DisplaySizeCard> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final labels = [l10n.displaySizeSmall, l10n.displaySizeDefault, l10n.displaySizeLarge, l10n.displaySizeLarger];
-    final faint = context.palette.textSecondary;
     OneUIGroupItem row(String title, ValueNotifier<double> notifier) => OneUIGroupItem(
       title: title,
       value: labels[_steps[notifier]!],
-      customSubtitle: Row(
-        children: [
-          Text('A', style: TextStyle(fontSize: 13, color: faint)),
-          Expanded(
-            child: Slider(
-              value: _steps[notifier]!.toDouble(),
-              max: labels.length - 1.0,
-              divisions: labels.length - 1,
-              activeColor: context.palette.accent,
-              onChanged: (v) {
-                if (v.round() == _steps[notifier]) return;
-                Haptics.select();
-                setState(() => _steps[notifier] = v.round());
-              },
-              onChangeEnd: (v) => _prefs.setSize(notifier, DialerPrefs.displaySizes[v.round()]),
-            ),
-          ),
-          Text('A', style: TextStyle(fontSize: 20, color: faint)),
-        ],
+      valueBesideTitle: true,
+      customSubtitle: Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: StepSlider(
+          value: _steps[notifier]!,
+          labels: labels,
+          onChanged: (step) => setState(() => _steps[notifier] = step),
+          onChangeEnd: (step) => _prefs.setSize(notifier, DialerPrefs.displaySizes[step]),
+        ),
       ),
     );
     return OneUIGroupCard(
