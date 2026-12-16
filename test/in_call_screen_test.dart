@@ -636,15 +636,8 @@ void main() {
     await open(tester);
     await emit(tester, [call('active')]);
     expect(nativeCalls.map((c) => c.method), isNot(contains('getWallpaperBackdrop')));
-    expect(
-      find.byWidgetPredicate(
-        (w) =>
-            w is DecoratedBox &&
-            w.decoration is BoxDecoration &&
-            (w.decoration as BoxDecoration).gradient is RadialGradient,
-      ),
-      findsWidgets,
-    );
+    // The aurora's gradients are baked into one image (Impeller would draw each live every frame).
+    expect(find.byWidgetPredicate((w) => w is RawImage && w.image != null), findsWidgets);
     await tester.pumpWidget(const SizedBox());
   });
 

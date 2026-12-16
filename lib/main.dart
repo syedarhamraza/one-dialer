@@ -130,6 +130,13 @@ Future<void> inCallMain(List<String> args) async {
   // Settings › Call screen effects, never awaited: a ringing call must not wait on storage. It
   // can change while this engine is cached, so it's read again whenever the call screen resumes.
   unawaited(DialerPrefs.instance.loadCallEffects());
+  // This engine never loads Reduce visual effects, so the shared widgets it shows (the More and
+  // audio menus) would stay at its `full` default even on phones set to Off: they follow
+  // Call screen effects here instead. This isolate's copy only; nothing is saved.
+  final prefs = DialerPrefs.instance;
+  void followCallEffects() => prefs.visualEffects.value = prefs.callEffects.value;
+  followCallEffects();
+  prefs.callEffects.addListener(followCallEffects);
   unawaited(DialerPrefs.instance.loadLanguage());
   CallerLookup.start();
   AppLifecycleListener(
