@@ -25,6 +25,23 @@ class Changelog {
 
   static const List<ChangelogEntry> entries = [
     ChangelogEntry(
+      version: '1.3.1',
+      date: 'Dec 2026',
+      changes: [
+        'Changing a contact\'s photo now opens the same pop-up menu as the rest of the app',
+        'New Display size sliders: a ColorOS-style bar that stretches between sizes',
+        'Toggles slide with the same stretchy motion as the All | Missed tabs, and you can drag them',
+        'Feel a light tick as you slide across menus, tabs and sliders',
+        'Ending a call no longer freezes on slow phones',
+        'Smoother call screen on budget phones',
+        'Calls: the call screen takes your wallpaper\'s colour, like ColorOS 17',
+        'Incoming calls keep sending their timing report after a leftover ended call',
+        'The Call ended screen no longer shows the name of an earlier missed call',
+        'TalkBack: name every call button, switch and the number field',
+        'Answering a call right after a missed one no longer leaves the call screen on Call ended, and the keypad no longer shows a grey box for some numbers from Recents',
+      ],
+    ),
+    ChangelogEntry(
       version: '1.3.0',
       date: 'Dec 2026',
       changes: [
