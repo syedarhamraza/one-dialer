@@ -117,6 +117,14 @@ object CallOpenTrace {
         finish("ringing_ended")
     }
 
+    /**
+     * [id] was dropped as a leftover (CallManager.dropEnded) while still timed: unsent, since its
+     * end time is unknown, but no longer held, or [begin] would skip every call after it.
+     */
+    fun forget(id: String) {
+        if (id == callId) callId = null
+    }
+
     private fun finish(outcome: String) {
         if (callId == null) return
         callId = null
