@@ -167,30 +167,75 @@ class CallBackdrop extends StatelessWidget {
       return HSLColor.fromAHSL(1, hsl.hue, math.min(saturation, hsl.saturation), lightness).toColor();
     }
 
-    Widget blob(Alignment centre, double radius, Color color) => DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: RadialGradient(center: centre, radius: radius, colors: [color, color.withValues(alpha: 0)]),
+    Gradient blob(Alignment centre, double radius, Color color) =>
+        RadialGradient(center: centre, radius: radius, colors: [color, color.withValues(alpha: 0)]);
+    return _BakedGradients([
+      LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [tone(0, .20, .45), tone(4, .12, .40), const Color(0xFF06080B)],
       ),
-    );
-    return RepaintBoundary(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [tone(0, .20, .45), tone(4, .12, .40), const Color(0xFF06080B)],
-              ),
-            ),
-          ),
-          blob(const Alignment(-.9, -.75), .95, tone(0, .42, .62).withValues(alpha: .75)),
-          blob(const Alignment(1, -.1), .85, tone(1, .38, .62).withValues(alpha: .6)),
-          blob(const Alignment(-.5, .7), .9, tone(2, .42, .62).withValues(alpha: .7)),
-          blob(const Alignment(.8, .95), .75, tone(3, .40, .62).withValues(alpha: .6)),
-        ],
-      ),
+      blob(const Alignment(-.9, -.75), .95, tone(0, .42, .62).withValues(alpha: .75)),
+      blob(const Alignment(1, -.1), .85, tone(1, .38, .62).withValues(alpha: .6)),
+      blob(const Alignment(-.5, .7), .9, tone(2, .42, .62).withValues(alpha: .7)),
+      blob(const Alignment(.8, .95), .75, tone(3, .40, .62).withValues(alpha: .6)),
+    ]);
+  }
+}
+
+/// [gradients] painted over each other into one image, once per size: Impeller has no raster
+/// cache, so drawn live they were a full-screen pass each on every frame, slow on budget PowerVR
+/// phones even at Off. Now a frame draws one image.
+class _BakedGradients extends StatefulWidget {
+  const _BakedGradients(this.gradients);
+  final List<Gradient> gradients;
+
+  @override
+  State<_BakedGradients> createState() => _BakedGradientsState();
+}
+
+class _BakedGradientsState extends State<_BakedGradients> {
+  ui.Image? _image;
+  Size? _size;
+  double? _ratio;
+
+  void _bake(Size size, double ratio) {
+    final rect = Offset.zero & size;
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder)..scale(ratio);
+    for (final gradient in widget.gradients) {
+      canvas.drawRect(rect, Paint()..shader = gradient.createShader(rect));
+    }
+    final picture = recorder.endRecording();
+    _image?.dispose();
+    _image = picture.toImageSync((size.width * ratio).ceil(), (size.height * ratio).ceil());
+    picture.dispose();
+    _size = size;
+    _ratio = ratio;
+  }
+
+  @override
+  void didUpdateWidget(_BakedGradients old) {
+    super.didUpdateWidget(old);
+    if (!listEquals(old.gradients, widget.gradients)) _size = null;
+  }
+
+  @override
+  void dispose() {
+    _image?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ratio = MediaQuery.devicePixelRatioOf(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = constraints.biggest;
+        if (size.isEmpty || !size.isFinite) return const SizedBox.expand();
+        if (size != _size || ratio != _ratio) _bake(size, ratio);
+        return RawImage(image: _image, width: size.width, height: size.height, fit: BoxFit.fill);
+      },
     );
   }
 }
