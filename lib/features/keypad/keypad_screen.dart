@@ -274,10 +274,11 @@ class _KeypadScreenState extends State<KeypadScreen> with WidgetsBindingObserver
     if (specialCode(number) case final code?) _special(code, number);
   }
 
-  /// `*#06#` and the like act as soon as they're typed (and on Call), never dialled.
-  Future<void> _special(SpecialCode code, String number) async {
+  /// `*#06#` and the like act as soon as they're typed (and on Call). True when something took it;
+  /// only an untaken [ShortCode] is then dialled, as a network code.
+  Future<bool> _special(SpecialCode code, String number) async {
     final handled = await _telecom.handleSpecialCode(number);
-    if (!mounted || widget.input.value != number) return;
+    if (!mounted || widget.input.value != number) return true;
     if (handled) {
       widget.input.value = '';
     } else if (code case DeviceCode(isImei: true)) {
@@ -292,7 +293,9 @@ class _KeypadScreenState extends State<KeypadScreen> with WidgetsBindingObserver
       )) {
         await _telecom.openSystemSettings('deviceInfo');
       }
+      return true;
     }
+    return handled;
   }
 
   /// Long-press (the key already typed its digit on press): 0 becomes "+", * a pause (","),
@@ -343,7 +346,9 @@ class _KeypadScreenState extends State<KeypadScreen> with WidgetsBindingObserver
       widget.input.value = CallLogRepository.instance.lastDialled ?? '';
       return;
     }
-    if (specialCode(number) case final code?) return _special(code, number);
+    if (specialCode(number) case final code?) {
+      if (await _special(code, number) || code is! ShortCode || !mounted) return;
+    }
     HapticFeedback.mediumImpact();
     setState(() => _calling = true);
     try {

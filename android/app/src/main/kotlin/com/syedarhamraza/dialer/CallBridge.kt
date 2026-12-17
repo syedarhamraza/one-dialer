@@ -794,18 +794,31 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
     }.getOrNull()
 
     /**
-     * `*#*#<digits>#*#*` goes to the app that registered it (Android allows this for the default
-     * dialer); other codes (`*#06#`) to the system's MMI handling. False when nothing took it.
+     * `*#*#<digits>#*#*` and `*#<digits>#` go to the app that registered those digits as a secret
+     * code (Android allows this for the default dialer; phone makers register their own, like
+     * ColorOS's `*#800#`); `*#06#` and `*#07#` otherwise to the system's MMI handling. False when
+     * nothing took it, so a network code (`*#21#`) is still dialled.
      */
     private fun handleSpecialCode(code: String): Boolean = runCatching {
-        val secret = Regex("""^\*#\*#(\d+)#\*#\*$""").find(code)?.groupValues?.get(1)
-        if (secret != null) {
-            context.getSystemService(TelephonyManager::class.java).sendDialerSpecialCode(secret)
-            true
-        } else {
-            context.getSystemService(TelecomManager::class.java).handleMmi(code)
+        val digits = (SECRET_CODE.find(code) ?: SHORT_CODE.find(code))?.groupValues?.get(1)
+        when {
+            digits != null && hasSecretCodeReceiver(digits) -> {
+                context.getSystemService(TelephonyManager::class.java).sendDialerSpecialCode(digits)
+                true
+            }
+            code == "*#06#" || code == "*#07#" ->
+                context.getSystemService(TelecomManager::class.java).handleMmi(code)
+            else -> false
         }
     }.onFailure { android.util.Log.w("CallBridge", "Special code not handled", it) }.getOrDefault(false)
+
+    /** Whether any app listens for [digits]; the system sends both the current and the legacy action. */
+    private fun hasSecretCodeReceiver(digits: String): Boolean {
+        val uri = Uri.parse("android_secret_code://$digits")
+        return SECRET_CODE_ACTIONS.any {
+            context.packageManager.queryBroadcastReceivers(android.content.Intent(it, uri), 0).isNotEmpty()
+        }
+    }
 
     /** Keypad tone, only when the system "Dial pad tones" setting is on and the ringer isn't silenced. */
     private fun playTone(digit: Char) {
@@ -837,6 +850,12 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
         const val EVENT_CHANNEL = "com.syedarhamraza.dialer/call_state"
         private const val TONE_VOLUME = 80
         private const val TONE_LENGTH_MS = 150
+        private val SECRET_CODE = Regex("""^\*#\*#(\d+)#\*#\*$""")
+        private val SHORT_CODE = Regex("""^\*#(\d+)#$""")
+        private val SECRET_CODE_ACTIONS = listOf(
+            "android.telephony.action.SECRET_CODE",
+            "android.provider.Telephony.SECRET_CODE",
+        )
 
         private val TONES = mapOf(
             '0' to ToneGenerator.TONE_DTMF_0, '1' to ToneGenerator.TONE_DTMF_1,
