@@ -106,7 +106,7 @@ object CallAnnouncer {
     }
 
     /** DND lets a call ring when it's off, or (API 33+) when the call is one DND lets through. */
-    private fun dndLetsItRing(context: Context, call: Call): Boolean {
+    fun dndLetsItRing(context: Context, call: Call): Boolean {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return true
         if (nm.currentInterruptionFilter <= NotificationManager.INTERRUPTION_FILTER_ALL) return true
         if (Build.VERSION.SDK_INT < 33) return false
