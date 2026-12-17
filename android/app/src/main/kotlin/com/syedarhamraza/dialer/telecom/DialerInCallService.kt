@@ -145,11 +145,12 @@ class DialerInCallService : InCallService() {
      * Locked, the full-screen intent opens the call screen, but some phones never start it (realme
      * and Xiaomi on Android 17 rang with nothing on the lock screen). An InCallService the system
      * has bound may start activities from the background, so open it ourselves if it hasn't begun.
+     * Not for a call Do Not Disturb silences: that one isn't meant to wake the phone.
      */
     private fun openIfLockScreenWont(call: Call) {
         handler.postDelayed({
             if (InCallActivity.isFullScreen || InCallActivity.isOpening || CallManager.idOf(call) == null ||
-                CallManager.stateOf(call) != Call.STATE_RINGING
+                CallManager.stateOf(call) != Call.STATE_RINGING || !CallAnnouncer.dndLetsItRing(this, call)
             ) return@postDelayed
             CallOpenTrace.mark("locked_start")
             InCallActivity.start(this)
