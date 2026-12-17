@@ -121,6 +121,8 @@ class DialerInCallService : InCallService() {
                 InCallActivity.start(this)
                 CallOpenTrace.mark("start_requested")
                 fallBackToBanner(id, call, secondChance = true)
+            } else if (!unlocked && !InCallActivity.isFullScreen) {
+                openIfLockScreenWont(call)
             }
             CallAnnouncer.start(this, call)
             if (prefs["autoAnswer"] == true && CallManager.all().size == 1 && headsetConnected()) {
@@ -137,6 +139,21 @@ class DialerInCallService : InCallService() {
         // to hold up the ringing notification while vivo's flash and edge glow already ran.
         InCallEngine.ensure(this)
         CallOpenTrace.mark("engine_ready")
+    }
+
+    /**
+     * Locked, the full-screen intent opens the call screen, but some phones never start it (realme
+     * and Xiaomi on Android 17 rang with nothing on the lock screen). An InCallService the system
+     * has bound may start activities from the background, so open it ourselves if it hasn't begun.
+     */
+    private fun openIfLockScreenWont(call: Call) {
+        handler.postDelayed({
+            if (InCallActivity.isFullScreen || InCallActivity.isOpening || CallManager.idOf(call) == null ||
+                CallManager.stateOf(call) != Call.STATE_RINGING
+            ) return@postDelayed
+            CallOpenTrace.mark("locked_start")
+            InCallActivity.start(this)
+        }, 2000)
     }
 
     /** If Android blocked the call screen, ring with the banner after all rather than silently. */
