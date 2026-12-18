@@ -134,6 +134,7 @@ class MainActivity : FlutterActivity() {
         // The window is new even when the engine isn't: App lock's recents cover goes on again.
         if (AppLock.secure) AppLock.setSecure(this, true)
         bridge = MainEngine.bridge?.also {
+            it.activityStarter = { intent -> startActivity(intent) }
             it.roleRequester = ::requestRole
             it.photoPicker = ::pickPhoto
             it.photoTaker = ::takePhoto
@@ -162,6 +163,7 @@ class MainActivity : FlutterActivity() {
         flutterEngine.renderer.removeIsDisplayingFlutterUiListener(uiShown)
         // The engine and its bridge outlive this activity; only the hooks that need it go.
         bridge?.apply {
+            activityStarter = null
             roleRequester = null
             photoPicker = null
             photoTaker = null
