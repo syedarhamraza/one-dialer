@@ -1,6 +1,10 @@
 import 'package:dialer/core/prefs/dialer_prefs.dart';
 import 'package:dialer/features/recents/call_details_screen.dart';
 import 'package:dialer/features/recents/call_log.dart';
+import 'package:dialer/l10n/app_localizations.dart';
+import 'package:dialer/theme/one_ui_theme.dart';
+import 'package:dialer/widgets/cos_dialog.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
@@ -28,6 +32,29 @@ void main() {
     final index = await prefs.noteIndex();
     expect(index['private'], [(at, 'Hidden caller')]);
     expect(index[numberKey('020 7183 8750')], [(at, 'Invoice')]);
+  });
+
+  testWidgets('a note opens in the alert card, where Delete removes it', (tester) async {
+    final at = DateTime(2026, 10, 17, 9);
+    await DialerPrefs.instance.setCallNote('03001234567', at, 'Invoice');
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: OneUITheme.darkTheme,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const Scaffold(body: CallNotesCard(numbers: ['0300 1234567'])),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Invoice'));
+    await tester.pumpAndSettle();
+    expect(find.text('Call note'), findsOneWidget);
+    expect(find.byType(CosTextField), findsOneWidget);
+    await tester.tap(find.widgetWithText(CosPill, 'Delete'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CosTextField), findsNothing);
+    expect(await DialerPrefs.instance.callNotes('03001234567'), isEmpty);
+    expect(find.text('Invoice'), findsNothing); // The Notes card hides once it's empty.
   });
 
   test('a note goes to the logged call it was taken during', () {

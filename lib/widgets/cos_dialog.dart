@@ -245,7 +245,7 @@ class _Texts extends StatelessWidget {
     final flat = _flat(context);
     return Column(
       children: [
-        if (title != null) Text(title!, textAlign: TextAlign.center, style: _titleStyle(context)),
+        if (title != null) Text(title!, textAlign: TextAlign.center, style: cosTitleStyle(context)),
         if (title != null && message != null) SizedBox(height: flat ? 8 : 10),
         if (message != null)
           Text(
@@ -262,7 +262,8 @@ class _Texts extends StatelessWidget {
   }
 }
 
-TextStyle _titleStyle(BuildContext context) => _flat(context)
+/// An alert's centred title.
+TextStyle cosTitleStyle(BuildContext context) => _flat(context)
     ? TextStyle(fontSize: 19, fontWeight: FontWeight.w600, color: context.palette.textPrimary)
     : TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -0.2, color: context.palette.textPrimary);
 
@@ -312,6 +313,58 @@ class CosPill extends StatelessWidget {
   );
 }
 
+/// An alert's text field: a rounded box on the card, taking focus as the card opens.
+class CosTextField extends StatelessWidget {
+  const CosTextField({
+    super.key,
+    required this.controller,
+    this.hint = '',
+    this.keyboardType = TextInputType.text,
+    this.maxLength,
+    this.minLines,
+    this.maxLines = 1,
+    this.onChanged,
+    this.onSubmitted,
+  });
+
+  final TextEditingController controller;
+  final String hint;
+  final TextInputType keyboardType;
+  final int? maxLength;
+  final int? minLines;
+  final int? maxLines;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 18),
+    decoration: ShapeDecoration(
+      // White on the light card's grey.
+      color: identical(context.palette, OneUIPalette.light) ? context.palette.card : context.palette.pill,
+      shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.all(Radius.circular(18))),
+    ),
+    child: TextField(
+      controller: controller,
+      autofocus: true,
+      keyboardType: maxLines == 1 ? keyboardType : TextInputType.multiline,
+      maxLength: maxLength,
+      minLines: minLines,
+      maxLines: maxLines,
+      textCapitalization: keyboardType == TextInputType.text ? TextCapitalization.sentences : TextCapitalization.none,
+      onChanged: onChanged,
+      onSubmitted: onSubmitted,
+      style: TextStyle(fontSize: 17, color: context.palette.textPrimary),
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: TextStyle(color: context.palette.textSecondary),
+        border: InputBorder.none,
+        counterStyle: TextStyle(color: context.palette.textSecondary),
+      ),
+    ),
+  );
+}
+
 /// Owns its controller, so it outlives the close animation.
 class _TextInput extends StatefulWidget {
   const _TextInput({
@@ -350,32 +403,14 @@ class _TextInputState extends State<_TextInput> {
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text(widget.title, textAlign: TextAlign.center, style: _titleStyle(context)),
+      Text(widget.title, textAlign: TextAlign.center, style: cosTitleStyle(context)),
       const SizedBox(height: 18),
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 18),
-        decoration: ShapeDecoration(
-          // White on the light card's grey.
-          color: identical(context.palette, OneUIPalette.light) ? context.palette.card : context.palette.pill,
-          shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.all(Radius.circular(18))),
-        ),
-        child: TextField(
-          controller: _controller,
-          autofocus: true,
-          keyboardType: widget.keyboardType,
-          maxLength: widget.maxLength,
-          textCapitalization: widget.keyboardType == TextInputType.text
-              ? TextCapitalization.sentences
-              : TextCapitalization.none,
-          onSubmitted: (_) => _submit(),
-          style: TextStyle(fontSize: 17, color: context.palette.textPrimary),
-          decoration: InputDecoration(
-            hintText: widget.hint,
-            hintStyle: TextStyle(color: context.palette.textSecondary),
-            border: InputBorder.none,
-            counterStyle: TextStyle(color: context.palette.textSecondary),
-          ),
-        ),
+      CosTextField(
+        controller: _controller,
+        hint: widget.hint,
+        keyboardType: widget.keyboardType,
+        maxLength: widget.maxLength,
+        onSubmitted: (_) => _submit(),
       ),
       const SizedBox(height: 20),
       Row(
