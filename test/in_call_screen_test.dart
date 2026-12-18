@@ -216,6 +216,37 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('our camera tile drags to a corner, clear of the caller and the buttons', (tester) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(const MethodChannel('com.syedarhamraza.dialer/telecom'), (call) async {
+      if (call.method == 'videoTextures') return {'remote': 1, 'local': 2};
+      return null;
+    });
+    await open(tester);
+    await emit(tester, [call('active')..addAll({'video': 'bidirectional', 'id': 'call-drag', 'peerWidth': 480, 'peerHeight': 640})]);
+    final tile = find.bySemanticsLabel('Swap videos');
+    final screen = tester.getRect(find.byType(VideoCallView));
+    final start = tester.getRect(tile);
+    // Starts bottom right, right above the buttons.
+    expect(start.center.dx, greaterThan(screen.center.dx));
+    expect(start.bottom, lessThan(tester.getRect(find.text('Mute')).top));
+    // A flick up and left lands top left, under the caller's name.
+    await tester.fling(tile, const Offset(-150, -200), 1500);
+    await tester.pumpAndSettle();
+    final moved = tester.getRect(tile);
+    expect(moved.center.dx, lessThan(screen.center.dx));
+    expect(moved.center.dy, lessThan(screen.center.dy));
+    expect(moved.top, greaterThan(tester.getRect(find.byType(CallHeader)).bottom));
+    // It stays in that corner when the buttons hide, and a tap still swaps.
+    await tester.tapAt(Offset(screen.center.dx, screen.center.dy + 100));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(tile).center.dx, lessThan(screen.center.dx));
+    await tester.tap(tile);
+    await tester.pump();
+    expect(tester.widget<Texture>(find.descendant(of: tile, matching: find.byType(Texture))).textureId, 1);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a video call the network refuses says so and offers a voice call', (tester) async {
     await open(tester);
     Map<String, Object?> refused({bool video = true}) => call('disconnected')

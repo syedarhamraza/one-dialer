@@ -22,6 +22,16 @@ void main() {
     expect(VideoPreview.heightFor(call(0)), closeTo(104 * 480 / 640, .01));
   });
 
+  test('a released tile settles in the corner its flick coasts toward', () {
+    const bounds = Rect.fromLTWH(0, 0, 400, 800);
+    // Let go standing still: the nearest corner.
+    expect(PreviewLayer.cornerFor(const Offset(100, 700), Offset.zero, bounds), Alignment.bottomLeft);
+    // A flick up from the bottom right carries it to the top right.
+    expect(PreviewLayer.cornerFor(const Offset(350, 700), const Offset(0, -1500), bounds), Alignment.topRight);
+    // A slow nudge isn't enough to cross the middle.
+    expect(PreviewLayer.cornerFor(const Offset(350, 700), const Offset(0, -200), bounds), Alignment.bottomRight);
+  });
+
   test('the texture turns the frames, so only the shape swaps', () {
     expect(VideoPreview.upright(call(270)), const Size(480, 640));
     expect(VideoPreview.upright(call(90, front: false)), const Size(480, 640));
