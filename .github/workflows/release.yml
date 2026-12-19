@@ -1,6 +1,7 @@
 name: Release
 
-# One Dialer to Google Play, the recorder APK to GitHub Releases, the notes to the website.
+# One Dialer to Google Play, its notes to the website and a GitHub release. One Recorder is released
+# on its own (release-recorder.yml).
 # Started by hand on `develop` (never main): Actions > Release > Run workflow (or the GitHub phone app).
 on:
   workflow_dispatch:
@@ -71,22 +72,21 @@ jobs:
             "$RUNNER_TEMP/upload.jks" "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > android/key.properties
           printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
           printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/play.json"
-          echo "sdk.dir=$ANDROID_HOME" > companion/local.properties
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
       # Release Drafter keeps a draft GitHub release of merged pull requests; its "- " lines,
-      # as copy-edited, become this version's notes.
+      # as copy-edited, become this version's notes. Only One Dialer's (tag v...), not One Recorder's.
       - name: Read the draft release
         id: draft
         run: |
-          id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '[.[] | select(.draft)][0].id // empty')
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '[.[] | select(.draft and (.tag_name | startswith("v")))][0].id // empty')
           echo "id=$id" >> "$GITHUB_OUTPUT"
           : > "$RUNNER_TEMP/notes.md"
           [ -z "$id" ] || gh api "repos/$GITHUB_REPOSITORY/releases/$id" --jq .body > "$RUNNER_TEMP/notes.md"
 
       # The same script as a release from the PC: checks, version bump, Changelog entry, signed
-      # bundle, Crashlytics symbols, recorder APK, release commit and tag.
+      # bundle, Crashlytics symbols, release commit and tag.
       - name: Version, build and sign
         id: build
         shell: pwsh
@@ -110,7 +110,6 @@ jobs:
       - name: Push the release commit and tag
         run: |
           test -f build/app/outputs/bundle/release/app-release.aab
-          test -f companion/app/build/outputs/apk/release/app-release.apk
           git push --follow-tags origin "HEAD:$GITHUB_REF_NAME"
 
       - name: Release notes for Play and GitHub
@@ -132,8 +131,8 @@ jobs:
           releaseName: ${{ steps.build.outputs.name }} (${{ steps.build.outputs.code }})
           whatsNewDirectory: ${{ runner.temp }}/whatsnew
 
-      # #announcements gets Play's notes (changelog.json, which never names the recorder), not
-      # the GitHub release, whose notes and files do. Skipped without the secret.
+      # #announcements gets Play's notes (changelog.json, which never names the recorder).
+      # Skipped without the secret.
       - name: Post to Discord
         env:
           WEBHOOK: ${{ secrets.DISCORD_RELEASE_WEBHOOK }}
@@ -151,9 +150,9 @@ jobs:
               + "\n\nAll notes: <https://syedarhamraza.github.io/one-dialer/>"), allowed_mentions: {parse: []}}' |
             curl -fsS -H 'Content-Type: application/json' -d @- "$WEBHOOK" || echo "::warning::Couldn't post to Discord."
 
-      # Never marked "pre-release": GitHub's releases/latest/download/one-dialer-recorder.apk
-      # link, which the docs give out, skips pre-releases.
-      - name: GitHub release with the recorder
+      # Never marked latest: GitHub's releases/latest is One Recorder's (release-recorder.yml), which
+      # its Software update and the website's download link (releases/latest/download/...) read.
+      - name: GitHub release
         env:
           NAME: ${{ steps.build.outputs.name }}
           CODE: ${{ steps.build.outputs.code }}
@@ -161,17 +160,11 @@ jobs:
           DRAFT: ${{ inputs.kind != 'rebuild' && steps.draft.outputs.id || '' }}
         run: |
           tag="v$NAME"
-          cp companion/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/one-dialer-recorder.apk"
-          # Which One Recorder this is (One Dialer's version and the release commit, from build.gradle.kts).
-          # Only GitHub's notes: Play's come from changelog.json above and never name the recorder.
-          aapt2="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2"
-          recorder=$("$aapt2" dump badging "$RUNNER_TEMP/one-dialer-recorder.apk" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" || true)
-          [ -z "$recorder" ] || printf '\nOne Recorder %s\n' "$recorder" >> "$RUNNER_TEMP/release-notes.md"
           # Decodes this build's crashes (flutter symbolize).
           zip -qr "$RUNNER_TEMP/symbols-$NAME-$CODE.zip" symbols
           if ! gh release view "$tag" > /dev/null 2>&1; then
-            gh release create "$tag" --verify-tag --title "One Dialer $NAME" --notes-file "$RUNNER_TEMP/release-notes.md"
+            gh release create "$tag" --verify-tag --latest=false --title "One Dialer $NAME" --notes-file "$RUNNER_TEMP/release-notes.md"
             # Its lines are in this release now; Release Drafter starts a new draft on the next merge.
             [ -z "$DRAFT" ] || gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$DRAFT"
           fi
-          gh release upload "$tag" "$RUNNER_TEMP/one-dialer-recorder.apk" "$RUNNER_TEMP/symbols-$NAME-$CODE.zip" --clobber
+          gh release upload "$tag" "$RUNNER_TEMP/symbols-$NAME-$CODE.zip" --clobber
