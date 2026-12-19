@@ -1133,9 +1133,6 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get switchCall => 'Cambiar';
-
-  @override
   String get declineWithSms => 'Responder por SMS';
 
   @override

@@ -603,7 +603,6 @@
       }
     }
   },
-  "switchCall": "Switch",
   "declineWithSms": "SMS reply",
   "answer": "Answer",
   "decline": "Decline",
