@@ -5,19 +5,19 @@
 <h1 align="center">One Dialer</h1>
 
 <p align="center">
-  A fast, private phone and contacts app for Android, in a frosted-glass ColorOS-style design.<br>
-  Flutter on top, Android's own Telecom framework underneath. No ads, no accounts, no servers.
+  <b>A fast, private phone app for Android, in frosted glass.</b><br>
+  No ads, no accounts, no servers.
 </p>
 
 <p align="center">
   <a href="https://play.google.com/store/apps/details?id=com.syedarhamraza.onedialer"><img src="docs/badges/google-play.svg" height="54" alt="Get it on Google Play"></a>&nbsp;
-  <a href="https://github.com/syedarhamraza/one-dialer/releases/latest"><img src="docs/badges/github.svg" height="54" alt="Get One Recorder on GitHub"></a>&nbsp;
   <a href="https://discord.gg/yyKKr5nxbk"><img src="docs/badges/discord.svg" height="54" alt="Join us on Discord"></a>
 </p>
 
 <p align="center">
   <a href="https://play.google.com/store/apps/details?id=com.syedarhamraza.onedialer"><img alt="Google Play: open testing" src="https://img.shields.io/badge/Google%20Play-open%20testing-00C05A?logo=googleplay&logoColor=white"></a>
-  <a href="https://github.com/syedarhamraza/one-dialer/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/syedarhamraza/one-dialer?include_prereleases&label=release&color=00C05A"></a>
+  <a href="https://github.com/syedarhamraza/one-dialer/releases"><img alt="Latest One Dialer release" src="https://img.shields.io/github/v/release/syedarhamraza/one-dialer?display_name=release&filter=One%20Dialer*&include_prereleases&label=latest&color=00C05A"></a>
+  <a href="#one-recorder"><img alt="Latest One Recorder release" src="https://img.shields.io/github/v/release/syedarhamraza/one-dialer?display_name=release&filter=One%20Recorder*&label=latest&color=00C05A"></a>
   <a href="LICENSE"><img alt="License: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-blue"></a>
   <img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white">
 </p>
@@ -25,30 +25,42 @@
 <p align="center">
   <a href="https://syedarhamraza.github.io/one-dialer/">Website</a> ·
   <a href="https://syedarhamraza.github.io/one-dialer/privacy/">Privacy policy</a> ·
+  <a href="https://syedarhamraza.github.io/one-dialer/safety/">Is it safe?</a> ·
   <a href="CONTRIBUTING.md">Contributing</a> ·
   <a href="TRANSLATING.md">Translate</a>
 </p>
 
-<p align="center">
-  <img src="docs/screenshots/calls.webp" width="24%" alt="Calls with the glass keypad">
-  <img src="docs/screenshots/t9-search.webp" width="24%" alt="T9 search on the keypad">
-  <img src="docs/screenshots/incoming.webp" width="24%" alt="Incoming call">
-  <img src="docs/screenshots/in-call.webp" width="24%" alt="In call, with the caller's photo as the backdrop">
-</p>
-<p align="center">
-  <img src="docs/screenshots/contacts.webp" width="24%" alt="Contacts with favourites and an A–Z index">
-  <img src="docs/screenshots/dual-sim.webp" width="24%" alt="Choosing a SIM on a contact page">
-  <img src="docs/screenshots/blocking.webp" width="24%" alt="Blocklist">
-  <img src="docs/screenshots/glass.webp" width="24%" alt="Glass and blur settings">
-</p>
+<table align="center">
+  <tr>
+    <td align="center"><img src="docs/screenshots/calls.webp" width="190" alt="Calls with the glass keypad"><br><sub>Calls</sub></td>
+    <td align="center"><img src="docs/screenshots/t9-search.webp" width="190" alt="T9 search on the keypad"><br><sub>T9 search</sub></td>
+    <td align="center"><img src="docs/screenshots/incoming.webp" width="190" alt="Incoming call"><br><sub>Incoming call</sub></td>
+    <td align="center"><img src="docs/screenshots/in-call.webp" width="190" alt="In call, with the caller's photo as the backdrop"><br><sub>In call</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/contacts.webp" width="190" alt="Contacts with favourites and an A–Z index"><br><sub>Contacts</sub></td>
+    <td align="center"><img src="docs/screenshots/dual-sim.webp" width="190" alt="Choosing a SIM on a contact page"><br><sub>Dual SIM</sub></td>
+    <td align="center"><img src="docs/screenshots/blocking.webp" width="190" alt="Blocklist"><br><sub>Blocking</sub></td>
+    <td align="center"><img src="docs/screenshots/glass.webp" width="190" alt="Glass and blur settings"><br><sub>Glass & blur</sub></td>
+  </tr>
+</table>
 
 ## Why One Dialer
 
 Most phones ship a dialer you can't change, and most replacements either look dated or want an account. One Dialer is a full **default phone app**: it answers, places and manages every call through Android's own Telecom framework, so calls behave exactly like the system dialer's, and it looks and moves like a modern phone skin. Everything stays on the phone.
 
+- **A real phone app:** calls, conferences, audio routing and the lock screen all go through Android's Telecom framework.
+- **A frosted call screen** with spring motion, tinted by the caller or their photo.
+- **A T9 keypad** that finds contacts and recent numbers as you type, with speed dial.
+- **Dual SIM:** a default SIM per contact, or ask every time.
+- **Blocking** through Android's own block list, plus rules for private and unknown callers.
+- **Eight languages**, and visual effects that match what your phone handles smoothly.
+
 ## Features
 
-### Calls and the call screen
+<details open>
+<summary><b>Calls and the call screen</b></summary>
+
 - Incoming, outgoing and waiting calls: hold, swap, merge into a conference, mute, the in-call keypad, and speaker, earpiece, Bluetooth or wired headset routing.
 - Video calls on your SIM, or through WhatsApp, Telegram, Meet and other apps. Each call shows video, Wi-Fi calling, VoLTE/VoNR and HD when they're on.
 - A frosted call screen with spring motion. The backdrop is tinted by the caller, takes the colours of their photo, or uses a picture of your choice for everyone or per contact.
@@ -59,47 +71,77 @@ Most phones ship a dialer you can't change, and most replacements either look da
 - Call notes, written during or after a call and shown in your call history.
 - **vivo Origin Island** shows a ringing and in-call card, and Android 16 phones can show the call as a Live Update.
 
-### Calls tab and keypad
+</details>
+
+<details>
+<summary><b>Calls tab and keypad</b></summary>
+
 - Grouped call history (or one row per call), a missed-calls filter, search, and per-call details with notes.
 - Tap, use the call button or swipe a row to call back, with the SIM you choose.
 - Unsaved numbers show the caller's name from your carrier.
 - A T9 keypad that finds contacts and recent numbers as you type, speed dial on keys 2–9, voicemail on 1, and hold-to-type `+`, pause and wait.
 - Paste a number, place the cursor anywhere, and add it to a new or existing contact.
 
-### Contacts
+</details>
+
+<details>
+<summary><b>Contacts</b></summary>
+
 - Favourites, an A–Z index and search.
 - Merge duplicates, import vCards, read SIM contacts, and see where each contact is stored.
 - Choose which accounts to show, sorting, name order and the default save location.
 - A default SIM per contact, plus "ask every time" for dual SIM.
 
-### Blocking
+</details>
+
+<details>
+<summary><b>Blocking</b></summary>
+
 - Android's system block list, so blocked numbers are rejected before they ring. Block a number, a prefix or a contact.
 - Rules for private and unknown callers, run by Android's call screening.
 
-### Make it yours
+</details>
+
+<details>
+<summary><b>Make it yours</b></summary>
+
 - Light, dark or system theme. **Glass & blur** lets you choose between Edge glow and Liquid glass.
 - **Reduce visual effects** (Full, Reduced or Off) for the app and, separately, for the call screen. It defaults to what your phone's chip handles smoothly.
 - Settings in sections, with search. **Back up & restore** your settings, with automatic backups.
 - English, Italian, Russian, Spanish, Turkish, German, Arabic and French, for One Dialer, One Recorder and the website ([add your language](TRANSLATING.md)).
 
-### Call recording (optional)
-Recording lives in a separate, sideloaded companion app, **One Recorder**. Install it from [GitHub Releases](https://github.com/syedarhamraza/one-dialer/releases/latest) and recording controls appear in the call screen and Settings. Without it, One Dialer never touches the microphone. Recording laws differ by country, so check yours first.
-
-#### Legal notice
-One Recorder is provided as is, without any warranty. It can record both sides of a call, and call recording laws differ by country and region: some places need everyone on the call to agree, and some don't allow recording at all. You alone are responsible for knowing and following the laws where you and the other person are, for telling them and getting their consent where it's required, and for how you use your recordings. Syed Arham Raza, who makes One Recorder and One Dialer, isn't responsible for how you use it or for any recording you make with it.
+</details>
 
 ## Install
 
 1. Install One Dialer from [Google Play](https://play.google.com/store/apps/details?id=com.syedarhamraza.onedialer). It's in open testing, so anyone can join from the store page.
 2. Open it and tap **Set** to make it your default phone app. Calls only route through One Dialer once it's the default.
-3. Optional: install **One Recorder** from [GitHub Releases](https://github.com/syedarhamraza/one-dialer/releases/latest) for call recording.
+3. Optional: add call recording with [One Recorder](#one-recorder).
 
 It needs Android 10 or newer.
 
-## Community
+## One Recorder
 
-- **[Discord](https://discord.gg/yyKKr5nxbk):** help, ideas, beta builds and release news.
-- **[GitHub issues](https://github.com/syedarhamraza/one-dialer/issues/new/choose):** bug reports and feature requests.
+**One Recorder** is a separate companion app for call recording. It isn't on Google Play: install it yourself from GitHub Releases. Once it's installed, recording controls appear in One Dialer's call screen and Settings. Without it, One Dialer never touches the microphone.
+
+<p>
+  <a href="https://github.com/syedarhamraza/one-dialer/releases/latest"><img src="docs/badges/github.svg" height="54" alt="Get One Recorder on GitHub"></a>
+</p>
+
+Setup and details are on [its page on the website](https://syedarhamraza.github.io/one-dialer/recorder/). Recording laws differ by country, so check yours first.
+
+### Legal notice
+
+One Recorder is provided as is, without any warranty. It can record both sides of a call, and call recording laws differ by country and region: some places need everyone on the call to agree, and some don't allow recording at all. You alone are responsible for knowing and following the laws where you and the other person are, for telling them and getting their consent where it's required, and for how you use your recordings. Syed Arham Raza, who makes One Recorder and One Dialer, isn't responsible for how you use it or for any recording you make with it.
+
+### Built on the work of others
+
+One Recorder stands on these open-source projects:
+
+- **[scrcpy](https://github.com/Genymobile/scrcpy)** by Genymobile (Apache-2.0): how to record call audio as Android's shell user, the setup that lets that process act like an app, and capturing what the phone plays.
+- **[libadb-android](https://github.com/MuntashirAkon/libadb-android)** by Muntashir Al-Islam: One Recorder's built-in ADB client, which pairs with Wireless debugging and starts the recording service.
+- **[Shizuku](https://github.com/RikkaApps/Shizuku)** by RikkaApps and its forks **[Shizuku by thedjchi](https://github.com/thedjchi/Shizuku)** and **[Shizuku-Next](https://github.com/rushiranpise/Shizuku-Next)** by rushiranpise (all Apache-2.0): running code as the shell user without root, keeping it running with Developer options off so banking apps open, and the experimental start without Wi-Fi.
+- **[ShizuCallRecorder](https://github.com/kitsumed/ShizuCallRecorder)** by kitsumed (GPL-3.0): the other audio sources One Recorder tries when a phone hands it silence, and recording internet and Wi-Fi calls from what the phone plays.
 
 ## Privacy
 
@@ -111,7 +153,7 @@ No ads, no accounts and no servers of its own. One Dialer never sends your call 
 
 Android's own backup, if you use it, can also include One Dialer's settings and call notes. Details: [privacy policy](https://syedarhamraza.github.io/one-dialer/privacy/) and [Is it safe?](https://syedarhamraza.github.io/one-dialer/safety/).
 
-## Permissions
+### Permissions
 
 | Permission | Why |
 |---|---|
@@ -125,24 +167,17 @@ Android's own backup, if you use it, can also include One Dialer's settings and 
 
 The UI is Flutter; a Kotlin layer talks to Android's Telecom framework (`InCallService`, call screening, the call log). Two Flutter engines share one call state: the main app, and a pre-warmed call screen that opens instantly, even on the lock screen. [AGENTS.md](AGENTS.md) is the full architecture guide.
 
-## Contributing
+## Community and contributing
 
 Bug reports, translations and pull requests are welcome.
 
+- **[Discord](https://discord.gg/yyKKr5nxbk):** help, ideas, beta builds and release news.
+- **[GitHub issues](https://github.com/syedarhamraza/one-dialer/issues/new/choose):** bug reports and feature requests.
 - **Translate the app:** follow [TRANSLATING.md](TRANSLATING.md). No coding needed.
 - **Change the code:** start with [CONTRIBUTING.md](CONTRIBUTING.md). [AGENTS.md](AGENTS.md) is the architecture guide, for people and coding agents alike.
 - **Found a security problem?** Report it privately as described in [SECURITY.md](SECURITY.md), not in an issue.
 
-## Built on the work of others
-
-One Recorder stands on these open-source projects:
-
-- **[scrcpy](https://github.com/Genymobile/scrcpy)** by Genymobile (Apache-2.0): how to record call audio as Android's shell user, the setup that lets that process act like an app, and capturing what the phone plays.
-- **[libadb-android](https://github.com/MuntashirAkon/libadb-android)** by Muntashir Al-Islam: One Recorder's built-in ADB client, which pairs with Wireless debugging and starts the recording service.
-- **[Shizuku](https://github.com/RikkaApps/Shizuku)** by RikkaApps and its forks **[Shizuku by thedjchi](https://github.com/thedjchi/Shizuku)** and **[Shizuku-Next](https://github.com/rushiranpise/Shizuku-Next)** by rushiranpise (all Apache-2.0): running code as the shell user without root, keeping it running with Developer options off so banking apps open, and the experimental start without Wi-Fi.
-- **[ShizuCallRecorder](https://github.com/kitsumed/ShizuCallRecorder)** by kitsumed (GPL-3.0): the other audio sources One Recorder tries when a phone hands it silence, and recording internet and Wi-Fi calls from what the phone plays.
-
-## Translations
+### Translations
 
 Thanks to the people who translated or reviewed One Dialer in their language:
 
