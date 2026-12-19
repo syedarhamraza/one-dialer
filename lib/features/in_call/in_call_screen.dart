@@ -605,17 +605,28 @@ class _CallSessionState extends State<_CallSession> with TickerProviderStateMixi
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              // The held card slides the caller down as it comes in, and back up as it goes.
+                              // The held card fades in and out where it is, at the top. Only the caller
+                              // moves, in one glide: a leaving card gives its room back at once (it fades
+                              // unclipped over the gap opening below it), so nothing dips first.
                               AnimatedSize(
                                 duration: switchDuration,
                                 curve: Curves.easeOutCubic,
                                 alignment: Alignment.topCenter,
+                                clipBehavior: Clip.none,
                                 child: AnimatedSwitcher(
                                   duration: switchDuration,
+                                  layoutBuilder: (current, previous) => Stack(
+                                    clipBehavior: Clip.none,
+                                    children: [
+                                      for (final child in previous) Positioned(top: 0, left: 0, right: 0, child: child),
+                                      ?current,
+                                    ],
+                                  ),
                                   child: heldCard
                                       ? Padding(
                                           key: ValueKey(held.id),
-                                          padding: const EdgeInsets.only(bottom: 20),
+                                          // As far from the caller as the caller's lines are from the timer.
+                                          padding: EdgeInsets.only(bottom: compact ? 16 : 24),
                                           child: HeldCallCard(
                                             call: held,
                                             onSwitch: () => TelecomBridge.instance.unhold(held.id),
@@ -625,11 +636,18 @@ class _CallSessionState extends State<_CallSession> with TickerProviderStateMixi
                                       : const SizedBox(width: double.infinity),
                                 ),
                               ),
+                              // ColorOS 17 keeps the caller at the top, left-aligned. A held call's
+                              // card takes the top of the screen instead of this gap.
+                              AnimatedContainer(
+                                duration: switchDuration,
+                                curve: Curves.easeOutCubic,
+                                height: landscape || heldCard ? 0 : (compact ? 12 : 66),
+                              ),
                               CallHeader(
                                 call: call,
                                 sims: widget.sims,
                                 compact: compact,
-                                keypadProgress: progress,
+                                keypadOpen: _keypadOpen && !ringing && !ended,
                                 recording: widget.snapshot.recording?.recording ?? false,
                               ),
                             ],
@@ -670,8 +688,6 @@ class _CallSessionState extends State<_CallSession> with TickerProviderStateMixi
                                   child: _scrollArea(
                                     Column(
                                       children: [
-                                        // ColorOS 17 keeps the caller at the top, left-aligned.
-                                        SizedBox(height: compact ? 12 : 66),
                                         header,
                                         const SizedBox(height: 16),
                                         Expanded(child: SizedBox.shrink(key: _videoArea)),

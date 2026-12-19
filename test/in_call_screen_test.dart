@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:dialer/app/layout.dart';
 import 'package:dialer/features/in_call/call_background.dart';
+import 'package:dialer/features/in_call/call_control_panel.dart';
 import 'package:dialer/features/in_call/in_call_screen.dart';
 import 'package:dialer/features/in_call/incoming_controls.dart';
 import 'package:dialer/features/in_call/video_call_view.dart';
@@ -223,7 +224,9 @@ void main() {
       return null;
     });
     await open(tester);
-    await emit(tester, [call('active')..addAll({'video': 'bidirectional', 'id': 'call-drag', 'peerWidth': 480, 'peerHeight': 640})]);
+    await emit(tester, [
+      call('active')..addAll({'video': 'bidirectional', 'id': 'call-drag', 'peerWidth': 480, 'peerHeight': 640}),
+    ]);
     final tile = find.bySemanticsLabel('Swap videos');
     final screen = tester.getRect(find.byType(VideoCallView));
     final start = tester.getRect(tile);
@@ -783,19 +786,40 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('typed digits show above the keypad, under the caller name', (tester) async {
+  testWidgets('the dial pad fades the caller out in place and a small timer in', (tester) async {
+    await open(tester);
+    await emit(tester, [call('active')]);
+    double opacity(String key) => tester.widget<AnimatedOpacity>(find.byKey(ValueKey(key))).opacity;
+    final name = tester.getRect(find.text('Alex Morgan'));
+    await tester.tap(control('Dial pad'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    // Fading, not sliding: the name hasn't moved.
+    expect(tester.getRect(find.text('Alex Morgan')), name);
+    await tester.pumpAndSettle();
+    expect(opacity('caller-header'), 0);
+    expect(find.byKey(const ValueKey('keypad-timer')), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(opacity('caller-header'), 1);
+    expect(find.byKey(const ValueKey('keypad-timer')), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('typed digits show above the keypad, under the call timer', (tester) async {
     await open(tester);
     await emit(tester, [call('active')]);
     await tester.tap(control('Dial pad'));
     await tester.pumpAndSettle();
-    expect(find.text('Alex Morgan'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('4'));
     await tester.tap(find.bySemanticsLabel('2'));
     await tester.pumpAndSettle();
     expect(find.text('42'), findsOneWidget);
-    expect(find.text('Alex Morgan'), findsOneWidget); // Still the title.
     expect(tester.getRect(find.text('42')).bottom, lessThanOrEqualTo(tester.getRect(find.bySemanticsLabel('1')).top));
-    expect(tester.getRect(find.text('42')).top, greaterThan(tester.getRect(find.text('Alex Morgan')).bottom));
+    expect(
+      tester.getRect(find.text('42')).top,
+      greaterThan(tester.getRect(find.byKey(const ValueKey('keypad-timer'))).bottom),
+    );
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('42'), findsNothing);
@@ -946,7 +970,10 @@ void main() {
     await tester.tap(find.text('Merge'));
     await tester.pumpAndSettle();
     expect(find.text('On hold'), findsOneWidget); // The held call's card.
-    await tester.tap(find.text('Switch'));
+    // Only its Switch button switches, not the caller's name.
+    await tester.tap(find.text('On hold'));
+    expect(nativeCalls.where((c) => c.method == 'unhold'), isEmpty);
+    await tester.tap(find.bySemanticsLabel(RegExp('^Switch to')));
     expect(nativeCalls.any((c) => c.method == 'hold' && c.arguments['id'] == 'call-1'), isTrue);
     expect(nativeCalls.any((c) => c.method == 'merge' && c.arguments['id'] == 'call-1'), isTrue);
     expect(nativeCalls.any((c) => c.method == 'unhold' && c.arguments['id'] == 'held'), isTrue);
@@ -955,6 +982,35 @@ void main() {
     expect(tester.widget<IconButton>(control('Resume')).isSelected, isTrue);
     await tester.tap(control('Resume'));
     expect(nativeCalls.last.method, 'unhold');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a held call sits at the top on its own blur, the caller close below it', (tester) async {
+    await open(tester);
+    await emit(tester, [call('active')]);
+    await tester.pumpAndSettle();
+    final alone = tester.getRect(find.byType(CallHeader));
+    await emit(tester, [call('active'), call('holding', id: 'held')]);
+    await tester.pumpAndSettle();
+    final card = tester.getRect(find.byType(HeldCallCard));
+    // It takes the empty gap above the caller, and pushes the caller down only a little.
+    expect(card.top, lessThan(alone.top));
+    expect(tester.getRect(find.byType(CallHeader)).top - card.bottom, 24);
+    expect(tester.getRect(find.byType(CallHeader)).top - alone.top, lessThan(card.height / 2));
+    expect(find.descendant(of: find.byType(HeldCallCard), matching: find.byType(BackdropFilter)), findsOneWidget);
+    // Hanging up the held call: the card fades where it is, and the caller only ever moves up.
+    var last = tester.getRect(find.byType(CallHeader)).top;
+    await emit(tester, [call('active')]);
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+      final cards = find.byType(HeldCallCard);
+      if (cards.evaluate().isNotEmpty) expect(tester.getRect(cards).top, card.top);
+      final top = tester.getRect(find.byType(CallHeader)).top;
+      expect(top, lessThanOrEqualTo(last));
+      last = top;
+    }
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.byType(CallHeader)).top, alone.top);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -1073,7 +1129,7 @@ void main() {
         tester.widget<Opacity>(find.ancestor(of: control('Mute'), matching: find.byType(Opacity)).first).opacity,
         0,
       );
-      expect(tester.widget<CallHeader>(find.byType(CallHeader)).keypadProgress, lessThan(1));
+      expect(tester.widget<CallControlPanel>(find.byType(CallControlPanel)).progress, lessThan(1));
       // Closing must block DTMF throughout the reversed cascade.
       await tester.tapAt(tester.getCenter(find.byKey(const ValueKey('morph-key-5'))));
       expect(nativeCalls.where((c) => c.method == 'playDtmf'), isEmpty);
@@ -1151,14 +1207,14 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     final shown = fade('0');
-    final progress = tester.widget<CallHeader>(find.byType(CallHeader)).keypadProgress;
+    final progress = tester.widget<CallControlPanel>(find.byType(CallControlPanel)).progress;
     expect(shown, greaterThan(.5));
     await tester.tap(control('Dial pad'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 60));
     // Still on its way out, not gone in a frame.
     expect(fade('0'), inExclusiveRange(.3, shown + .01));
-    expect(tester.widget<CallHeader>(find.byType(CallHeader)).keypadProgress, lessThan(progress));
+    expect(tester.widget<CallControlPanel>(find.byType(CallControlPanel)).progress, lessThan(progress));
     await tester.pumpAndSettle();
     expect(control('Mute'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
@@ -1235,7 +1291,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     await open(tester, reduceMotion: true);
-    expect(tester.widget<CallHeader>(find.byType(CallHeader)).keypadProgress, 0);
+    expect(tester.widget<CallControlPanel>(find.byType(CallControlPanel)).progress, 0);
     expect(find.byKey(const ValueKey('morph-key-5')), findsNothing);
     final opacity = find.ancestor(of: control('Mute'), matching: find.byType(Opacity)).first;
     expect(tester.widget<Opacity>(opacity).opacity, 1);

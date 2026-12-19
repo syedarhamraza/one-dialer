@@ -312,7 +312,6 @@
   "phoneCall": "Telefonata",
   "hdCall": "Chiamata HD",
   "switchToOnHold": "Passa a {name}, in attesa",
-  "switchCall": "Passa",
   "declineWithSms": "Rispondi con SMS",
   "answer": "Rispondi",
   "decline": "Rifiuta",

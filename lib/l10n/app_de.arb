@@ -312,7 +312,6 @@
   "phoneCall": "Telefonanruf",
   "hdCall": "HD-Anruf",
   "switchToOnHold": "Zu {name} wechseln, gehalten",
-  "switchCall": "Wechseln",
   "declineWithSms": "SMS-Antwort",
   "answer": "Annehmen",
   "decline": "Ablehnen",

@@ -1151,9 +1151,6 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get switchCall => 'Переключить';
-
-  @override
   String get declineWithSms => 'Ответ по SMS';
 
   @override

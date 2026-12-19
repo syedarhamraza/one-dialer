@@ -27,6 +27,26 @@ class CallBody extends StatelessWidget {
   final bool pill;
   final Widget child;
 
+  @override
+  Widget build(BuildContext context) => CallPress(
+    shape: pill
+        ? const LiquidRoundedRectangle(borderRadius: 999)
+        : radius == null
+        ? const LiquidOval()
+        : LiquidRoundedSuperellipse(borderRadius: radius!),
+    // No live backdrop blur: the call backdrop behind is already blurred, so a per-control blur
+    // looked the same but re-read the backdrop for every key on every frame of the keypad morph.
+    child: CallFrost(radius: pill ? double.infinity : radius, child: child),
+  );
+}
+
+/// The call screen's press, for any body: the glass package's squeeze, stretch and glow, with no
+/// glass surface of its own. Taps still belong to [child]; this only reads the raw pointer.
+class CallPress extends StatelessWidget {
+  const CallPress({super.key, required this.shape, required this.child});
+  final LiquidShape shape;
+  final Widget child;
+
   static void _taps() {}
 
   @override
@@ -38,14 +58,8 @@ class CallBody extends StatelessWidget {
     // Below full call screen effects: no glass lighting on press, just the squeeze.
     glowColor: callFlat(context) ? Colors.transparent : null,
     ambientBaseLight: callFlat(context) ? 0 : null,
-    shape: pill
-        ? const LiquidRoundedRectangle(borderRadius: 999)
-        : radius == null
-        ? const LiquidOval()
-        : LiquidRoundedSuperellipse(borderRadius: radius!),
-    // No live backdrop blur: the call backdrop behind is already blurred, so a per-control blur
-    // looked the same but re-read the backdrop for every key on every frame of the keypad morph.
-    child: CallFrost(radius: pill ? double.infinity : radius, child: child),
+    shape: shape,
+    child: child,
   );
 }
 
@@ -832,8 +846,12 @@ class _CallNoteCardState extends State<_CallNoteCard> {
         spacing: 12,
         children: [
           if (widget.initial.isNotEmpty)
-            Expanded(child: CosPill(label: context.l10n.delete, destructive: true, onTap: _delete)),
-          Expanded(child: CosPill(label: context.l10n.done, onTap: _done)),
+            Expanded(
+              child: CosPill(label: context.l10n.delete, destructive: true, onTap: _delete),
+            ),
+          Expanded(
+            child: CosPill(label: context.l10n.done, onTap: _done),
+          ),
         ],
       ),
     ],

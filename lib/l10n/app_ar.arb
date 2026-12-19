@@ -312,7 +312,6 @@
   "phoneCall": "مكالمة هاتفية",
   "hdCall": "مكالمة HD",
   "switchToOnHold": "التبديل إلى {name}، المعلّقة",
-  "switchCall": "تبديل",
   "declineWithSms": "رد برسالة SMS",
   "answer": "رد",
   "decline": "رفض",
