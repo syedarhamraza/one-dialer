@@ -14,6 +14,13 @@ class UpdatesTest {
     }
 
     @Test
+    fun releaseTagsGiveTheVersion() {
+        assertEquals("1.4.0", Updates.version("recorder-v1.4.0"))
+        assertEquals("1.3.1", Updates.version("v1.3.1"))
+        assertTrue(Updates.newer(Updates.version("recorder-v1.4.0"), Updates.base("1.3.1 (19c25a3)")))
+    }
+
+    @Test
     fun versionsCompareLikeReleases() {
         assertTrue(Updates.newer("1.0.2", "1.0.1"))
         assertTrue(Updates.newer("1.0.1", "1.0.1-beta.3"))

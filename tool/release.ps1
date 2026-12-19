@@ -311,15 +311,6 @@ if (-not $SkipBuild) {
     Invoke-Native { git reset -q --soft HEAD~1 }
     Fail 'The build failed. The release commit was undone; your version changes are still staged.'
   }
-
-  # One Recorder (companion/): the sideloaded call recorder, shared from the website, never Play.
-  Write-Host "`nBuilding One Recorder..."
-  $gradlew = 'companion/gradlew'
-  if ($env:OS -eq 'Windows_NT') { $gradlew = 'companion/gradlew.bat' }
-  Invoke-Native { & $gradlew -p companion assembleRelease -q }
-  if ($LASTEXITCODE -ne 0) {
-    Write-Host 'The recorder build failed. Build it later with: companion/gradlew.bat -p companion assembleRelease' -ForegroundColor Yellow
-  }
 }
 
 if (-not (Invoke-Native { git tag --list "v$newName" })) { Invoke-Checked 'git tag' { git tag -a "v$newName" -m "One Dialer $newName" } }
@@ -339,7 +330,5 @@ if (-not $SkipBuild) {
   }
   else { Write-Host '  1. Install or share build/app/outputs/flutter-apk/app-release.apk (Play needs the .aab).' }
 }
-# One Recorder carries this version and commit (companion/app/build.gradle.kts).
-if (-not $SkipBuild) { Write-Host "     One Recorder $newName ($sha), website only: companion/app/build/outputs/apk/release/app-release.apk" }
 Write-Host '  2. Push the release commit and tag:  git push --follow-tags'
 Write-Host "     (the website redeploys from it, so Software update shows the notes)."

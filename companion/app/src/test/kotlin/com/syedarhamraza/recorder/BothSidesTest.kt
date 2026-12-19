@@ -33,12 +33,12 @@ class BothSidesTest {
     }
 
     @Test
-    fun itCarriesOneDialersVersion() {
-        // build.gradle.kts reads pubspec.yaml; the old fixed 1.0.0 (1) can't come back.
-        val pubspec = java.io.File("../../pubspec.yaml").readText()
-        val version = Regex("(?m)^version:\\s*([^+\\s]+)\\+(\\d+)").find(pubspec)!!
-        assertEquals(version.groupValues[2].toInt(), BuildConfig.VERSION_CODE)
-        assert(BuildConfig.VERSION_NAME.matches(Regex(Regex.escape(version.groupValues[1]) + "(-debug)? [(][0-9a-f]+[+]?[)]"))) { BuildConfig.VERSION_NAME }
+    fun itCarriesItsOwnVersion() {
+        // build.gradle.kts reads version.properties; the code is the commit count (1 in a shallow clone).
+        val props = java.util.Properties().apply { java.io.File("../version.properties").inputStream().use { load(it) } }
+        val name = props.getProperty("versionName")
+        assert(BuildConfig.VERSION_NAME.matches(Regex(Regex.escape(name) + "(-debug)? [(][0-9a-f]+[+]?[)]"))) { BuildConfig.VERSION_NAME }
+        assert(BuildConfig.VERSION_CODE >= 1) { BuildConfig.VERSION_CODE }
     }
 
     @Test
