@@ -247,7 +247,7 @@ class CallBackgrounds extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Drops the callers' full photos once no call is left; see [ContactsRepository.forgetPhotos].
+  /// Drops the last callers' full photos as the next call starts; see [ContactsRepository.forgetPhotos].
   void forgetPhotos() {
     _photos.clear();
     _tones.clear();

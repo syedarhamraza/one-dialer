@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:dialer/l10n/app_localizations.dart';
 import 'package:dialer/core/prefs/dialer_prefs.dart';
 import 'package:dialer/core/contacts/contacts_repository.dart';
+import 'package:dialer/core/telecom/call_info.dart';
 import 'package:dialer/widgets/letter_avatar.dart';
 import 'package:dialer/widgets/sim_badge.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -663,6 +664,24 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   }
+
+  testWidgets('the ended call keeps its caller until the next call starts', (tester) async {
+    final repo = ContactsRepository.instance
+      ..debugSetContacts([
+        const DialerContact(id: '7', name: 'Alex Morgan', numbers: ['5550100'], labels: ['Mobile']),
+      ]);
+    addTearDown(() => repo.debugSetContacts([]));
+    // The last call is gone, but "Call ended" still shows it: the caller stays.
+    CallerLookup.onCallState(const CallSnapshot());
+    expect(repo.contactFor('5550100')?.name, 'Alex Morgan');
+    // A new call (private, so nothing is looked up) forgets the last callers.
+    CallerLookup.onCallState(
+      CallSnapshot.fromMap({
+        'calls': [call('ringing', private: true)],
+      }),
+    );
+    expect(repo.contactFor('5550100'), isNull);
+  });
 
   testWidgets('the backdrop is a gradient aurora, never the wallpaper', (tester) async {
     // As CallerLookup does: the backdrop stays black until the saved background is read.
