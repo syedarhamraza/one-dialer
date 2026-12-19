@@ -155,8 +155,11 @@ class _IncomingCallRemindersScreenState extends State<IncomingCallRemindersScree
   bool _systemFlash = false;
 
   /// vivo's island or (Android 16+) ColorOS's Live Alerts can hold an answered call, as
-  /// CallNotifications' `vivo` / `oplusCapsule` decide. Not realme: its capsule takes no other app.
+  /// CallNotifications' `vivo` / `oplusCapsule` decide.
   bool _keepsAnswered = false;
+
+  /// Only some realme models' Live Alerts take other apps, so there the row says so (opt-in, off by default).
+  bool _realme = false;
 
   @override
   void initState() {
@@ -169,7 +172,8 @@ class _IncomingCallRemindersScreenState extends State<IncomingCallRemindersScree
           _systemFlash = _ownFlash.any(brand.contains);
           _keepsAnswered =
               maker == 'vivo' ||
-              (['oppo', 'oneplus'].contains(maker) && !brand.contains('realme') && info.version.sdkInt >= 36);
+              (['oppo', 'oneplus', 'realme'].contains(maker) && info.version.sdkInt >= 36);
+          _realme = brand.contains('realme');
         });
       }
     }, onError: (_) {}); // not on Android (tests)
@@ -242,7 +246,7 @@ class _IncomingCallRemindersScreenState extends State<IncomingCallRemindersScree
             items: [
               OneUIGroupItem(
                 title: context.l10n.answerInBanner,
-                subtitle: context.l10n.answerInBannerSubtitle,
+                subtitle: _realme ? context.l10n.answerInBannerRealme : context.l10n.answerInBannerSubtitle,
                 onTap: () => _settings.set(_settings.answerInBanner, 'answerInBanner', !_settings.answerInBanner.value),
                 trailing: ValueListenableBuilder(
                   valueListenable: _settings.answerInBanner,

@@ -2108,6 +2108,12 @@ abstract class AppLocalizations {
   /// **'Keep the call small at the top of the screen'**
   String get answerInBannerSubtitle;
 
+  /// No description provided for @answerInBannerRealme.
+  ///
+  /// In en, this message translates to:
+  /// **'Works only if your phone\'s Live Alerts allow other apps and are on for One Dialer'**
+  String get answerInBannerRealme;
+
   /// No description provided for @fullScreen.
   ///
   /// In en, this message translates to:

@@ -333,6 +333,7 @@
   "banner": "Баннер",
   "answerInBanner": "Оставлять принятые вызовы в баннере",
   "answerInBannerSubtitle": "Вызов остаётся компактным вверху экрана",
+  "answerInBannerRealme": "Работает, только если Live Alerts на телефоне поддерживают другие приложения и включены для One Dialer",
   "fullScreen": "Во весь экран",
   "announceCalls": "Объявлять входящие вызовы",
   "announceCallsSubtitle": "Называет имя звонящего во время звонка",

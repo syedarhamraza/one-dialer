@@ -1193,6 +1193,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get answerInBannerSubtitle => 'Arama ekranın üstünde küçük kalır';
 
   @override
+  String get answerInBannerRealme =>
+      'Yalnızca telefonunuzun Live Alerts özelliği diğer uygulamalara izin veriyorsa ve One Dialer için açıksa çalışır';
+
+  @override
   String get fullScreen => 'Tam ekran';
 
   @override

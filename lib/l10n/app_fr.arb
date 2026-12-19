@@ -333,6 +333,7 @@
   "banner": "Bannière",
   "answerInBanner": "Garder les appels décrochés dans la bannière",
   "answerInBannerSubtitle": "Garder l'appel en petit en haut de l'écran",
+  "answerInBannerRealme": "Fonctionne uniquement si les Live Alerts du téléphone acceptent d'autres apps et sont activées pour One Dialer",
   "fullScreen": "Plein écran",
   "announceCalls": "Annoncer les appels entrants",
   "announceCallsSubtitle": "Prononce le nom de l'appelant pendant la sonnerie",

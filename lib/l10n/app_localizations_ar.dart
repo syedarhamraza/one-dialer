@@ -1212,6 +1212,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get answerInBannerSubtitle => 'إبقاء المكالمة صغيرة أعلى الشاشة';
 
   @override
+  String get answerInBannerRealme =>
+      'يعمل فقط إذا كانت ميزة Live Alerts في هاتفك تسمح بالتطبيقات الأخرى ومفعّلة لـ One Dialer';
+
+  @override
   String get fullScreen => 'ملء الشاشة';
 
   @override

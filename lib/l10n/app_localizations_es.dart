@@ -1202,6 +1202,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'La llamada queda pequeña arriba de la pantalla';
 
   @override
+  String get answerInBannerRealme =>
+      'Solo funciona si las Live Alerts del teléfono admiten otras apps y están activadas para One Dialer';
+
+  @override
   String get fullScreen => 'Pantalla completa';
 
   @override

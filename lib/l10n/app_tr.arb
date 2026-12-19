@@ -333,6 +333,7 @@
   "banner": "Afiş",
   "answerInBanner": "Yanıtlanan aramaları afişte tut",
   "answerInBannerSubtitle": "Arama ekranın üstünde küçük kalır",
+  "answerInBannerRealme": "Yalnızca telefonunuzun Live Alerts özelliği diğer uygulamalara izin veriyorsa ve One Dialer için açıksa çalışır",
   "fullScreen": "Tam ekran",
   "announceCalls": "Gelen aramaları sesli bildir",
   "announceCallsSubtitle": "Çalarken arayanın adını söyler",
