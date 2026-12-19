@@ -81,6 +81,9 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
     @Volatile private var seenMark: Pair<Pair<Long, Int>, Long>? = null
     private var watchingCallLog = false
 
+    /** Set by [MainActivity]: starts another app's screen from the activity rather than the application. */
+    var activityStarter: ((android.content.Intent) -> Unit)? = null
+
     /** Set by [MainActivity], which owns the activity result for the role request. */
     var roleRequester: ((String, MethodChannel.Result) -> Unit)? = null
 
@@ -413,13 +416,26 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
             }
             "sendSms" -> {
                 val number = call.argument<String>("number").orEmpty()
-                val intent = android.content.Intent(android.content.Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null))
-                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                call.argument<String>("body")?.let { intent.putExtra("sms_body", it) }
-                runCatching { context.startActivity(intent) }
-                    .onSuccess { result.success(null) }
-                    // A fixed message: errors can reach Crashlytics, and the intent names the number.
-                    .onFailure { result.error("NO_SMS_APP", "No app handles SENDTO", null) }
+                val body = call.argument<String>("body")
+                val sms = android.provider.Telephony.Sms.getDefaultSmsPackage(context)
+                fun sendTo(pkg: String?) =
+                    android.content.Intent(android.content.Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null)).setPackage(pkg)
+                // The default SMS app by name first, so no resolver or other handler stands in between;
+                // then any app for smsto: or sms:, and at last the default SMS app's own home screen.
+                val intents = listOfNotNull(
+                    sms?.let(::sendTo),
+                    sendTo(null),
+                    android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.fromParts("sms", number, null)),
+                    sms?.let { context.packageManager.getLaunchIntentForPackage(it) },
+                )
+                // From the activity when one shows us: some OEMs (ColorOS) hold back app starts from a non-activity context.
+                val start = activityStarter ?: { context.startActivity(it) }
+                val opened = intents.any { intent ->
+                    body?.let { intent.putExtra("sms_body", it) }
+                    runCatching { start(intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+                }
+                // A fixed message: errors can reach Crashlytics, and the intent names the number.
+                if (opened) result.success(null) else result.error("NO_SMS_APP", "No app handles SENDTO", null)
             }
             "playTone" -> {
                 // Off the main thread: the settings reads and ToneGenerator are binder calls, and the
