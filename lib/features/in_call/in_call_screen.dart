@@ -4,7 +4,6 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -275,6 +274,9 @@ class _CallSessionState extends State<_CallSession> with TickerProviderStateMixi
     });
   final _endKey = GlobalKey();
   final _stackKey = GlobalKey();
+
+  /// The empty space between the caller and the buttons, where our camera's tile keeps to.
+  final _videoArea = GlobalKey();
 
   void _answered(Rect ball, double lift) {
     final call = widget.call;
@@ -660,48 +662,40 @@ class _CallSessionState extends State<_CallSession> with TickerProviderStateMixi
                       }
                       return Padding(
                         padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                        child: Column(
+                        child: Stack(
                           children: [
-                            Expanded(
-                              child: _scrollArea(
-                                Column(
-                                  children: [
-                                    // ColorOS 17 keeps the caller at the top, left-aligned.
-                                    SizedBox(height: compact ? 12 : 66),
-                                    header,
-                                    const SizedBox(height: 16),
-                                    const Spacer(),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            if (!ringing && !ended) typed,
-                            _OverhangStack(
+                            Column(
                               children: [
-                                animatedControls,
-                                if (showsVideo(call) && call.cameraOn)
-                                  // Our camera: right above the controls, down in the corner while they're
-                                  // hidden, and out of the dial pad's way. A tap swaps it with theirs.
-                                  Positioned(
-                                    top: -(VideoPreview.heightFor(call) + 16),
-                                    bottom: 8,
-                                    right: 0,
-                                    child: IgnorePointer(
-                                      ignoring: _keypadOpen,
-                                      child: AnimatedOpacity(
-                                        opacity: _keypadOpen ? 0 : 1,
-                                        duration: fade,
-                                        child: AnimatedAlign(
-                                          alignment: chromeShown ? Alignment.topRight : Alignment.bottomRight,
-                                          duration: fade == Duration.zero ? fade : const Duration(milliseconds: 380),
-                                          curve: Curves.easeOutCubic,
-                                          child: VideoPreview(key: ValueKey('preview-${call.id}'), call: call),
-                                        ),
-                                      ),
+                                Expanded(
+                                  child: _scrollArea(
+                                    Column(
+                                      children: [
+                                        // ColorOS 17 keeps the caller at the top, left-aligned.
+                                        SizedBox(height: compact ? 12 : 66),
+                                        header,
+                                        const SizedBox(height: 16),
+                                        Expanded(child: SizedBox.shrink(key: _videoArea)),
+                                      ],
                                     ),
                                   ),
+                                ),
+                                if (!ringing && !ended) typed,
+                                animatedControls,
                               ],
                             ),
+                            if (showsVideo(call) && call.cameraOn)
+                              // Our camera: in a corner the user drags it to (right above the controls at
+                              // first), out of the dial pad's way. A tap swaps it with theirs.
+                              Positioned.fill(
+                                child: IgnorePointer(
+                                  ignoring: _keypadOpen,
+                                  child: AnimatedOpacity(
+                                    opacity: _keypadOpen ? 0 : 1,
+                                    duration: fade,
+                                    child: PreviewLayer(call: call, area: _videoArea, chromeShown: chromeShown),
+                                  ),
+                                ),
+                              ),
                           ],
                         ),
                       );
@@ -734,27 +728,6 @@ class _CallSessionState extends State<_CallSession> with TickerProviderStateMixi
 
 /// The DTMF digits typed on the keypad: one centred line that opens above the keys with the
 /// keypad, its latest digits kept in view.
-/// A [Stack] whose children take taps outside its box: our camera's tile hangs above the controls.
-class _OverhangStack extends Stack {
-  const _OverhangStack({super.children}) : super(clipBehavior: Clip.none);
-
-  @override
-  RenderStack createRenderObject(BuildContext context) =>
-      _RenderOverhangStack(textDirection: Directionality.maybeOf(context));
-}
-
-class _RenderOverhangStack extends RenderStack {
-  _RenderOverhangStack({super.textDirection}) : super(clipBehavior: Clip.none);
-
-  // A plain box turns away any touch outside its own size before asking its children.
-  @override
-  bool hitTest(BoxHitTestResult result, {required Offset position}) {
-    if (!hitTestChildren(result, position: position)) return false;
-    result.add(BoxHitTestEntry(this, position));
-    return true;
-  }
-}
-
 class _TypedDigits extends StatelessWidget {
   const _TypedDigits({required this.digits, required this.progress, required this.compact});
   final String digits;

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 
 import '../../core/telecom/call_info.dart';
 import '../../core/telecom/telecom_bridge.dart';
@@ -131,7 +132,7 @@ class _CameraState extends State<_Camera> {
   );
 }
 
-/// Our camera's preview, a rounded tile above the controls; a tap swaps it with the other side's
+/// Our camera's preview, a rounded tile ([PreviewLayer] moves it); a tap swaps it with the other side's
 /// picture. It asks for the same textures as [VideoCallView] (made once per call).
 class VideoPreview extends StatefulWidget {
   const VideoPreview({super.key, required this.call});
@@ -204,6 +205,148 @@ class _VideoPreviewState extends State<VideoPreview> {
                 ),
         ),
       ),
+    );
+  }
+}
+
+/// Our camera's tile over the call screen: drag it anywhere, and a release flings it to a corner
+/// (as FaceTime and WhatsApp). While the buttons show it keeps to [area], the space between the
+/// caller and the buttons; while they're hidden, to the whole layer.
+class PreviewLayer extends StatefulWidget {
+  const PreviewLayer({super.key, required this.call, required this.area, required this.chromeShown});
+
+  final CallInfo call;
+  final GlobalKey area;
+  final bool chromeShown;
+
+  /// The corner a tile released at [center] with [velocity] (px/s) settles in: the one nearest the
+  /// point it would coast to, at iOS's normal deceleration (0.998 a millisecond).
+  @visibleForTesting
+  static Alignment cornerFor(Offset center, Offset velocity, Rect bounds) {
+    final to = center + velocity * (0.998 / (1 - 0.998) / 1000);
+    return Alignment(to.dx < bounds.center.dx ? -1 : 1, to.dy < bounds.center.dy ? -1 : 1);
+  }
+
+  /// The call whose tile was moved, and to which corner (right above the buttons until then).
+  static (String, Alignment)? _corner;
+
+  @override
+  State<PreviewLayer> createState() => _PreviewLayerState();
+}
+
+class _PreviewLayerState extends State<PreviewLayer> with TickerProviderStateMixin {
+  static final _spring = SpringDescription.withDampingRatio(mass: 1, stiffness: 250, ratio: .85);
+  late final _x = AnimationController.unbounded(vsync: this);
+  late final _y = AnimationController.unbounded(vsync: this);
+
+  /// This layer's size and [PreviewLayer.area] in it, measured after each frame.
+  Size? _size;
+  Rect? _area;
+  Offset? _to;
+  bool _dragging = false;
+
+  Alignment get _corner {
+    final c = PreviewLayer._corner;
+    return c != null && c.$1 == widget.call.id ? c.$2 : Alignment.bottomRight;
+  }
+
+  Size get _tile => Size(VideoPreview._width, VideoPreview.heightFor(widget.call));
+
+  Rect _bounds(Size size) {
+    final area = _area;
+    return widget.chromeShown && area != null
+        // Only its height: the column leaves the empty box no width.
+        ? Rect.fromLTRB(0, area.top, size.width, area.bottom - 16)
+        : Rect.fromLTRB(0, 0, size.width, size.height - 8);
+  }
+
+  /// Glides (or, after a fling, springs on with its [velocity]) into the corner.
+  void _settle({Offset? velocity}) {
+    final size = _size;
+    if (size == null || _dragging) return;
+    final to = _corner.inscribe(_tile, _bounds(size)).topLeft;
+    if (to == _to && velocity == null) return;
+    final first = _to == null;
+    _to = to;
+    if (first || MediaQuery.disableAnimationsOf(context)) {
+      _x.value = to.dx;
+      _y.value = to.dy;
+    } else if (velocity != null) {
+      _x.animateWith(SpringSimulation(_spring, _x.value, to.dx, velocity.dx));
+      _y.animateWith(SpringSimulation(_spring, _y.value, to.dy, velocity.dy));
+    } else {
+      // The buttons showing or hiding, as the tile always moved with them.
+      const duration = Duration(milliseconds: 380);
+      _x.animateTo(to.dx, duration: duration, curve: Curves.easeOutCubic);
+      _y.animateTo(to.dy, duration: duration, curve: Curves.easeOutCubic);
+    }
+  }
+
+  /// Measures again after every frame that moved the area (the held card sliding in), so the
+  /// tile follows it.
+  void _measure() {
+    if (!mounted) return;
+    final me = context.findRenderObject() as RenderBox?;
+    final area = widget.area.currentContext?.findRenderObject() as RenderBox?;
+    if (me == null || !me.hasSize) return;
+    final rect = area == null || !area.attached || !area.hasSize
+        ? null
+        : MatrixUtils.transformRect(area.getTransformTo(me), Offset.zero & area.size);
+    if (me.size == _size && rect == _area) return;
+    setState(() {
+      _size = me.size;
+      _area = rect;
+    });
+    _settle();
+  }
+
+  @override
+  void didUpdateWidget(PreviewLayer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _settle();
+  }
+
+  @override
+  void dispose() {
+    _x.dispose();
+    _y.dispose();
+    super.dispose();
+  }
+
+  void _release(Offset velocity) {
+    _dragging = false;
+    final size = _size;
+    if (size == null) return;
+    final center = Offset(_x.value, _y.value) + _tile.center(Offset.zero);
+    PreviewLayer._corner = (widget.call.id, PreviewLayer.cornerFor(center, velocity, _bounds(size)));
+    _settle(velocity: velocity);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+    return Stack(
+      children: [
+        if (_size != null)
+          AnimatedBuilder(
+            animation: Listenable.merge([_x, _y]),
+            builder: (context, child) => Positioned(left: _x.value, top: _y.value, child: child!),
+            child: GestureDetector(
+              onPanStart: (_) {
+                _dragging = true;
+                _x.stop();
+                _y.stop();
+              },
+              onPanUpdate: (d) {
+                _x.value += d.delta.dx;
+                _y.value += d.delta.dy;
+              },
+              onPanEnd: (d) => _release(d.velocity.pixelsPerSecond),
+              onPanCancel: () => _release(Offset.zero),
+              child: VideoPreview(key: ValueKey('preview-${widget.call.id}'), call: widget.call),
+            ),
+          ),
+      ],
     );
   }
 }
