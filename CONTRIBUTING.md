@@ -2,7 +2,7 @@
 
 Thanks for helping! This guide takes you from nothing installed to an open pull request. If anything here is unclear or doesn't work for you, that's a bug too: open an issue.
 
-Everyone whose pull request is merged shows up in the README's [Contributors](README.md#contributors) section automatically, whether they used an AI assistant or not.
+Everyone whose pull request is merged shows up in the repository's [contributors](https://github.com/syedarhamraza/one-dialer/graphs/contributors) automatically, whether they used an AI assistant or not.
 
 ## Ways to help
 
