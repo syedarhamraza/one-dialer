@@ -655,7 +655,7 @@ class _CallControlPanelState extends State<CallControlPanel> with TickerProvider
     // The menu item can fire after the call ended and took this panel with it.
     if (!mounted) return;
     final at = _noteAt ??= DateTime.now();
-    final hasNote = await editCallNote(context, widget.call.number ?? '', at, light: true);
+    final hasNote = await editCallNote(context, widget.call.number ?? '', at);
     if (mounted) setState(() => _hasNote = hasNote);
   }
 

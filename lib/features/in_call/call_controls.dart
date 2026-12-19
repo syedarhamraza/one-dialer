@@ -11,7 +11,7 @@ import '../../core/telecom/call_info.dart';
 import '../../core/telecom/telecom_bridge.dart';
 import '../../theme/one_ui_theme.dart';
 import '../../widgets/one_ui_floating_menu.dart';
-import '../../widgets/one_ui_floating_modal.dart';
+import '../../widgets/cos_dialog.dart';
 import '../../l10n/l10n.dart';
 
 /// A ColorOS 17 call-control body, a circle or (with [radius]) a squircle-ended key: frosted (the backdrop blurred behind it), milky, glowing up
@@ -760,53 +760,27 @@ Future<void> chooseCallAudioRoute(BuildContext context, AudioInfo audio, GlobalK
   ],
 );
 
-/// Opens the call note over the call screen. Text saves as it's typed, so a note survives the
-/// other side hanging up mid-sentence. Returns whether a note is left. [light] is the call
-/// screen's look: a flat white card like its menus.
-Future<bool> editCallNote(BuildContext context, String number, DateTime at, {bool light = false}) async {
+/// Opens the call note in the app's ColorOS alert card, on the call screen and the contact and call
+/// pages alike. Text saves as it's typed, so a note survives the other side hanging up
+/// mid-sentence. Returns whether a note is left.
+Future<bool> editCallNote(BuildContext context, String number, DateTime at) async {
   final initial = await DialerPrefs.instance.callNote(number, at) ?? '';
   if (!context.mounted) return initial.isNotEmpty;
-  final text = light
-      ? await showModalBottomSheet<String>(
-          context: context,
-          backgroundColor: Colors.transparent,
-          isScrollControlled: true,
-          useRootNavigator: true,
-          builder: (context) => SafeArea(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
-              child: ClipRSuperellipse(
-                borderRadius: const BorderRadius.all(Radius.circular(34)),
-                child: ColoredBox(
-                  color: Colors.white,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
-                    child: _CallNoteSheet(number: number, at: at, initial: initial, light: true),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        )
-      : await OneUIFloatingModal.show<String>(
-          context: context,
-          builder: (context) => _CallNoteSheet(number: number, at: at, initial: initial),
-        );
+  final text = await showCosCard<String>(context, (_) => _CallNoteCard(number: number, at: at, initial: initial));
   return (text ?? await DialerPrefs.instance.callNote(number, at) ?? '').trim().isNotEmpty;
 }
 
-class _CallNoteSheet extends StatefulWidget {
-  const _CallNoteSheet({required this.number, required this.at, required this.initial, this.light = false});
+class _CallNoteCard extends StatefulWidget {
+  const _CallNoteCard({required this.number, required this.at, required this.initial});
   final String number;
   final DateTime at;
   final String initial;
-  final bool light;
 
   @override
-  State<_CallNoteSheet> createState() => _CallNoteSheetState();
+  State<_CallNoteCard> createState() => _CallNoteCardState();
 }
 
-class _CallNoteSheetState extends State<_CallNoteSheet> {
+class _CallNoteCardState extends State<_CallNoteCard> {
   late final _controller = TextEditingController(text: widget.initial);
   Timer? _save;
 
@@ -839,96 +813,30 @@ class _CallNoteSheetState extends State<_CallNoteSheet> {
     _save = Timer(const Duration(milliseconds: 400), _flush);
   }
 
-  static const _ink = Color(0xE6000000); // ColorOS label primary on white
-  static const _lightError = Color(0xFFDB382C); // ColorOS couiColorError, light
-
   @override
-  Widget build(BuildContext context) => Material(color: Colors.transparent, child: widget.light ? _card() : _sheet());
-
-  Widget _sheet() => Column(
+  Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Row(
-        children: [
-          Expanded(
-            child: Text(context.l10n.callNote, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
-          ),
-          if (widget.initial.isNotEmpty)
-            TextButton(
-              onPressed: _delete,
-              style: TextButton.styleFrom(foregroundColor: OneUITheme.accentRed),
-              child: Text(context.l10n.delete),
-            ),
-          TextButton(onPressed: _done, child: Text(context.l10n.done)),
-        ],
-      ),
-      const SizedBox(height: 8),
-      TextField(
-        controller: _controller,
-        autofocus: true,
-        minLines: 3,
-        maxLines: 6,
-        textCapitalization: TextCapitalization.sentences,
-        decoration: InputDecoration(hintText: context.l10n.callNoteHint),
-        onChanged: _changed,
-      ),
-    ],
-  );
-
-  // The call screen's: a ColorOS dialog on the menus' white card, centred title, a grey field and
-  // pill buttons along the bottom.
-  Widget _card() => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Text(
-        context.l10n.callNote,
-        textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600, color: _ink),
-      ),
-      const SizedBox(height: 16),
-      TextField(
-        controller: _controller,
-        autofocus: true,
-        minLines: 3,
-        maxLines: 6,
-        textCapitalization: TextCapitalization.sentences,
-        style: const TextStyle(color: _ink, fontSize: 16, height: 1.35),
-        cursorColor: answerGreen,
-        decoration: InputDecoration(
-          hintText: context.l10n.callNoteHint,
-          hintStyle: const TextStyle(color: Color(0x80111418)),
-          filled: true,
-          fillColor: Color(0x0F000000),
-          contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          border: OutlineInputBorder(borderSide: BorderSide.none, borderRadius: BorderRadius.all(Radius.circular(20))),
-        ),
-        onChanged: _changed,
-      ),
+      Text(context.l10n.callNote, textAlign: TextAlign.center, style: cosTitleStyle(context)),
       const SizedBox(height: 18),
+      CosTextField(
+        controller: _controller,
+        hint: context.l10n.callNoteHint,
+        minLines: 3,
+        maxLines: 6,
+        onChanged: _changed,
+      ),
+      const SizedBox(height: 20),
       Row(
+        spacing: 12,
         children: [
-          if (widget.initial.isNotEmpty) ...[
-            Expanded(child: _pill(context.l10n.delete, const Color(0x0F000000), _lightError, _delete)),
-            const SizedBox(width: 10),
-          ],
-          Expanded(child: _pill(context.l10n.done, answerGreen, Colors.white, _done)),
+          if (widget.initial.isNotEmpty)
+            Expanded(child: CosPill(label: context.l10n.delete, destructive: true, onTap: _delete)),
+          Expanded(child: CosPill(label: context.l10n.done, onTap: _done)),
         ],
       ),
     ],
-  );
-
-  Widget _pill(String label, Color background, Color foreground, VoidCallback onPressed) => TextButton(
-    onPressed: onPressed,
-    style: TextButton.styleFrom(
-      backgroundColor: background,
-      foregroundColor: foreground,
-      minimumSize: const Size.fromHeight(48),
-      shape: const StadiumBorder(),
-      textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-    ),
-    child: Text(label),
   );
 }
 
