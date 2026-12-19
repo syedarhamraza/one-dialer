@@ -135,10 +135,14 @@ The header sits slightly above the centre of the space the controls leave.
 - **End call**: a squircle-ended tomato-red pill (`endPillBody`, sampled off a ColorOS 17 screenshot): solid and opaque, with no glass sheen over it, and shaped by light along its edge so it reads as a raised cushion: a thick soft glow hugs the bottom edge and curves up around the ends (six stacked strokes reaching 18% of the height in, not a blur), a thin highlight runs along the top, the top half is a shade deeper, and only a faint glow falls under it. The Answer flight lands in the same finish, its glass sheen fading out with the green. As on ColorOS 17 it is a little smaller than its row: 90% of the circles' height, centred on them, and 87.5% of the space between Speaker and Dial pad. Its press comes from a `GlassButton.custom` in `GlassButtonStyle.transparent` (the package's glow and stretch, no glass body). Once tapped it draws in to a circle and dims. If Telecom hasn't ended the call within 3 s, it becomes tappable again.
 - **Entrance**: when the connected or dialing controls appear, the action row and the bottom row fade and rise 16 px, staggered (520 ms total). Reduced motion skips it.
 - **Header** (ColorOS 17):
-  - Name 32 px bold, then the number and the city on lines of their own.
-  - The status line: small glyphs (HD call, Wi-Fi calling, and on dual-SIM phones a small white outlined SIM card with its slot number) followed by the timer or status as plain white text. No pill or live dot, and no chip row.
+  - Name 36 px semibold (28 compact), tracked tight (-0.8, -0.6 compact), then the number (17 px,
+    tabular digits) and the city (15 px), all white like the name, on lines of their own: 6 px under the name, 2 px
+    apart, 20 px (16 compact) above the status line.
+  - Every line has a soft shadow (black 40%, blur 16, 1 px down), so it reads over a picture
+    background, where the top fade is thin; on the aurora it doesn't show.
+  - The status line: small glyphs (HD call, Wi-Fi calling, and on dual-SIM phones a small white outlined SIM card with its slot number) followed by the timer or status as plain text: 20 px medium, white, tracked +0.4, tabular digits. No pill or live dot, and no chip row.
   - While dialing, "Calling" fills in its dots.
-- **Status chip**: "Muted" shows under the timer. An audio route change shows a 1.5 s chip ("Speaker on", "Bluetooth"). Hold dims the header and pulses "On hold".
+- **Status chip**: "Muted" shows under the timer. An audio route change shows a 1.5 s chip ("Speaker on", "Bluetooth"). On hold the header stays bright and "On hold" blinks (20% to full, 650 ms each way).
 
 The panel's height opens on the glass package's smooth spring (`GlassSpring.smooth`, 700 ms,
 no overshoot, 1% snap tolerance) and collapses over 450 ms, ease-in-out. The keys and the action row don't ride

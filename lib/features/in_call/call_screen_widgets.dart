@@ -616,6 +616,9 @@ String? backdropSeed(CallInfo call) {
   return LetterAvatar.initials(name).isEmpty ? null : name;
 }
 
+/// The caller header's soft shadow, so its lines read over a picture background.
+const callTextShadows = [Shadow(color: Color(0x66000000), blurRadius: 16, offset: Offset(0, 1))];
+
 class CallHeader extends StatelessWidget {
   const CallHeader({
     super.key,
@@ -677,10 +680,15 @@ class CallHeader extends StatelessWidget {
         shownNumber,
       if (DialerPrefs.instance.callDetails.value) ?call.location,
     ];
-    // ColorOS: the number at 90%, the city at 60%.
-    final numberStyle = TextStyle(fontSize: 16, color: Colors.white.withValues(alpha: .9));
-    final locationStyle = TextStyle(fontSize: 16, color: Colors.white.withValues(alpha: .6));
-    final held = call.state == CallState.holding;
+    // All white, like the name: size alone steps them down.
+    // The number a step above the city, its digit groups lined up.
+    final numberStyle = TextStyle(
+      fontSize: 17,
+      letterSpacing: .2,
+      color: Colors.white,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final locationStyle = TextStyle(fontSize: 15, letterSpacing: .2, color: Colors.white);
     final ended = call.state == CallState.disconnected || call.state == CallState.disconnecting;
     // Just the photo, as on ColorOS: no ring and no ripple.
     Widget avatar(double size) => FutureBuilder(
@@ -696,7 +704,9 @@ class CallHeader extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: compact ? 28 : 36,
-          height: 1.15,
+          height: 1.1,
+          // Display type set tight, as big type should be (default tracking read blunt).
+          letterSpacing: compact ? -.6 : -.8,
           // Semibold, not bold: vivo's system font draws 700 very heavy.
           fontWeight: FontWeight.w600,
           color: Colors.white,
@@ -707,7 +717,7 @@ class CallHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final (i, subtitle) in subtitles.indexed) ...[
-          SizedBox(height: i == 0 ? 4 : 2),
+          SizedBox(height: i == 0 ? 6 : 2),
           Align(
             alignment: line,
             child: Text(
@@ -742,7 +752,7 @@ class CallHeader extends StatelessWidget {
           nameText,
           subtitleLines,
           // Under the name, as in the side layout: the time reads with who it's with.
-          SizedBox(height: compact ? 16 : 24),
+          SizedBox(height: compact ? 16 : 20),
           status,
         ],
       );
@@ -757,7 +767,7 @@ class CallHeader extends StatelessWidget {
               children: [
                 nameText,
                 subtitleLines,
-                SizedBox(height: compact ? 16 : 24),
+                SizedBox(height: compact ? 16 : 20),
                 status,
               ],
             ),
@@ -778,36 +788,42 @@ class CallHeader extends StatelessWidget {
     final still = MediaQuery.disableAnimationsOf(context);
     Duration ms(int ms) => still ? Duration.zero : Duration(milliseconds: ms);
     return AnimatedOpacity(
-      opacity: ended ? .6 : (held ? .55 : 1),
+      // On hold the caller stays bright; "On hold" blinks instead.
+      opacity: ended ? .6 : 1,
       duration: const Duration(milliseconds: 250),
-      child: Stack(
-        children: [
-          IgnorePointer(
-            ignoring: keypadOpen,
-            child: AnimatedOpacity(
-              key: const ValueKey('caller-header'),
-              opacity: keypadOpen ? 0 : 1,
-              duration: ms(keypadOpen ? 180 : 380),
-              curve: Curves.fastOutSlowIn,
-              // ColorOS keeps the caller a little further from the edges than the controls.
-              child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: body),
-            ),
-          ),
-          if (keypadOpen)
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: TweenAnimationBuilder<double>(
-                key: const ValueKey('keypad-timer'),
-                tween: Tween(begin: still ? 1 : 0, end: 1),
-                duration: ms(425),
-                curve: const Interval(215 / 425, 1, curve: Curves.fastOutSlowIn),
-                builder: (context, t, child) => Opacity(opacity: t, child: child),
-                child: statusAt(Alignment.center),
+      // A soft shadow under every line: it lifts them off a picture background, where the
+      // backdrop's top fade is thin, and doesn't show on the dark aurora.
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(shadows: callTextShadows),
+        child: Stack(
+          children: [
+            IgnorePointer(
+              ignoring: keypadOpen,
+              child: AnimatedOpacity(
+                key: const ValueKey('caller-header'),
+                opacity: keypadOpen ? 0 : 1,
+                duration: ms(keypadOpen ? 180 : 380),
+                curve: Curves.fastOutSlowIn,
+                // ColorOS keeps the caller a little further from the edges than the controls.
+                child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: body),
               ),
             ),
-        ],
+            if (keypadOpen)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: TweenAnimationBuilder<double>(
+                  key: const ValueKey('keypad-timer'),
+                  tween: Tween(begin: still ? 1 : 0, end: 1),
+                  duration: ms(425),
+                  curve: const Interval(215 / 425, 1, curve: Curves.fastOutSlowIn),
+                  builder: (context, t, child) => Opacity(opacity: t, child: child),
+                  child: statusAt(Alignment.center),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -843,11 +859,11 @@ class _CallStatusState extends State<CallStatus> with SingleTickerProviderStateM
   DateTime? _endedAt;
   int _dots = 3;
 
-  /// Breathes the "On hold" text.
+  /// Blinks the "On hold" text, deep and quick enough to catch the eye.
   late final AnimationController _pulse = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1200),
-    lowerBound: .45,
+    duration: const Duration(milliseconds: 650),
+    lowerBound: .2,
     value: 1,
   );
 
@@ -947,10 +963,13 @@ class _CallStatusState extends State<CallStatus> with SingleTickerProviderStateM
             CallState.disconnecting || CallState.disconnected => _endedText(call),
             CallState.unknown => context.l10n.phoneCall,
           };
+    // Quieter than the name, still the live line.
     final style = TextStyle(
-      fontSize: 22,
+      fontSize: 20,
       height: 1.2,
-      color: call.state == CallState.active ? Colors.white : Colors.white.withValues(alpha: .9),
+      fontWeight: FontWeight.w500,
+      letterSpacing: .4,
+      color: Colors.white,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
     final Widget label = text == context.l10n.calling
@@ -1017,7 +1036,7 @@ class _CallStatusState extends State<CallStatus> with SingleTickerProviderStateM
                 // Keyed by phase, not by text, so the timer ticks in place.
                 child: KeyedSubtree(
                   key: ValueKey(_live ? 'timer' : call.state),
-                  // "On hold" breathes; the timer stays still, since a call can last an hour.
+                  // "On hold" blinks; the timer stays still, since a call can last an hour.
                   child: _live ? label : FadeTransition(opacity: _pulse, child: label),
                 ),
               ),
