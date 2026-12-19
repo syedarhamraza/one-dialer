@@ -18,7 +18,7 @@ import java.io.File
  */
 object Diagnostics {
     /** Where Email sends reports. */
-    const val REPORT_EMAIL = "arhamraza399@gmail.com"
+    const val REPORT_EMAIL = "onedialer.support@gmail.com"
     private const val ISSUES_URL = "https://github.com/syedarhamraza/one-dialer/issues/new"
     // shortcut: the clipboard rides one binder transaction (~1 MB), so GitHub gets the newest 200 KB; the file has all of it.
     private const val CLIP_CHARS = 200_000
