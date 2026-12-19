@@ -333,6 +333,7 @@
   "banner": "Banner",
   "answerInBanner": "Mantener en el banner las llamadas respondidas",
   "answerInBannerSubtitle": "La llamada queda pequeña arriba de la pantalla",
+  "answerInBannerRealme": "Solo funciona si las Live Alerts del teléfono admiten otras apps y están activadas para One Dialer",
   "fullScreen": "Pantalla completa",
   "announceCalls": "Anunciar llamadas entrantes",
   "announceCallsSubtitle": "Dice el nombre de quien llama mientras suena",

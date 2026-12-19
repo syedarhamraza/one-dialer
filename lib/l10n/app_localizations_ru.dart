@@ -1220,6 +1220,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Вызов остаётся компактным вверху экрана';
 
   @override
+  String get answerInBannerRealme =>
+      'Работает, только если Live Alerts на телефоне поддерживают другие приложения и включены для One Dialer';
+
+  @override
   String get fullScreen => 'Во весь экран';
 
   @override

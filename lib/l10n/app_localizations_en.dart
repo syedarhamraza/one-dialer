@@ -1193,6 +1193,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Keep the call small at the top of the screen';
 
   @override
+  String get answerInBannerRealme =>
+      'Works only if your phone\'s Live Alerts allow other apps and are on for One Dialer';
+
+  @override
   String get fullScreen => 'Full screen';
 
   @override

@@ -142,10 +142,10 @@ object CallNotifications {
         )
         // Answer opens the call screen, as on stock Android. Unlocked, Settings › Keep answered calls
         // in the banner keeps it in vivo's island, or ColorOS's capsule when Live Alerts may show it
-        // (OPPO ships it off: the answered call vanished into the shade). Never on realme, whose
-        // capsule takes no other app: the answered call would vanish the same way.
+        // (OPPO ships it off: the answered call vanished into the shade). On realme the setting
+        // starts off (CallPrefs): only some models' Live Alerts take other apps, and Android can't tell.
         val keep = unlocked && CallPrefs.read(context)["answerInBanner"] != false &&
-            (vivo || (oplusCapsule && !realme && !screenOpening && liveAlertsAllowed(manager)))
+            (vivo || (oplusCapsule && !screenOpening && liveAlertsAllowed(manager)))
         val answer = if (keep) {
             CallActionReceiver.pendingIntent(context, CallActionReceiver.ACTION_ANSWER_IN_ISLAND, callId)
         } else {
@@ -326,8 +326,12 @@ object CallNotifications {
         Build.MANUFACTURER.equals("vivo", ignoreCase = true) && systemProperty("debug.onedialer.stock") != "1"
     }
 
-    /** realme UI is ColorOS underneath, but its capsule shows only realme's own apps. */
-    private val realme: Boolean by lazy { "realme" in "${Build.MANUFACTURER} ${Build.BRAND}".lowercase() }
+    /**
+     * realme UI is ColorOS underneath, but only some models' Live Alerts take other apps, and
+     * canPostPromotedNotifications is true on those without the switch too. So keeping answered calls
+     * there is opt-in, and its capsule shows only Live Updates, so the connected call asks to be one.
+     */
+    val realme: Boolean by lazy { "realme" in "${Build.MANUFACTURER} ${Build.BRAND}".lowercase() }
 
     /**
      * OPPO, OnePlus and realme on Android 16+ share one capsule (Fluid Cloud / Live Alerts), fed by
@@ -442,7 +446,8 @@ object CallNotifications {
         } else {
             builder.addAction(Notification.Action.Builder(null, res.getString(R.string.hang_up), hangUp).build())
         }
-        if (xiaomiIsland) {
+        // OPPO's capsule takes a CallStyle call by itself; realme's and HyperOS's island only a Live Update.
+        if (xiaomiIsland || (oplusCapsule && realme)) {
             builder.addExtras(Bundle().apply { putBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING, true) })
         }
         // vivo's island card has its own Speaker button (below).

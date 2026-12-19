@@ -14,7 +14,7 @@ object CallPrefs {
     /** Every setting with its default; the Dart side reads and writes these keys. */
     val DEFAULTS: Map<String, Any> = mapOf(
         "incomingStyle" to "banner", // or "full": the call screen opens while unlocked
-        "answerInBanner" to true, // Answer on the ringing banner keeps the call in vivo's island or Live Alerts (CallNotifications)
+        "answerInBanner" to true, // Answer on the ringing banner keeps the call in vivo's island or Live Alerts (CallNotifications); off on realme (read)
         "vibrateAnswerEnd" to true,
         "speakerDefault" to false,
         "proximitySensor" to true, // screen off at the ear during a call (DialerInCallService)
@@ -37,7 +37,8 @@ object CallPrefs {
         val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
         return DEFAULTS.mapValues { (key, default) ->
             when (default) {
-                is Boolean -> prefs.getBoolean(key, default)
+                // Opt-in on realme: only some models' Live Alerts take other apps (CallNotifications.realme).
+                is Boolean -> prefs.getBoolean(key, if (key == "answerInBanner") !CallNotifications.realme else default)
                 is Int -> prefs.getInt(key, default)
                 else -> prefs.getString(key, default as String) ?: default
             }

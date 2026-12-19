@@ -333,6 +333,7 @@
   "banner": "Banner",
   "answerInBanner": "Keep answered calls in the banner",
   "answerInBannerSubtitle": "Keep the call small at the top of the screen",
+  "answerInBannerRealme": "Works only if your phone's Live Alerts allow other apps and are on for One Dialer",
   "fullScreen": "Full screen",
   "announceCalls": "Announce incoming calls",
   "announceCallsSubtitle": "Says the caller's name while it rings",
