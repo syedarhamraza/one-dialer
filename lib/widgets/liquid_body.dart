@@ -18,6 +18,7 @@ Widget liquidBody(
   AlignmentGeometry? alignment,
   Widget child = const SizedBox.expand(),
 }) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
   return glassPixelRatio(
     context,
     GlassContainer(
@@ -26,7 +27,7 @@ Widget liquidBody(
       padding: padding,
       alignment: alignment,
       shape: LiquidRoundedSuperellipse(borderRadius: radius),
-      settings: liquidSettings(context),
+      settings: dark ? LiquidGlassSettings.ios27Dark : LiquidGlassSettings.ios27Light,
       quality: liquidQuality(),
       useOwnLayer: true,
       // The content keeps DesignWidth's ratio, which images rasterize at.
@@ -34,14 +35,6 @@ Widget liquidBody(
     ),
   );
 }
-
-/// The iOS 27 glass, without the package's size-adaptive frost: it deepens the frost and smokes
-/// the body on anything taller than 64 pt (menus, cards), so they read as plain frosted glass
-/// even at full refraction.
-LiquidGlassSettings liquidSettings(BuildContext context) =>
-    (Theme.of(context).brightness == Brightness.dark ? _ios27Dark : _ios27Light);
-final _ios27Dark = LiquidGlassSettings.ios27Dark.copyWith(sizeAdaptive: false);
-final _ios27Light = LiquidGlassSettings.ios27Light.copyWith(sizeAdaptive: false);
 
 /// The screen's real pixel ratio for the glass package under `DesignWidth`: the package places its
 /// shader with the full transform to the screen (which already holds DesignWidth's scale) times the
