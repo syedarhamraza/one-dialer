@@ -7,7 +7,7 @@ import 'package:dialer/features/recents/recents_screen.dart';
 import 'package:dialer/l10n/app_localizations.dart';
 import 'package:dialer/theme/one_ui_theme.dart';
 import 'package:dialer/widgets/round_header_controls.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';

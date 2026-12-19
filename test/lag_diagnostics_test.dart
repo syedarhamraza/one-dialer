@@ -4,7 +4,7 @@ import 'dart:ui' show FrameTiming;
 import 'package:dialer/core/diagnostics/lag_diagnostics.dart';
 import 'package:dialer/features/settings/help_feedback_screen.dart';
 import 'package:dialer/theme/one_ui_theme.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dialer/l10n/app_localizations.dart';

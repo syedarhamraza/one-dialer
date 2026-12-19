@@ -15,7 +15,7 @@ import 'package:dialer/features/search/search_screen.dart';
 import 'package:dialer/theme/one_ui_theme.dart';
 import 'package:dialer/widgets/one_ui_subpage.dart';
 import 'package:dialer/widgets/round_header_controls.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dialer/l10n/app_localizations.dart';

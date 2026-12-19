@@ -1,6 +1,6 @@
 import 'package:dialer/theme/one_ui_theme.dart';
 import 'package:dialer/widgets/cos_dialog.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dialer/l10n/app_localizations.dart';
 

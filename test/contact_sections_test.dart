@@ -2,7 +2,7 @@ import 'package:dialer/core/contacts/contacts_repository.dart';
 import 'package:dialer/features/contacts/contact_sections.dart';
 
 import 'package:dialer/widgets/letter_avatar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 

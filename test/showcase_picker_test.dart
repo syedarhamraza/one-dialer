@@ -1,6 +1,6 @@
 import 'package:dialer/widgets/one_ui_radio.dart';
 import 'package:dialer/widgets/showcase_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dialer/l10n/app_localizations.dart';
 

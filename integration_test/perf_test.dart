@@ -3,7 +3,7 @@ import 'package:dialer/features/contacts/contacts_widgets.dart';
 import 'package:dialer/features/search/search_screen.dart';
 import 'package:dialer/main.dart' as app;
 import 'package:dialer/widgets/one_ui_floating_nav_bar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';

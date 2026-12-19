@@ -3,7 +3,7 @@ import 'dart:ui' show ImageByteFormat;
 
 import 'package:dialer/features/setup/setup_screen.dart';
 import 'package:dialer/theme/one_ui_theme.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

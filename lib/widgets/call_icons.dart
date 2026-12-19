@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The call screen's thin-line glyphs (ColorOS 17's look, drawn from simple shapes, not traced).
 enum CallIconShape { mute, record, notes, more, speaker, bluetooth, headset, hold, addCall, video }

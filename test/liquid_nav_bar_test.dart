@@ -5,7 +5,7 @@ import 'package:dialer/widgets/liquid_body.dart';
 import 'package:dialer/widgets/one_ui_floating_nav_bar.dart';
 import 'package:dialer/widgets/one_ui_glass_surface.dart';
 import 'package:dialer/widgets/rise_route.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 

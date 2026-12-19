@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:dialer/core/prefs/dialer_prefs.dart';
 import 'package:dialer/features/in_call/call_background.dart';
 import 'package:dialer/features/in_call/call_screen_widgets.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';

@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Draws [icon] like [Icon], but the call handset and hang-up glyphs are our own Glossy handset
 /// (`assets/icons/handset.png`, from `tool/icons/render_icons.py`); hang-up is it turned 135°, and

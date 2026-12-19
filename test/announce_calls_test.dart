@@ -2,7 +2,7 @@ import 'package:dialer/features/settings/call_settings_pages.dart';
 import 'package:dialer/l10n/app_localizations.dart';
 import 'package:dialer/theme/one_ui_theme.dart';
 import 'package:dialer/widgets/one_ui_switch.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

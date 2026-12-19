@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/contacts/contacts_repository.dart';
 import '../core/prefs/dialer_prefs.dart';

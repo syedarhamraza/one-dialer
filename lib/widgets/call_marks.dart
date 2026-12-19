@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A call's VoLTE mark: "Vo" over "LTE" (or "NR" for 5G voice), tiny, in [color]
 /// (Recents, the call history and the call screen).

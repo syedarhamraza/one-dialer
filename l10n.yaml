@@ -4,3 +4,5 @@ output-localization-file: app_localizations.dart
 nullable-getter: false
 untranslated-messages-file: build/l10n_untranslated.txt
 preferred-supported-locales: [en] # a phone language the app lacks falls back to the first one
+# Flutter 3.50's gen-l10n still writes flutter_localizations' deprecated delegates (no material_ui option yet).
+header: "// ignore_for_file: deprecated_member_use"

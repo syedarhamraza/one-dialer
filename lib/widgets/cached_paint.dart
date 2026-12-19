@@ -1,6 +1,6 @@
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Paints [painter] into an image once per size (and again only when the painter changes),
 /// then just draws that image, as [CallBodyArtwork] does for the call glass. Impeller has no

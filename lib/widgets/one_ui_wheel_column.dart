@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// One Samsung One UI scroll-wheel column: flat (not a 3D drum), three rows tall,
 /// the centre item full strength and its neighbours dimmed.

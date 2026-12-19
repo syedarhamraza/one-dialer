@@ -4,7 +4,7 @@ import 'package:dialer/widgets/row_call_button.dart';
 import 'package:dialer/features/contacts/contacts_screen.dart';
 import 'package:dialer/features/contacts/contacts_widgets.dart';
 import 'package:dialer/theme/one_ui_theme.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dialer/l10n/app_localizations.dart';

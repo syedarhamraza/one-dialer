@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/prefs/dialer_prefs.dart';
 import '../../core/telecom/call_info.dart';

@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The app's scrolling: every page bounces at its ends, even with nothing to scroll (like
 /// ColorOS), but more gently than Flutter's iOS bounce: the pull follows the finger less and
