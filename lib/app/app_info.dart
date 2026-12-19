@@ -14,7 +14,7 @@ abstract final class AppInfo {
   static const developerGithub = 'syedarhamraza';
 
   /// Where Settings › Help & feedback › Send feedback mails to (not shown in the app).
-  static const feedbackEmail = 'arhamraza399@gmail.com';
+  static const feedbackEmail = 'onedialer.support@gmail.com';
 
   /// The community server, linked from Settings › Help & feedback (and the website's footer).
   static const discordUrl = 'https://discord.gg/yyKKr5nxbk';
