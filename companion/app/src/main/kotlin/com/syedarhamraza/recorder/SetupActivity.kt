@@ -97,7 +97,10 @@ class SetupActivity : Activity() {
             !Updates.enabled() -> getString(R.string.update_debug)
             updateBusy != null -> getString(updateBusy!!)
             release != null && RecordingService.current != null -> getString(R.string.update_after_call)
-            release != null -> getString(R.string.update_available, release.version)
+            // What's new: the release's "- " lines (its category headings left out), the first few.
+            release != null -> (listOf(getString(R.string.update_available, release.version)) +
+                release.notes.lines().filter { it.startsWith("- ") }.take(5).map { "• " + it.removePrefix("- ") })
+                .joinToString("\n")
             else -> getString(R.string.update_current)
         }
         return page.row(getString(R.string.update_title), subtitle,

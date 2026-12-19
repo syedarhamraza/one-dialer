@@ -8,7 +8,8 @@ import java.net.URL
 
 /**
  * Setup's Software update: One Recorder isn't on Play, so new versions come from the latest
- * GitHub release's recorder APK (`.github/workflows/release.yml`), installed by the helper
+ * GitHub release's recorder APK (`.github/workflows/release-recorder.yml`; One Dialer's releases are
+ * never marked latest), installed by the helper
  * ([com.syedarhamraza.recorder.shell.ShellHelper.install]). Every network call blocks.
  */
 object Updates {
@@ -18,10 +19,15 @@ object Updates {
     private const val CHECKED = "checkedAt"
     private const val VERSION = "version"
     private const val URL_KEY = "url"
+    private const val NOTES = "notes"
     private const val EVERY_MS = 6 * 3_600_000L
     private const val MAX_BYTES = 100L * 1024 * 1024
 
-    class Release(val version: String, val url: String)
+    /** [notes]: the release's "- " lines, as Release Drafter wrote them. */
+    class Release(val version: String, val url: String, val notes: String = "")
+
+    /** "recorder-v1.4.0" (its own releases) or "v1.3.1" (One Dialer's, up to 1.3.1) → the version. */
+    fun version(tag: String) = tag.removePrefix("recorder-").removePrefix("v")
 
     /** "1.0.1-beta.1 (5b2133f)" or "1.0.1-beta.1-debug (5b2133f+)" → "1.0.1-beta.1". */
     fun base(versionName: String) = versionName.substringBefore(' ').removeSuffix("-debug")
@@ -65,7 +71,7 @@ object Updates {
         val prefs = prefs(context)
         val version = prefs.getString(VERSION, null) ?: return null
         val url = prefs.getString(URL_KEY, null) ?: return null
-        return Release(version, url).takeIf { newer(version, base(BuildConfig.VERSION_NAME)) }
+        return Release(version, url, prefs.getString(NOTES, "") ?: "").takeIf { newer(version, base(BuildConfig.VERSION_NAME)) }
     }
 
     fun due(context: Context) = System.currentTimeMillis() - prefs(context).getLong(CHECKED, 0) > EVERY_MS
@@ -77,7 +83,8 @@ object Updates {
         val url = (0 until assets.length()).map(assets::getJSONObject)
             .firstOrNull { it.optString("name") == ASSET }?.getString("browser_download_url")
         prefs(context).edit().putLong(CHECKED, System.currentTimeMillis())
-            .putString(VERSION, json.getString("tag_name").removePrefix("v")).putString(URL_KEY, url).apply()
+            .putString(VERSION, version(json.getString("tag_name"))).putString(URL_KEY, url)
+            .putString(NOTES, json.optString("body")).apply()
         true
     }.getOrElse {
         RecLog.w("update check failed", it)
