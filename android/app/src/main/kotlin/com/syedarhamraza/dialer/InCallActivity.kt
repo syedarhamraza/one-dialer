@@ -3,7 +3,9 @@ package com.syedarhamraza.dialer
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.telecom.Call
 import android.view.MotionEvent
+import android.view.WindowManager
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import android.telecom.VideoProfile
@@ -40,14 +42,30 @@ class InCallActivity : FlutterActivity() {
         return super.dispatchTouchEvent(event)
     }
 
-    private val closeWhenIdle = { if (!CallManager.isShowingCalls) finish() }
+    private val onCallsChanged = {
+        if (!CallManager.isShowingCalls) finish()
+        keepScreenOnForVideo()
+    }
+
+    /**
+     * A video call keeps the display on, as AOSP Dialer's does: it's watched, not held to the ear, and
+     * the phone's screen timeout turned it off mid-call. Voice calls keep the normal timeout.
+     */
+    private fun keepScreenOnForVideo() {
+        val video = CallManager.all().any { (_, call) ->
+            !VideoProfile.isAudioOnly(call.details.videoState) && CallManager.stateOf(call) != Call.STATE_DISCONNECTED
+        }
+        if (video) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         current = java.lang.ref.WeakReference(this)
         CallOpenTrace.mark("activity_created")
         WindowCompat.enableEdgeToEdge(window)
-        CallManager.addListener(closeWhenIdle)
+        CallManager.addListener(onCallsChanged)
+        keepScreenOnForVideo()
         answerFrom(intent)
         if (!CallManager.isShowingCalls) {
             // Opened from a call card left by a killed process: no call to show, so don't sit black.
@@ -84,7 +102,7 @@ class InCallActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
-        CallManager.removeListener(closeWhenIdle)
+        CallManager.removeListener(onCallsChanged)
         super.onDestroy()
     }
 
