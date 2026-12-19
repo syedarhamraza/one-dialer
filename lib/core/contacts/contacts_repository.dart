@@ -186,7 +186,8 @@ class ContactsRepository {
     }();
   }
 
-  /// The calls ended: the next call looks its callers up again, so an edited contact turns up.
+  /// A new call after the last ones ended: it looks its callers up again, so an edited contact
+  /// turns up.
   void forgetCallers() {
     _lookupRound++;
     _lookups.clear();
@@ -272,8 +273,8 @@ class ContactsRepository {
     }
   }();
 
-  /// The call screen's engine never reloads, so it forgets photos between calls instead: a changed
-  /// photo turns up on the next call, and photos of everyone who ever rang don't pile up while the
+  /// The call screen's engine never reloads, so it forgets photos as the next call starts: a
+  /// changed photo turns up then, and photos of everyone who ever rang don't pile up while the
   /// phone app's process lives (days).
   void forgetPhotos() {
     _fullPhotos.clear();

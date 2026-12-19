@@ -546,39 +546,51 @@ abstract final class CallerLookup {
   /// stream doesn't replay what this listener already got.
   static CallSnapshot? latest;
 
+  /// The phone had no calls left: the next call forgets the last callers first.
+  static bool _idle = false;
+
   static void start() {
-    // Only the callers, never the whole contact list: reading it (seconds on big lists) competed
-    // with the ringing screen. A failed lookup just shows the number.
+    // Read now, not when the first call shows: the engine starts as a call arrives.
+    CallBackgrounds.instance.load('all').catchError((Object _) {});
+    TelecomBridge.instance.callState.listen(onCallState, onError: (Object _) {});
+    ContactsRepository.instance.contacts.addListener(_prefetch);
+  }
+
+  // Only the callers, never the whole contact list: reading it (seconds on big lists) competed
+  // with the ringing screen. A failed lookup just shows the number.
+  static void _prefetch() {
     final repo = ContactsRepository.instance;
     final backgrounds = CallBackgrounds.instance;
-    // Read now, not when the first call shows: the engine starts as a call arrives.
-    backgrounds.load('all').catchError((Object _) {});
-    void prefetch() {
-      final calls = latest?.calls ?? const <CallInfo>[];
-      if (calls.isNotEmpty) backgrounds.load('all');
-      for (final call in calls) {
-        if (call.isPrivate || call.isConference) continue;
-        repo.lookUp(call.number ?? ''); // once per number; its answer calls prefetch again
-        if (repo.contactFor(call.number ?? '') case final contact?) {
-          repo.thumbnail(contact.id);
-          // The header loads the full photo anyway; the backdrop shares it.
-          backgrounds.load(contact.id);
-          backgrounds.loadPhoto(contact.id);
-          backgrounds.loadTones(contact.id);
-        }
+    final calls = latest?.calls ?? const <CallInfo>[];
+    if (calls.isNotEmpty) backgrounds.load('all');
+    for (final call in calls) {
+      if (call.isPrivate || call.isConference) continue;
+      repo.lookUp(call.number ?? ''); // once per number; its answer calls prefetch again
+      if (repo.contactFor(call.number ?? '') case final contact?) {
+        repo.thumbnail(contact.id);
+        // The header loads the full photo anyway; the backdrop shares it.
+        backgrounds.load(contact.id);
+        backgrounds.loadPhoto(contact.id);
+        backgrounds.loadTones(contact.id);
       }
     }
+  }
 
-    TelecomBridge.instance.callState.listen((s) {
-      latest = s;
-      if (s.calls.isEmpty) {
-        repo.forgetCallers();
-        repo.forgetPhotos();
-        backgrounds.forgetPhotos();
-      }
-      prefetch();
-    }, onError: (Object _) {});
-    repo.contacts.addListener(prefetch);
+  @visibleForTesting
+  static void onCallState(CallSnapshot s) {
+    latest = s;
+    if (s.calls.isEmpty) {
+      // Not yet: "Call ended" still shows this caller until the screen closes, and forgetting them
+      // here dropped their photo and centred the name for its last moment.
+      _idle = true;
+    } else if (_idle) {
+      _idle = false;
+      ContactsRepository.instance
+        ..forgetCallers()
+        ..forgetPhotos();
+      CallBackgrounds.instance.forgetPhotos();
+    }
+    _prefetch();
   }
 }
 
