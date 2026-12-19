@@ -16,11 +16,20 @@ class DeviceCode extends SpecialCode {
   bool get isImei => code == '*#06#';
 }
 
-final _secret = RegExp(r'^\*#\*#(\d+)#\*#\*$');
+/// `*#<digits>#`: a phone maker's code (ColorOS's `*#800#`) when an app registered it, otherwise a
+/// network code (`*#21#`) that's dialled.
+class ShortCode extends SpecialCode {
+  const ShortCode(this.digits);
+  final String digits;
+}
 
-/// The special code [number] is, or null. Network codes (`*#21#`, `*123#`) aren't: they're dialled.
+final _secret = RegExp(r'^\*#\*#(\d+)#\*#\*$');
+final _short = RegExp(r'^\*#(\d+)#$');
+
+/// The special code [number] is, or null. `*123#` and plain numbers aren't: they're dialled.
 SpecialCode? specialCode(String number) {
   if (_secret.firstMatch(number) case final m?) return SecretCode(m[1]!);
   if (number == '*#06#' || number == '*#07#') return DeviceCode(number);
+  if (_short.firstMatch(number) case final m?) return ShortCode(m[1]!);
   return null;
 }

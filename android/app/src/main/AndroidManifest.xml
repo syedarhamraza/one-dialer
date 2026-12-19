@@ -198,6 +198,15 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- Apps that registered keypad codes (*#*#4636#*#*, a phone maker's *#800#), so the keypad knows a code is taken -->
+        <intent>
+            <action android:name="android.telephony.action.SECRET_CODE" />
+            <data android:scheme="android_secret_code" />
+        </intent>
+        <intent>
+            <action android:name="android.provider.Telephony.SECRET_CODE" />
+            <data android:scheme="android_secret_code" />
+        </intent>
         <!-- The text-to-speech engine, for Announce incoming calls -->
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
