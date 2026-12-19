@@ -37,6 +37,7 @@
     <string name="both_sides_intro">Enregistre votre voix et celle de l\'autre personne à plein volume, sur l\'écouteur, le haut-parleur, en Bluetooth ou avec des écouteurs. Configuration unique avec le Débogage sans fil ; ni ordinateur ni root nécessaires.</string>
     <string name="setup_dev_options">Options pour les développeurs</string>
     <string name="setup_dev_options_detail">Paramètres › À propos du téléphone : appuyez 7 fois sur Numéro de build</string>
+    <string name="setup_dev_options_hidden">Déjà activées ? Appuyez ici pour continuer</string>
     <string name="setup_pair">Associer avec le Débogage sans fil</string>
     <string name="setup_pair_detail">Activez le Débogage sans fil, appuyez sur Associer l\'appareil avec un code d\'association, puis saisissez le code dans la notification de One Recorder. Quand Android demande d\'autoriser ce réseau, cochez Toujours autoriser sur ce réseau</string>
     <string name="setup_paired">Associé</string>

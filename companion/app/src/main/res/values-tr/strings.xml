@@ -36,6 +36,7 @@
     <string name="both_sides_intro">Sizi ve karşı tarafı ahize, hoparlör, Bluetooth veya kulaklıkla tam ses seviyesinde kaydeder. Kablosuz hata ayıklama ile bir kez kurulur; bilgisayar veya root gerekmez.</string>
     <string name="setup_dev_options">Geliştirici seçenekleri</string>
     <string name="setup_dev_options_detail">Ayarlar › Telefon hakkında: Derleme numarasına 7 kez dokunun</string>
+    <string name="setup_dev_options_hidden">Zaten açtınız mı? Devam etmek için buraya dokunun</string>
     <string name="setup_pair">Kablosuz hata ayıklama ile eşle</string>
     <string name="setup_pair_detail">Kablosuz hata ayıklamayı açın, Eşleme koduyla cihaz eşle\'ye dokunun, ardından kodu One Recorder\'ın bildirimine yazın. Android bu ağa izin vermek isteyip istemediğinizi sorduğunda Bu ağda her zaman izin ver\'i işaretleyin</string>
     <string name="setup_paired">Eşlendi</string>
