@@ -18,6 +18,9 @@ class UpdatesTest {
         assertEquals("1.4.0", Updates.version("recorder-v1.4.0"))
         assertEquals("1.3.1", Updates.version("v1.3.1"))
         assertTrue(Updates.newer(Updates.version("recorder-v1.4.0"), Updates.base("1.3.1 (19c25a3)")))
+        // What 1.3.1 saved, read back by 1.4.0: not an update.
+        assertFalse(Updates.newer(Updates.version("recorder-v1.4.0"), Updates.base("1.4.0 (03be69f)")))
+        assertEquals("1.4.0", Updates.version(Updates.version("recorder-v1.4.0")))
     }
 
     @Test

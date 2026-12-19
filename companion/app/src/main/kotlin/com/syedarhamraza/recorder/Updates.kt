@@ -69,7 +69,8 @@ object Updates {
     /** The last check's newer release, if any. */
     fun available(context: Context): Release? {
         val prefs = prefs(context)
-        val version = prefs.getString(VERSION, null) ?: return null
+        // version() again: 1.3.1's check saved the whole tag ("recorder-v1.4.0") before the update to 1.4.0.
+        val version = prefs.getString(VERSION, null)?.let(::version) ?: return null
         val url = prefs.getString(URL_KEY, null) ?: return null
         return Release(version, url, prefs.getString(NOTES, "") ?: "").takeIf { newer(version, base(BuildConfig.VERSION_NAME)) }
     }
