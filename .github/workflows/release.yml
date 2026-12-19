@@ -80,7 +80,8 @@ jobs:
       - name: Read the draft release
         id: draft
         run: |
-          id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '[.[] | select(.draft and (.tag_name | startswith("v")))][0].id // empty')
+          # By tag, or by name: a draft edited through the API loses its tag (it becomes untagged-...).
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '[.[] | select(.draft and ((.tag_name | startswith("v")) or .name == "Next release"))][0].id // empty')
           echo "id=$id" >> "$GITHUB_OUTPUT"
           : > "$RUNNER_TEMP/notes.md"
           [ -z "$id" ] || gh api "repos/$GITHUB_REPOSITORY/releases/$id" --jq .body > "$RUNNER_TEMP/notes.md"
