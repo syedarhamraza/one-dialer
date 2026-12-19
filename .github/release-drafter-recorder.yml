@@ -1,0 +1,35 @@
+# One Recorder's draft GitHub release ("Next One Recorder release"), kept by workflows/release-drafter.yml
+# from pull requests labelled `recorder` (../release-drafter.yml's autolabeler). Its "- " lines become the
+# recorder's release notes (workflows/release-recorder.yml) and show in its Software update.
+name-template: Next One Recorder release
+# Release Drafter finds its draft and last release by this prefix; One Dialer's are v...
+tag-prefix: recorder-v
+tag-template: recorder-v$RESOLVED_VERSION
+change-template: "- $TITLE"
+# No "- " here: an empty draft must not turn into a release note.
+no-changes-template: Nothing merged yet.
+template: |
+  $CHANGES
+
+categories:
+  - type: pre-include
+    when:
+      labels: [recorder]
+  - type: pre-exclude
+    when:
+      labels: [dependencies]
+  - title: New
+    when:
+      labels: [enhancement]
+  - title: Fixed
+    when:
+      labels: [bug]
+
+replacers:
+  # "fix(recorder): pair again" -> "Pair again"; "One Recorder: pair again" -> "Pair again"
+  - target: change-title
+    search: '/^(?:feat|fix|perf)(?:\([^)]*\))?!?: (.*)$/'
+    replace: '\u$1'
+  - target: change-title
+    search: '/^One Recorder: (.*)$/'
+    replace: '\u$1'

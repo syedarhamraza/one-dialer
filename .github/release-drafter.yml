@@ -2,6 +2,10 @@
 # Each "- " line becomes one release note in the app, on the website and on Google Play
 # (tool/release.ps1 -NotesFile), so the draft is copy-edited into user wording before a release.
 name-template: Next release
+# Release Drafter finds its draft by tag prefix: One Recorder's draft and tags are recorder-v...
+# (release-drafter-recorder.yml), so this one only ever sees One Dialer's.
+tag-prefix: v
+tag-template: v$RESOLVED_VERSION
 change-template: "- $TITLE"
 # No "- " here: an empty draft must not turn into a release note.
 no-changes-template: Nothing merged yet.
@@ -33,9 +37,12 @@ autolabeler:
     branch: ['/^fix\/.+/']
   - labels: [skip-changelog]
     branch: ['/^(docs|test|chore|ci|refactor)\/.+/']
-  # These notes are One Dialer's on Google Play, so One Recorder's changes stay out (AGENTS.md),
-  # and develop merged into main, or main brought into develop, isn't a change of its own.
-  - labels: [skip-changelog]
-    branch: ['/^(feat|fix)\/recorder-.+/', '/^beta\/.+/', '/^develop$/', '/^main$/']
-  - labels: [skip-changelog]
+  # These notes are One Dialer's on Google Play, so One Recorder's changes stay out (AGENTS.md):
+  # `recorder` puts them in One Recorder's own notes (release-drafter-recorder.yml) instead.
+  - labels: [recorder, skip-changelog]
+    branch: ['/^(feat|fix)\/recorder-.+/']
+  - labels: [recorder, skip-changelog]
     files: ['companion/**', 'site/app/recorder/**']
+  # develop merged into main, or main brought into develop, isn't a change of its own.
+  - labels: [skip-changelog]
+    branch: ['/^beta\/.+/', '/^develop$/', '/^main$/']

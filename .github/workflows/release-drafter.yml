@@ -1,13 +1,14 @@
 name: Release Drafter
 
-# Keeps a draft GitHub release ("Next release") listing the pull requests merged into `develop`;
-# the Release workflow turns its lines into the release notes. Rules: ../release-drafter.yml.
+# Keeps two draft GitHub releases of the pull requests merged into `develop`: One Dialer's ("Next
+# release", ../release-drafter.yml), whose lines the Release workflow turns into its notes, and One
+# Recorder's ("Next One Recorder release", ../release-drafter-recorder.yml), read by Release One Recorder.
 on:
   push:
     branches: [develop]
   # Labels pull requests by branch name. Not pull_request_target: GitHub blocks it in public
   # repositories since 2 December 2026. Forks' pull requests get a read-only token here, so label
-  # those by hand (a recorder one needs skip-changelog: ../release-drafter.yml).
+  # those by hand (a recorder one needs recorder and skip-changelog: ../release-drafter.yml).
   pull_request:
     types: [opened, reopened, synchronize, edited]
 
@@ -24,6 +25,9 @@ jobs:
       pull-requests: read
     steps:
       - uses: release-drafter/release-drafter@978bb0b30c5ee8cdd332ced253758157150d43f0 # v7.10.0
+      - uses: release-drafter/release-drafter@978bb0b30c5ee8cdd332ced253758157150d43f0 # v7.10.0
+        with:
+          config-name: release-drafter-recorder.yml
 
   label:
     # Dependabot's pull requests come labelled, and its token couldn't add labels anyway; nor could a fork's.

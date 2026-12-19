@@ -12,7 +12,8 @@ name: Internal build
 on:
   push:
     branches: [develop]
-    paths-ignore: ["site/**", "docs/**", "**.md", "graphify-out/**"]
+    # companion/ is One Recorder, released by its own workflow (release-recorder.yml).
+    paths-ignore: ["site/**", "docs/**", "**.md", "graphify-out/**", "companion/**"]
   workflow_dispatch:
 
 permissions:
