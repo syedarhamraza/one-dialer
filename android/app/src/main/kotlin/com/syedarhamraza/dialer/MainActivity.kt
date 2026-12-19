@@ -153,6 +153,9 @@ class MainActivity : FlutterActivity() {
                 deliver(intent)
             } else {
                 it.pendingDialNumber = dialNumberFrom(intent)
+                if (intent.getBooleanExtra(com.syedarhamraza.dialer.telecom.CallDigitsTrace.EXTRA, false)) {
+                    com.syedarhamraza.dialer.telecom.CallDigitsTrace.delivered("cold_start")
+                }
                 it.pendingOpenRecents = intent.getBooleanExtra(EXTRA_OPEN_RECENTS, false)
                 it.pendingContactAction = contactActionFrom(intent)
             }
@@ -186,6 +189,9 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun deliver(intent: Intent) {
+        if (intent.getBooleanExtra(com.syedarhamraza.dialer.telecom.CallDigitsTrace.EXTRA, false)) {
+            com.syedarhamraza.dialer.telecom.CallDigitsTrace.delivered(if (bridge == null) "no_bridge" else "running_app")
+        }
         dialNumberFrom(intent)?.let { bridge?.sendDialNumber(it) }
         if (intent.getBooleanExtra(EXTRA_OPEN_RECENTS, false)) bridge?.sendOpenRecents()
         contactActionFrom(intent)?.let { bridge?.sendContactAction(it) }

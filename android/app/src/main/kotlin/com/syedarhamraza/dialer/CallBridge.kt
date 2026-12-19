@@ -488,7 +488,10 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
             "hangUp" -> target.disconnect()
             "hold" -> target.hold()
             "unhold" -> target.unhold()
-            "playDtmf" -> call.argument<String>("digit")?.firstOrNull()?.let(target::playDtmfTone)
+            "playDtmf" -> call.argument<String>("digit")?.firstOrNull()?.let {
+                target.playDtmfTone(it)
+                CallManager.typed(target, it)
+            }
             "stopDtmf" -> target.stopDtmfTone()
             "merge" -> target.conferenceableCalls.firstOrNull()?.let(target::conference)
                 ?: target.mergeConference()
