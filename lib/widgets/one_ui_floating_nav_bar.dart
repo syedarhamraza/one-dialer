@@ -172,8 +172,7 @@ class _OneUIFloatingNavBarState extends State<OneUIFloatingNavBar> {
   /// actions get a glass pill of the same material; one slides down as the other rises
   /// (GlassTabBar can't host other content, so it can't stretch into them).
   Widget _liquidPill(Widget? docked, bool reduceMotion) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final settings = dark ? LiquidGlassSettings.ios27Dark : LiquidGlassSettings.ios27Light;
+    final settings = liquidSettings(context);
     final quality = liquidQuality();
     final palette = context.palette;
     final items = widget.items;
@@ -214,7 +213,11 @@ class _OneUIFloatingNavBarState extends State<OneUIFloatingNavBar> {
                       key: ValueKey(_tabBarEpoch),
                       tabs: [
                         for (final item in items)
-                          GlassTab(icon: CallGlyph(item.inactiveIcon), activeIcon: CallGlyph(item.activeIcon), label: item.label),
+                          GlassTab(
+                            icon: CallGlyph(item.inactiveIcon),
+                            activeIcon: CallGlyph(item.activeIcon),
+                            label: item.label,
+                          ),
                       ],
                       selectedIndex: widget.currentIndex,
                       onTabSelected: widget.onTap,
