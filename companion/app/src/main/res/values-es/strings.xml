@@ -36,6 +36,7 @@
     <string name="both_sides_intro">Te graba a ti y a la otra persona a volumen completo, con el auricular, el altavoz, Bluetooth o auriculares. Se configura una vez con Depuración inalámbrica; sin ordenador ni root.</string>
     <string name="setup_dev_options">Opciones para desarrolladores</string>
     <string name="setup_dev_options_detail">Ajustes › Información del teléfono: toca 7 veces Número de compilación</string>
+    <string name="setup_dev_options_hidden">¿Ya las activaste? Toca aquí para continuar</string>
     <string name="setup_pair">Vincular con Depuración inalámbrica</string>
     <string name="setup_pair_detail">Activa Depuración inalámbrica, toca Vincular dispositivo con un código de vinculación y escribe el código en la notificación de One Recorder. Cuando Android pida permitir esta red, marca Permitir siempre en esta red</string>
     <string name="setup_paired">Vinculado</string>

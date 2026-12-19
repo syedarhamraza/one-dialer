@@ -37,6 +37,7 @@
     <string name="both_sides_intro">يسجّلك ويسجّل الطرف الآخر بصوت كامل، عبر سماعة الأذن أو مكبّر الصوت أو البلوتوث أو سماعات الرأس. يُضبط مرة واحدة عبر تصحيح الأخطاء اللاسلكي؛ دون حاسوب أو صلاحيات الجذر.</string>
     <string name="setup_dev_options">خيارات المطوّر</string>
     <string name="setup_dev_options_detail">الإعدادات › حول الهاتف: اضغط على رقم الإصدار 7 مرات</string>
+    <string name="setup_dev_options_hidden">هل فعّلتها بالفعل؟ اضغط هنا للمتابعة</string>
     <string name="setup_pair">الإقران عبر تصحيح الأخطاء اللاسلكي</string>
     <string name="setup_pair_detail">فعّل تصحيح الأخطاء اللاسلكي، واضغط على إقران الجهاز باستخدام رمز الإقران، ثم اكتب الرمز في إشعار One Recorder. عندما يطلب Android السماح بهذه الشبكة، حدّد السماح دائماً على هذه الشبكة</string>
     <string name="setup_paired">تم الإقران</string>

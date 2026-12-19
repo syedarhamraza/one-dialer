@@ -45,6 +45,13 @@ object RecorderSettings {
 
     fun setTheme(context: Context, theme: String) = prefs(context).edit().putString(THEME, theme).apply()
 
+    private const val DEV_CONFIRMED = "devOptionsConfirmed"
+
+    /** The user said Developer options are on, where the phone hides that from apps (Setup's step 2). */
+    fun devOptionsConfirmed(context: Context) = prefs(context).getBoolean(DEV_CONFIRMED, false)
+
+    fun confirmDevOptions(context: Context) = prefs(context).edit().putBoolean(DEV_CONFIRMED, true).apply()
+
     private const val HIDE_DEV = "hideDeveloperOptions"
     private const val HIDE_UNSUPPORTED = "hideUnsupported"
     private const val NO_WIFI = "startWithoutWifi"

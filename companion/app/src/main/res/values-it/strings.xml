@@ -36,6 +36,7 @@
     <string name="both_sides_intro">Registra te e l\'altra persona a pieno volume, con l\'auricolare, il vivavoce, il Bluetooth o le cuffie. Si configura una volta con il Debug wireless; non servono computer né root.</string>
     <string name="setup_dev_options">Opzioni sviluppatore</string>
     <string name="setup_dev_options_detail">Impostazioni › Info sul telefono: tocca 7 volte Numero build</string>
+    <string name="setup_dev_options_hidden">Le hai già attivate? Tocca qui per continuare</string>
     <string name="setup_pair">Associa con il Debug wireless</string>
     <string name="setup_pair_detail">Attiva il Debug wireless, tocca Associa dispositivo con codice di accoppiamento, poi scrivi il codice nella notifica di One Recorder. Quando Android chiede di consentire questa rete, spunta Consenti sempre su questa rete</string>
     <string name="setup_paired">Associato</string>
