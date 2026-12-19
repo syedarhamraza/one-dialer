@@ -36,6 +36,7 @@
     <string name="both_sides_intro">Nimmt dich und die andere Person in voller Lautstärke auf, über Hörmuschel, Lautsprecher, Bluetooth oder Kopfhörer. Einmalige Einrichtung mit Drahtlosem Debugging; kein Computer und kein Root nötig.</string>
     <string name="setup_dev_options">Entwickleroptionen</string>
     <string name="setup_dev_options_detail">Einstellungen › Über das Telefon: 7-mal auf Build-Nummer tippen</string>
+    <string name="setup_dev_options_hidden">Schon aktiviert? Hier tippen, um fortzufahren</string>
     <string name="setup_pair">Mit Drahtlosem Debugging koppeln</string>
     <string name="setup_pair_detail">Schalte Drahtloses Debugging ein, tippe auf Gerät über einen Kopplungscode koppeln und gib den Code dann in der Benachrichtigung von One Recorder ein. Wenn Android fragt, ob dieses Netzwerk erlaubt ist, hake In diesem Netzwerk immer zulassen an</string>
     <string name="setup_paired">Gekoppelt</string>

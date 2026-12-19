@@ -10,12 +10,16 @@ val keystoreProperties = Properties().apply {
     if (file.exists()) file.inputStream().use { load(it) }
 }
 
-// One Recorder ships with each One Dialer release (tool/release.ps1 builds it after the version
-// bump), so it carries that version: pubspec.yaml's code, and its name plus the commit, which
-// tells apart test builds made between releases ("+" when built from uncommitted changes).
-val dialerVersion = Regex("(?m)^version:\\s*([^+\\s]+)\\+(\\d+)\\s*$")
-    .find(rootProject.file("../pubspec.yaml").readText())
-    ?: error("pubspec.yaml has no version: NAME+CODE line")
+// One Recorder's own version (companion/version.properties, bumped by .github/workflows/release-recorder.yml).
+// Its code is the commit count, like One Dialer's: it only goes up, and stays above 1149, the last
+// code it shared with One Dialer. The name gets the commit too, which tells apart test builds made
+// between releases ("+" when built from uncommitted changes).
+val recorderVersion = Properties().apply { rootProject.file("version.properties").inputStream().use { load(it) } }
+    .getProperty("versionName") ?: error("companion/version.properties has no versionName")
+val commitCount = providers.exec {
+    commandLine("git", "rev-list", "--count", "HEAD")
+    isIgnoreExitValue = true
+}.standardOutput.asText.map { it.trim().toIntOrNull() ?: 1 }.getOrElse(1)
 val commit = providers.exec {
     commandLine("git", "rev-parse", "--short", "HEAD")
     isIgnoreExitValue = true
@@ -34,8 +38,8 @@ android {
         applicationId = "com.syedarhamraza.onedialer.recorder"
         minSdk = 29
         targetSdk = 36
-        versionCode = dialerVersion.groupValues[2].toInt()
-        versionName = dialerVersion.groupValues[1]
+        versionCode = commitCount
+        versionName = recorderVersion
         // Phones only: the ADB libraries' x86 builds (emulators) would add about 5 MB.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }

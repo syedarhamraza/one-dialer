@@ -295,7 +295,7 @@ class _CallControlPanelState extends State<CallControlPanel> with TickerProvider
         ? 48.0
         : compact
         ? 56.0
-        : 76.0;
+        : 80.0;
     final stride =
         keyHeight +
         (widget.landscape
@@ -544,17 +544,19 @@ class _CallControlPanelState extends State<CallControlPanel> with TickerProvider
                                         RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(endHeight / 2)),
                                         flat: callFlat(context),
                                       ),
-                                      child: Semantics(
-                                        label: context.l10n.endCall,
-                                        child: IconButton(
-                                          iconSize: 46,
-                                          style: IconButton.styleFrom(
-                                            foregroundColor: Colors.white,
-                                            disabledForegroundColor: Colors.white,
-                                            shape: const StadiumBorder(),
+                                      child: MergeSemantics(
+                                        child: Semantics(
+                                          label: context.l10n.endCall,
+                                          child: IconButton(
+                                            iconSize: 46,
+                                            style: IconButton.styleFrom(
+                                              foregroundColor: Colors.white,
+                                              disabledForegroundColor: Colors.white,
+                                              shape: const StadiumBorder(),
+                                            ),
+                                            onPressed: _ending ? null : _endCall,
+                                            icon: const CallGlyph(Icons.call_end_rounded),
                                           ),
-                                          onPressed: _ending ? null : _endCall,
-                                          icon: const CallGlyph(Icons.call_end_rounded),
                                         ),
                                       ),
                                     ),
@@ -653,7 +655,7 @@ class _CallControlPanelState extends State<CallControlPanel> with TickerProvider
     // The menu item can fire after the call ended and took this panel with it.
     if (!mounted) return;
     final at = _noteAt ??= DateTime.now();
-    final hasNote = await editCallNote(context, widget.call.number ?? '', at, light: true);
+    final hasNote = await editCallNote(context, widget.call.number ?? '', at);
     if (mounted) setState(() => _hasNote = hasNote);
   }
 

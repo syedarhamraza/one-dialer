@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -10,7 +11,7 @@ import '../../core/telecom/call_info.dart';
 import '../../core/telecom/telecom_bridge.dart';
 import '../../theme/one_ui_theme.dart';
 import '../../widgets/one_ui_floating_menu.dart';
-import '../../widgets/one_ui_floating_modal.dart';
+import '../../widgets/cos_dialog.dart';
 import '../../l10n/l10n.dart';
 
 /// A ColorOS 17 call-control body, a circle or (with [radius]) a squircle-ended key: frosted (the backdrop blurred behind it), milky, glowing up
@@ -109,7 +110,15 @@ class CallFrost extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!callFlat(context)) {
       final look = callGlass(context);
-      return CallBodyArtwork(radius: radius, opacity: look.opacity, edges: look.edges, child: child);
+      // Round buttons get stock ColorOS's rounded light; the wide keys keep the even wash.
+      return CallBodyArtwork(
+        radius: radius,
+        opacity: look.opacity,
+        edges: look.edges,
+        shine: radius == null,
+        tint: CallTone.of(context),
+        child: child,
+      );
     }
     // Light, like the frosted controls over the call's colours (the call screen is never dark):
     // a white wash when reduced; when off, a solid grey that keeps the white icons legible.
@@ -139,6 +148,8 @@ class CallBodyArtwork extends StatelessWidget {
     this.opacity = 1,
     this.edges = GlassEdges.callScreen,
     this.lipsOnly = false,
+    this.shine = false,
+    this.tint,
     required this.child,
   });
   final double? radius;
@@ -156,6 +167,12 @@ class CallBodyArtwork extends StatelessWidget {
 
   /// Only the 3D lips ([paintGlassLips]), for solid bodies with no milky wash (the green [LitButton]s).
   final bool lipsOnly;
+
+  /// See [TintedCallBody.shine].
+  final bool shine;
+
+  /// See [TintedCallBody.tint].
+  final Color? tint;
   final Widget child;
 
   @override
@@ -169,6 +186,8 @@ class CallBodyArtwork extends StatelessWidget {
       edges,
       context.palette.isLight,
       lipsOnly: lipsOnly,
+      shine: shine,
+      tint: tint,
     ),
     child: child,
   );
@@ -187,6 +206,8 @@ class _CachedBodyPainter extends CustomPainter {
     this.edges,
     this.light, {
     this.lipsOnly = false,
+    this.shine = false,
+    this.tint,
   });
   final double? radius;
   final double ratio;
@@ -196,6 +217,8 @@ class _CachedBodyPainter extends CustomPainter {
   final GlassEdges edges;
   final bool light;
   final bool lipsOnly;
+  final bool shine;
+  final Color? tint;
 
   // Least recently used first. A drawn image stays alive in the frame's picture, so evicting
   // (disposing our handle) never pulls it from under a painter.
@@ -203,7 +226,7 @@ class _CachedBodyPainter extends CustomPainter {
   static const _cacheSize = 64;
 
   ui.Image _image(Size size) {
-    final key = (size, radius, ratio, glow, spread, edges, light, lipsOnly);
+    final key = (size, radius, ratio, glow, spread, edges, light, lipsOnly, shine, tint);
     final cached = _cache.remove(key);
     if (cached != null) return _cache[key] = cached;
     final recorder = ui.PictureRecorder();
@@ -211,7 +234,15 @@ class _CachedBodyPainter extends CustomPainter {
     if (lipsOnly) {
       paintGlassLips(recording, Offset.zero & size, radius, edges);
     } else {
-      TintedCallBody(radius, glow: glow, spread: spread, edges: edges, light: light).paint(recording, size);
+      TintedCallBody(
+        radius,
+        glow: glow,
+        spread: spread,
+        edges: edges,
+        light: light,
+        shine: shine,
+        tint: tint,
+      ).paint(recording, size);
     }
     final picture = recorder.endRecording();
     final image = picture.toImageSync((size.width * ratio).ceil(), (size.height * ratio).ceil());
@@ -242,6 +273,8 @@ class _CachedBodyPainter extends CustomPainter {
       opacity != oldDelegate.opacity ||
       edges != oldDelegate.edges ||
       lipsOnly != oldDelegate.lipsOnly ||
+      shine != oldDelegate.shine ||
+      tint != oldDelegate.tint ||
       light != oldDelegate.light;
 }
 
@@ -277,8 +310,18 @@ class TintedCallBody extends CustomPainter {
     this.spread = 1,
     this.edges = GlassEdges.callScreen,
     this.light = false,
+    this.shine = false,
+    this.tint,
   });
   final double? radius;
+
+  /// The wallpaper's colour ([CallTone]): the wash is a rich shade of it (ColorOS 17's green glass
+  /// over a green photo) rather than white. Null keeps it white.
+  final Color? tint;
+
+  /// Dark mode: a highlight at the top left and a shade toward the bottom, so the body reads as
+  /// a rounded ball (stock ColorOS's call buttons) rather than a flat disc.
+  final bool shine;
 
   /// Light mode: a translucent white wash with a top sheen, a bright rim and a shaded bottom
   /// edge (the press draws its shadow).
@@ -293,10 +336,13 @@ class TintedCallBody extends CustomPainter {
   /// The 3D lips and the glow along the bottom.
   final GlassEdges edges;
 
-  Color _g(int argb) {
-    final c = Color(argb);
-    return c.withValues(alpha: c.a * glow);
-  }
+  /// The edge light: white, or with a [tint] a pale shade of it (ColorOS 17's glass glows in the
+  /// wallpaper's colour).
+  Color get _glint => tint == null ? const Color(0xFFFFFFFF) : _pale(tint!);
+
+  Color get _haze => tint == null ? const Color(0xFFFFFFFF) : _milk(tint!);
+
+  Color _g(int argb) => _glint.withValues(alpha: Color(argb).a * glow);
 
   Color _e(Color c) => _scaled(c, edges.strength);
 
@@ -313,10 +359,53 @@ class TintedCallBody extends CustomPainter {
           end: Alignment.bottomCenter,
           colors: light
               ? const [Color(0x99FFFFFF), Color(0x6BFFFFFF), Color(0x85FFFFFF)]
+              : tint != null
+              // ColorOS 17: the glass itself in a rich shade of the wallpaper's colour, not white.
+              ? [
+                  for (final a in const [.25, .23, .28]) _milk(tint!).withValues(alpha: a),
+                ]
+              : shine
+              ? const [Color(0x33FFFFFF), Color(0x2EFFFFFF), Color(0x3BFFFFFF)]
               : const [Color(0x33FFFFFF), Color(0x2BFFFFFF), Color(0x3DFFFFFF)],
           stops: const [0, .5, 1],
         ).createShader(rect),
     );
+    if (shine && !light) {
+      canvas
+        // ColorOS 17's inner glow: a soft haze from the rim in toward the centre, even all round, in
+        // the glass's own rich colour (white until the wallpaper's is known).
+        ..drawPath(
+          shape,
+          Paint()
+            ..shader = RadialGradient(
+              radius: .5,
+              colors: [_haze.withValues(alpha: 0), _haze.withValues(alpha: 0), _haze.withValues(alpha: .3)],
+              stops: const [0, .3, 1],
+            ).createShader(rect),
+        )
+        ..drawPath(
+          shape,
+          Paint()
+            ..shader = RadialGradient(
+              center: const Alignment(-.5, -.6),
+              radius: .85,
+              colors: [
+                _glint.withValues(alpha: 0x4D / 255),
+                _glint.withValues(alpha: 0),
+              ],
+            ).createShader(rect),
+        )
+        ..drawPath(
+          shape,
+          Paint()
+            ..shader = const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0x00000000), Color(0x00000000), Color(0x1F000000)],
+              stops: [0, .55, 1],
+            ).createShader(rect),
+        );
+    }
     if (light) {
       // A sheen over the top half: light glass catches the light from above, while the
       // translucent wash keeps the blur behind it showing through.
@@ -395,7 +484,7 @@ class TintedCallBody extends CustomPainter {
             ).createShader(rect),
         );
     }
-    paintGlassLips(canvas, rect, radius, edges, light: light);
+    paintGlassLips(canvas, rect, radius, edges, light: light, glint: _glint);
   }
 
   @override
@@ -404,13 +493,22 @@ class TintedCallBody extends CustomPainter {
       oldDelegate.glow != glow ||
       oldDelegate.spread != spread ||
       oldDelegate.edges != edges ||
+      oldDelegate.shine != shine ||
+      oldDelegate.tint != tint ||
       oldDelegate.light != light;
 }
 
 /// The 3D lips of a [TintedCallBody], also drawn on their own ([CallBodyArtwork.lipsOnly]): clearer along the top edge, fainter along the bottom, and faded out toward the
 /// sides so they don't wrap round the rounded ends. [light]: the bottom lip is a faint shade, since
 /// a white one vanishes on light glass.
-void paintGlassLips(Canvas canvas, Rect rect, double? radius, GlassEdges edges, {bool light = false}) {
+void paintGlassLips(
+  Canvas canvas,
+  Rect rect,
+  double? radius,
+  GlassEdges edges, {
+  bool light = false,
+  Color glint = const Color(0xFFFFFFFF),
+}) {
   final lip = edges.lip;
   canvas
     ..saveLayer(rect, Paint())
@@ -423,10 +521,10 @@ void paintGlassLips(Canvas canvas, Rect rect, double? radius, GlassEdges edges, 
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            _scaled(const Color(0x3BFFFFFF), edges.strength),
+            _scaled(glint.withValues(alpha: 0x3B / 255), edges.strength),
             const Color(0x00FFFFFF),
             const Color(0x00FFFFFF),
-            _scaled(light ? const Color(0x0F000000) : const Color(0x1FFFFFFF), edges.bottomLip),
+            _scaled(light ? const Color(0x0F000000) : glint.withValues(alpha: 0x1F / 255), edges.bottomLip),
           ],
           stops: const [0, .3, .7, 1],
         ).createShader(rect),
@@ -441,6 +539,31 @@ void paintGlassLips(Canvas canvas, Rect rect, double? radius, GlassEdges edges, 
         ).createShader(rect),
     )
     ..restore();
+}
+
+/// A pale shade of [tint] for the edge glow and lips: light, but still clearly its hue.
+Color _pale(Color tint) {
+  final hsl = HSLColor.fromColor(tint);
+  return hsl.withSaturation(math.min(hsl.saturation + .1, .6)).withLightness(.8).toColor();
+}
+
+/// A rich, mid-light shade of [tint] for the glass wash: over the deep backdrop it lands near
+/// ColorOS 17's (saturation ~.5, lightness ~.16). A grey wallpaper stays nearly grey.
+Color _milk(Color tint) {
+  final hsl = HSLColor.fromColor(tint);
+  return hsl.withSaturation(math.min(hsl.saturation + .15, .75)).withLightness(.45).toColor();
+}
+
+/// The wallpaper's colour under the call controls ([callShade]), for the round buttons' wash;
+/// null below full call screen effects or before a photo's colour is measured.
+class CallTone extends InheritedWidget {
+  const CallTone({super.key, required this.colour, required super.child});
+  final Color? colour;
+
+  static Color? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<CallTone>()?.colour;
+
+  @override
+  bool updateShouldNotify(CallTone oldWidget) => colour != oldWidget.colour;
 }
 
 Color _scaled(Color c, double by) => c.withValues(alpha: (c.a * by).clamp(0.0, 1.0));
@@ -522,29 +645,32 @@ class CallAction extends StatelessWidget {
               ),
             ),
             // The label under the circle is visible; a tooltip on long press would only repeat it.
-            Semantics(
-              label: label,
-              child: IconButton(
-                isSelected: active,
-                iconSize: size * .5,
-                style: IconButton.styleFrom(
-                  backgroundColor: Colors.transparent,
-                  disabledBackgroundColor: Colors.transparent,
-                  shape: const CircleBorder(),
-                  side: BorderSide.none,
-                  elevation: 0,
-                ),
-                onPressed: onPressed,
-                icon: TweenAnimationBuilder<Color?>(
-                  tween: ColorTween(end: foreground),
-                  duration: fast,
-                  builder: (context, color, _) => AnimatedSwitcher(
+            // Merged, so TalkBack reads the name on the button itself, not as a stop of its own.
+            MergeSemantics(
+              child: Semantics(
+                label: label,
+                child: IconButton(
+                  isSelected: active,
+                  iconSize: size * .5,
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.transparent,
+                    disabledBackgroundColor: Colors.transparent,
+                    shape: const CircleBorder(),
+                    side: BorderSide.none,
+                    elevation: 0,
+                  ),
+                  onPressed: onPressed,
+                  icon: TweenAnimationBuilder<Color?>(
+                    tween: ColorTween(end: foreground),
                     duration: fast,
-                    transitionBuilder: (child, animation) => FadeTransition(
-                      opacity: animation,
-                      child: ScaleTransition(scale: Tween(begin: .6, end: 1.0).animate(animation), child: child),
+                    builder: (context, color, _) => AnimatedSwitcher(
+                      duration: fast,
+                      transitionBuilder: (child, animation) => FadeTransition(
+                        opacity: animation,
+                        child: ScaleTransition(scale: Tween(begin: .6, end: 1.0).animate(animation), child: child),
+                      ),
+                      child: glyph?.call(color) ?? Icon(icon, key: ValueKey(icon), color: color),
                     ),
-                    child: glyph?.call(color) ?? Icon(icon, key: ValueKey(icon), color: color),
                   ),
                 ),
               ),
@@ -634,53 +760,27 @@ Future<void> chooseCallAudioRoute(BuildContext context, AudioInfo audio, GlobalK
   ],
 );
 
-/// Opens the call note over the call screen. Text saves as it's typed, so a note survives the
-/// other side hanging up mid-sentence. Returns whether a note is left. [light] is the call
-/// screen's look: a flat white card like its menus.
-Future<bool> editCallNote(BuildContext context, String number, DateTime at, {bool light = false}) async {
+/// Opens the call note in the app's ColorOS alert card, on the call screen and the contact and call
+/// pages alike. Text saves as it's typed, so a note survives the other side hanging up
+/// mid-sentence. Returns whether a note is left.
+Future<bool> editCallNote(BuildContext context, String number, DateTime at) async {
   final initial = await DialerPrefs.instance.callNote(number, at) ?? '';
   if (!context.mounted) return initial.isNotEmpty;
-  final text = light
-      ? await showModalBottomSheet<String>(
-          context: context,
-          backgroundColor: Colors.transparent,
-          isScrollControlled: true,
-          useRootNavigator: true,
-          builder: (context) => SafeArea(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
-              child: ClipRSuperellipse(
-                borderRadius: const BorderRadius.all(Radius.circular(34)),
-                child: ColoredBox(
-                  color: Colors.white,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
-                    child: _CallNoteSheet(number: number, at: at, initial: initial, light: true),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        )
-      : await OneUIFloatingModal.show<String>(
-          context: context,
-          builder: (context) => _CallNoteSheet(number: number, at: at, initial: initial),
-        );
+  final text = await showCosCard<String>(context, (_) => _CallNoteCard(number: number, at: at, initial: initial));
   return (text ?? await DialerPrefs.instance.callNote(number, at) ?? '').trim().isNotEmpty;
 }
 
-class _CallNoteSheet extends StatefulWidget {
-  const _CallNoteSheet({required this.number, required this.at, required this.initial, this.light = false});
+class _CallNoteCard extends StatefulWidget {
+  const _CallNoteCard({required this.number, required this.at, required this.initial});
   final String number;
   final DateTime at;
   final String initial;
-  final bool light;
 
   @override
-  State<_CallNoteSheet> createState() => _CallNoteSheetState();
+  State<_CallNoteCard> createState() => _CallNoteCardState();
 }
 
-class _CallNoteSheetState extends State<_CallNoteSheet> {
+class _CallNoteCardState extends State<_CallNoteCard> {
   late final _controller = TextEditingController(text: widget.initial);
   Timer? _save;
 
@@ -713,96 +813,30 @@ class _CallNoteSheetState extends State<_CallNoteSheet> {
     _save = Timer(const Duration(milliseconds: 400), _flush);
   }
 
-  static const _ink = Color(0xE6000000); // ColorOS label primary on white
-  static const _lightError = Color(0xFFDB382C); // ColorOS couiColorError, light
-
   @override
-  Widget build(BuildContext context) => Material(color: Colors.transparent, child: widget.light ? _card() : _sheet());
-
-  Widget _sheet() => Column(
+  Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Row(
-        children: [
-          Expanded(
-            child: Text(context.l10n.callNote, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
-          ),
-          if (widget.initial.isNotEmpty)
-            TextButton(
-              onPressed: _delete,
-              style: TextButton.styleFrom(foregroundColor: OneUITheme.accentRed),
-              child: Text(context.l10n.delete),
-            ),
-          TextButton(onPressed: _done, child: Text(context.l10n.done)),
-        ],
-      ),
-      const SizedBox(height: 8),
-      TextField(
-        controller: _controller,
-        autofocus: true,
-        minLines: 3,
-        maxLines: 6,
-        textCapitalization: TextCapitalization.sentences,
-        decoration: InputDecoration(hintText: context.l10n.callNoteHint),
-        onChanged: _changed,
-      ),
-    ],
-  );
-
-  // The call screen's: a ColorOS dialog on the menus' white card, centred title, a grey field and
-  // pill buttons along the bottom.
-  Widget _card() => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Text(
-        context.l10n.callNote,
-        textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600, color: _ink),
-      ),
-      const SizedBox(height: 16),
-      TextField(
-        controller: _controller,
-        autofocus: true,
-        minLines: 3,
-        maxLines: 6,
-        textCapitalization: TextCapitalization.sentences,
-        style: const TextStyle(color: _ink, fontSize: 16, height: 1.35),
-        cursorColor: answerGreen,
-        decoration: InputDecoration(
-          hintText: context.l10n.callNoteHint,
-          hintStyle: const TextStyle(color: Color(0x80111418)),
-          filled: true,
-          fillColor: Color(0x0F000000),
-          contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          border: OutlineInputBorder(borderSide: BorderSide.none, borderRadius: BorderRadius.all(Radius.circular(20))),
-        ),
-        onChanged: _changed,
-      ),
+      Text(context.l10n.callNote, textAlign: TextAlign.center, style: cosTitleStyle(context)),
       const SizedBox(height: 18),
+      CosTextField(
+        controller: _controller,
+        hint: context.l10n.callNoteHint,
+        minLines: 3,
+        maxLines: 6,
+        onChanged: _changed,
+      ),
+      const SizedBox(height: 20),
       Row(
+        spacing: 12,
         children: [
-          if (widget.initial.isNotEmpty) ...[
-            Expanded(child: _pill(context.l10n.delete, const Color(0x0F000000), _lightError, _delete)),
-            const SizedBox(width: 10),
-          ],
-          Expanded(child: _pill(context.l10n.done, answerGreen, Colors.white, _done)),
+          if (widget.initial.isNotEmpty)
+            Expanded(child: CosPill(label: context.l10n.delete, destructive: true, onTap: _delete)),
+          Expanded(child: CosPill(label: context.l10n.done, onTap: _done)),
         ],
       ),
     ],
-  );
-
-  Widget _pill(String label, Color background, Color foreground, VoidCallback onPressed) => TextButton(
-    onPressed: onPressed,
-    style: TextButton.styleFrom(
-      backgroundColor: background,
-      foregroundColor: foreground,
-      minimumSize: const Size.fromHeight(48),
-      shape: const StadiumBorder(),
-      textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-    ),
-    child: Text(label),
   );
 }
 

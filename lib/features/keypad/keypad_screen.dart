@@ -274,10 +274,11 @@ class _KeypadScreenState extends State<KeypadScreen> with WidgetsBindingObserver
     if (specialCode(number) case final code?) _special(code, number);
   }
 
-  /// `*#06#` and the like act as soon as they're typed (and on Call), never dialled.
-  Future<void> _special(SpecialCode code, String number) async {
+  /// `*#06#` and the like act as soon as they're typed (and on Call). True when something took it;
+  /// only an untaken [ShortCode] is then dialled, as a network code.
+  Future<bool> _special(SpecialCode code, String number) async {
     final handled = await _telecom.handleSpecialCode(number);
-    if (!mounted || widget.input.value != number) return;
+    if (!mounted || widget.input.value != number) return true;
     if (handled) {
       widget.input.value = '';
     } else if (code case DeviceCode(isImei: true)) {
@@ -292,7 +293,9 @@ class _KeypadScreenState extends State<KeypadScreen> with WidgetsBindingObserver
       )) {
         await _telecom.openSystemSettings('deviceInfo');
       }
+      return true;
     }
+    return handled;
   }
 
   /// Long-press (the key already typed its digit on press): 0 becomes "+", * a pause (","),
@@ -343,7 +346,9 @@ class _KeypadScreenState extends State<KeypadScreen> with WidgetsBindingObserver
       widget.input.value = CallLogRepository.instance.lastDialled ?? '';
       return;
     }
-    if (specialCode(number) case final code?) return _special(code, number);
+    if (specialCode(number) case final code?) {
+      if (await _special(code, number) || code is! ShortCode || !mounted) return;
+    }
     HapticFeedback.mediumImpact();
     setState(() => _calling = true);
     try {
@@ -728,7 +733,8 @@ class _ResultTile extends StatelessWidget {
                   // Unsaved numbers (from Recents) are named by their number; show it once, with
                   // their latest call under it, so it's clear why the number is listed.
                   if (match.entry case RecentNumber(:final call)) ...[
-                    _highlighted(name, match.numberRange, nameStyle, highlight),
+                    // The range is the number's: a name from the call log (caller ID) has none.
+                    _highlighted(name, name == match.number ? match.numberRange : null, nameStyle, highlight),
                     const SizedBox(height: 2),
                     Text(
                       '${callTypeLabel(context.l10n, call.type)} · '
@@ -848,21 +854,27 @@ class _NumberDisplay extends StatelessWidget {
                   selectionColor: context.palette.green.withValues(alpha: .35),
                   selectionHandleColor: context.palette.green,
                 ),
-                child: TextField(
-                  controller: controller,
-                  focusNode: focusNode,
-                  keyboardType: TextInputType.none,
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  style: style.copyWith(fontSize: fit.clamp(_minFontSize, _fontSize)),
-                  cursorWidth: 2,
-                  // Pasted text keeps only what can be dialled; spaces are the grouping.
-                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+*#,; ]'))],
-                  // Keys tapped below keep the cursor where it is.
-                  onTapOutside: (_) {},
-                  decoration: const InputDecoration.collapsed(hintText: null),
+                // Named for screen readers without a visible label; merged so the name sits on the field.
+                child: MergeSemantics(
+                  child: Semantics(
+                    label: context.l10n.phoneNumber,
+                    child: TextField(
+                      controller: controller,
+                      focusNode: focusNode,
+                      keyboardType: TextInputType.none,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      style: style.copyWith(fontSize: fit.clamp(_minFontSize, _fontSize)),
+                      cursorWidth: 2,
+                      // Pasted text keeps only what can be dialled; spaces are the grouping.
+                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+*#,; ]'))],
+                      // Keys tapped below keep the cursor where it is.
+                      onTapOutside: (_) {},
+                      decoration: const InputDecoration.collapsed(hintText: null),
+                    ),
+                  ),
                 ),
               ),
             );
@@ -883,9 +895,14 @@ class _Handle extends StatelessWidget {
     // The dialpad pill is the accessible way to hide the keys.
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: onHide,
+      onTap: () {
+        HapticFeedback.lightImpact();
+        onHide();
+      },
       onVerticalDragEnd: (d) {
-        if ((d.primaryVelocity ?? 0) > 0) onHide();
+        if ((d.primaryVelocity ?? 0) <= 0) return;
+        HapticFeedback.lightImpact();
+        onHide();
       },
       child: SizedBox(
         height: _sideMargin, // as deep as the side margin, so the sheet corners stay concentric

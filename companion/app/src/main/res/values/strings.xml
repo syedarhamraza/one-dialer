@@ -38,6 +38,7 @@
     <string name="both_sides_intro">Records you and the other person at full volume, on the earpiece, speaker, Bluetooth or headphones. Set up once with Wireless debugging; no computer or root needed.</string>
     <string name="setup_dev_options">Developer options</string>
     <string name="setup_dev_options_detail">Settings › About phone: tap Build number 7 times</string>
+    <string name="setup_dev_options_hidden">Already turned them on? Tap here to continue</string>
     <string name="setup_pair">Pair with Wireless debugging</string>
     <string name="setup_pair_detail">Turn on Wireless debugging, tap Pair device with pairing code, then type the code into One Recorder\'s notification. When Android asks to allow this network, tick Always allow on this network</string>
     <string name="setup_paired">Paired</string>

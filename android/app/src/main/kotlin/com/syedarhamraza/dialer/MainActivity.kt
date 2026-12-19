@@ -134,6 +134,7 @@ class MainActivity : FlutterActivity() {
         // The window is new even when the engine isn't: App lock's recents cover goes on again.
         if (AppLock.secure) AppLock.setSecure(this, true)
         bridge = MainEngine.bridge?.also {
+            it.activityStarter = { intent -> startActivity(intent) }
             it.roleRequester = ::requestRole
             it.photoPicker = ::pickPhoto
             it.photoTaker = ::takePhoto
@@ -152,6 +153,9 @@ class MainActivity : FlutterActivity() {
                 deliver(intent)
             } else {
                 it.pendingDialNumber = dialNumberFrom(intent)
+                if (intent.getBooleanExtra(com.syedarhamraza.dialer.telecom.CallDigitsTrace.EXTRA, false)) {
+                    com.syedarhamraza.dialer.telecom.CallDigitsTrace.delivered("cold_start")
+                }
                 it.pendingOpenRecents = intent.getBooleanExtra(EXTRA_OPEN_RECENTS, false)
                 it.pendingContactAction = contactActionFrom(intent)
             }
@@ -162,6 +166,7 @@ class MainActivity : FlutterActivity() {
         flutterEngine.renderer.removeIsDisplayingFlutterUiListener(uiShown)
         // The engine and its bridge outlive this activity; only the hooks that need it go.
         bridge?.apply {
+            activityStarter = null
             roleRequester = null
             photoPicker = null
             photoTaker = null
@@ -184,6 +189,9 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun deliver(intent: Intent) {
+        if (intent.getBooleanExtra(com.syedarhamraza.dialer.telecom.CallDigitsTrace.EXTRA, false)) {
+            com.syedarhamraza.dialer.telecom.CallDigitsTrace.delivered(if (bridge == null) "no_bridge" else "running_app")
+        }
         dialNumberFrom(intent)?.let { bridge?.sendDialNumber(it) }
         if (intent.getBooleanExtra(EXTRA_OPEN_RECENTS, false)) bridge?.sendOpenRecents()
         contactActionFrom(intent)?.let { bridge?.sendContactAction(it) }

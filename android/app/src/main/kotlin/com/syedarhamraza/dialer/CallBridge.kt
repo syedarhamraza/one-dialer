@@ -81,6 +81,9 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
     @Volatile private var seenMark: Pair<Pair<Long, Int>, Long>? = null
     private var watchingCallLog = false
 
+    /** Set by [MainActivity]: starts another app's screen from the activity rather than the application. */
+    var activityStarter: ((android.content.Intent) -> Unit)? = null
+
     /** Set by [MainActivity], which owns the activity result for the role request. */
     var roleRequester: ((String, MethodChannel.Result) -> Unit)? = null
 
@@ -413,13 +416,26 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
             }
             "sendSms" -> {
                 val number = call.argument<String>("number").orEmpty()
-                val intent = android.content.Intent(android.content.Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null))
-                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                call.argument<String>("body")?.let { intent.putExtra("sms_body", it) }
-                runCatching { context.startActivity(intent) }
-                    .onSuccess { result.success(null) }
-                    // A fixed message: errors can reach Crashlytics, and the intent names the number.
-                    .onFailure { result.error("NO_SMS_APP", "No app handles SENDTO", null) }
+                val body = call.argument<String>("body")
+                val sms = android.provider.Telephony.Sms.getDefaultSmsPackage(context)
+                fun sendTo(pkg: String?) =
+                    android.content.Intent(android.content.Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null)).setPackage(pkg)
+                // The default SMS app by name first, so no resolver or other handler stands in between;
+                // then any app for smsto: or sms:, and at last the default SMS app's own home screen.
+                val intents = listOfNotNull(
+                    sms?.let(::sendTo),
+                    sendTo(null),
+                    android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.fromParts("sms", number, null)),
+                    sms?.let { context.packageManager.getLaunchIntentForPackage(it) },
+                )
+                // From the activity when one shows us: some OEMs (ColorOS) hold back app starts from a non-activity context.
+                val start = activityStarter ?: { context.startActivity(it) }
+                val opened = intents.any { intent ->
+                    body?.let { intent.putExtra("sms_body", it) }
+                    runCatching { start(intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+                }
+                // A fixed message: errors can reach Crashlytics, and the intent names the number.
+                if (opened) result.success(null) else result.error("NO_SMS_APP", "No app handles SENDTO", null)
             }
             "playTone" -> {
                 // Off the main thread: the settings reads and ToneGenerator are binder calls, and the
@@ -472,7 +488,10 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
             "hangUp" -> target.disconnect()
             "hold" -> target.hold()
             "unhold" -> target.unhold()
-            "playDtmf" -> call.argument<String>("digit")?.firstOrNull()?.let(target::playDtmfTone)
+            "playDtmf" -> call.argument<String>("digit")?.firstOrNull()?.let {
+                target.playDtmfTone(it)
+                CallManager.typed(target, it)
+            }
             "stopDtmf" -> target.stopDtmfTone()
             "merge" -> target.conferenceableCalls.firstOrNull()?.let(target::conference)
                 ?: target.mergeConference()
@@ -794,18 +813,31 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
     }.getOrNull()
 
     /**
-     * `*#*#<digits>#*#*` goes to the app that registered it (Android allows this for the default
-     * dialer); other codes (`*#06#`) to the system's MMI handling. False when nothing took it.
+     * `*#*#<digits>#*#*` and `*#<digits>#` go to the app that registered those digits as a secret
+     * code (Android allows this for the default dialer; phone makers register their own, like
+     * ColorOS's `*#800#`); `*#06#` and `*#07#` otherwise to the system's MMI handling. False when
+     * nothing took it, so a network code (`*#21#`) is still dialled.
      */
     private fun handleSpecialCode(code: String): Boolean = runCatching {
-        val secret = Regex("""^\*#\*#(\d+)#\*#\*$""").find(code)?.groupValues?.get(1)
-        if (secret != null) {
-            context.getSystemService(TelephonyManager::class.java).sendDialerSpecialCode(secret)
-            true
-        } else {
-            context.getSystemService(TelecomManager::class.java).handleMmi(code)
+        val digits = (SECRET_CODE.find(code) ?: SHORT_CODE.find(code))?.groupValues?.get(1)
+        when {
+            digits != null && hasSecretCodeReceiver(digits) -> {
+                context.getSystemService(TelephonyManager::class.java).sendDialerSpecialCode(digits)
+                true
+            }
+            code == "*#06#" || code == "*#07#" ->
+                context.getSystemService(TelecomManager::class.java).handleMmi(code)
+            else -> false
         }
     }.onFailure { android.util.Log.w("CallBridge", "Special code not handled", it) }.getOrDefault(false)
+
+    /** Whether any app listens for [digits]; the system sends both the current and the legacy action. */
+    private fun hasSecretCodeReceiver(digits: String): Boolean {
+        val uri = Uri.parse("android_secret_code://$digits")
+        return SECRET_CODE_ACTIONS.any {
+            context.packageManager.queryBroadcastReceivers(android.content.Intent(it, uri), 0).isNotEmpty()
+        }
+    }
 
     /** Keypad tone, only when the system "Dial pad tones" setting is on and the ringer isn't silenced. */
     private fun playTone(digit: Char) {
@@ -837,6 +869,12 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
         const val EVENT_CHANNEL = "com.syedarhamraza.dialer/call_state"
         private const val TONE_VOLUME = 80
         private const val TONE_LENGTH_MS = 150
+        private val SECRET_CODE = Regex("""^\*#\*#(\d+)#\*#\*$""")
+        private val SHORT_CODE = Regex("""^\*#(\d+)#$""")
+        private val SECRET_CODE_ACTIONS = listOf(
+            "android.telephony.action.SECRET_CODE",
+            "android.provider.Telephony.SECRET_CODE",
+        )
 
         private val TONES = mapOf(
             '0' to ToneGenerator.TONE_DTMF_0, '1' to ToneGenerator.TONE_DTMF_1,

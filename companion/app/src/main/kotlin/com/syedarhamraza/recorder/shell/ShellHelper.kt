@@ -65,6 +65,9 @@ object ShellHelper {
     fun developerOptionsOn(context: Context) =
         Settings.Global.getInt(context.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1
 
+    /** USB or Wireless debugging on means Developer options are on, where the phone hides their own flag. */
+    fun developerOptionsLikelyOn(context: Context) = developerOptionsOn(context) || usbOn(context) || wirelessOn(context)
+
     /** Why a start can't work: off Wi-Fi, or Wireless debugging off with no way to switch it on, else the connection itself. */
     enum class Problem { WIFI, DEBUGGING, CONNECT }
 

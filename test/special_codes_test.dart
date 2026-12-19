@@ -11,10 +11,16 @@ void main() {
     expect((specialCode('*#07#') as DeviceCode).isImei, isFalse);
   });
 
-  test('network codes, numbers and partial codes are dialled', () {
+  test('*#digits# is a short code (a maker code, or dialled as a network code)', () {
+    expect((specialCode('*#800#') as ShortCode).digits, '800');
+    expect((specialCode('*#21#') as ShortCode).digits, '21');
+  });
+
+  test('numbers and partial codes are dialled', () {
     for (final n in [
-      '*#21#',
       '*123#',
+      '*#21',
+      '*#80*0#',
       '03001234567',
       '*#06',
       '*#*#4636#*#',

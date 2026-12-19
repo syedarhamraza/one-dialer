@@ -97,7 +97,10 @@ class SetupActivity : Activity() {
             !Updates.enabled() -> getString(R.string.update_debug)
             updateBusy != null -> getString(updateBusy!!)
             release != null && RecordingService.current != null -> getString(R.string.update_after_call)
-            release != null -> getString(R.string.update_available, release.version)
+            // What's new: the release's "- " lines (its category headings left out), the first few.
+            release != null -> (listOf(getString(R.string.update_available, release.version)) +
+                release.notes.lines().filter { it.startsWith("- ") }.take(5).map { "• " + it.removePrefix("- ") })
+                .joinToString("\n")
             else -> getString(R.string.update_current)
         }
         return page.row(getString(R.string.update_title), subtitle,
@@ -189,10 +192,14 @@ class SetupActivity : Activity() {
             // Notifications first: pairing's code is typed into one.
             val steps = listOf(
                 notificationsStep,
-                // Paired counts too: hiding turns Developer options off, and Android 17 hides the flag from apps.
-                Step(getString(R.string.setup_dev_options), getString(R.string.setup_dev_options_detail),
-                    paired || ShellHelper.developerOptionsOn(this), getString(R.string.setup_done)) {
-                    startActivity(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS))
+                // Paired counts too: hiding turns Developer options off. Android 17 and some phones hide the
+                // flag from apps, so after a trip to About phone the user can say they're on.
+                Step(getString(R.string.setup_dev_options),
+                    getString(if (visitedAboutPhone) R.string.setup_dev_options_hidden else R.string.setup_dev_options_detail),
+                    paired || RecorderSettings.devOptionsConfirmed(this) || ShellHelper.developerOptionsLikelyOn(this),
+                    getString(R.string.setup_done)) {
+                    if (visitedAboutPhone) { RecorderSettings.confirmDevOptions(this); render() }
+                    else { visitedAboutPhone = true; startActivity(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)) }
                 },
                 Step(getString(if (ShellHelper.pairedOverUsb(this)) R.string.usb_start_pair else R.string.setup_pair),
                     getString(R.string.setup_pair_detail), paired, getString(R.string.setup_paired)) {
@@ -307,6 +314,9 @@ class SetupActivity : Activity() {
     }
 
     private var starting = false
+
+    /** Setup sent the user to About phone; back here, the Developer options step offers "they're on" instead. */
+    private var visitedAboutPhone = false
 
     /**
      * adbd still listens on the computer start's port. Shell can't turn it off (adbd_config_prop), and

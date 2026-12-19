@@ -12,6 +12,10 @@ class OneUIGroupItem {
 
   /// Grey text before the chevron, e.g. "On" or "Ask every time" (ColorOS settings rows).
   final String? value;
+
+  /// Shows [value] at the end of the title's line instead of the row's, so a control under the
+  /// title ([customSubtitle], like a slider) keeps the row's full width as the value changes.
+  final bool valueBesideTitle;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
 
@@ -26,6 +30,7 @@ class OneUIGroupItem {
     this.subtitleColor,
     this.trailing,
     this.value,
+    this.valueBesideTitle = false,
     this.onTap,
     this.onLongPress,
     this.enabled = true,
@@ -82,6 +87,9 @@ class OneUIGroupItemTile extends StatelessWidget {
 
   Widget _dimmed(Widget row) => item.enabled ? row : Opacity(opacity: .4, child: row);
 
+  static Widget _value(BuildContext context, String value) =>
+      Text(value, style: TextStyle(fontSize: 15, color: context.palette.textSecondary));
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -116,15 +124,25 @@ class OneUIGroupItemTile extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            item.title,
-                            style: TextStyle(
-                              fontSize: 17.0,
-                              fontWeight: FontWeight.w400,
-                              height: 1.25,
-                              letterSpacing: -0.2,
-                              color: context.palette.textPrimary,
-                            ),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  item.title,
+                                  style: TextStyle(
+                                    fontSize: 17.0,
+                                    fontWeight: FontWeight.w400,
+                                    height: 1.25,
+                                    letterSpacing: -0.2,
+                                    color: context.palette.textPrimary,
+                                  ),
+                                ),
+                              ),
+                              if (item.valueBesideTitle && item.value != null) ...[
+                                const SizedBox(width: 14),
+                                _value(context, item.value!),
+                              ],
+                            ],
                           ),
                           if (item.customSubtitle != null) ...[
                             const SizedBox(height: 1),
@@ -145,8 +163,8 @@ class OneUIGroupItemTile extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 14),
-                    if (item.value case final value?) ...[
-                      Text(value, style: TextStyle(fontSize: 15, color: context.palette.textSecondary)),
+                    if (item.value case final value? when !item.valueBesideTitle) ...[
+                      _value(context, value),
                       const SizedBox(width: 4),
                     ],
                     if (item.trailing != null)

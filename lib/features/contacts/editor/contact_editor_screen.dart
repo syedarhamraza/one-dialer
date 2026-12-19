@@ -649,6 +649,7 @@ class _ContactEditorScreenState extends State<ContactEditorScreen> {
         const SizedBox(height: 14),
         PressGlow(
           child: FilledButton(
+            key: _photoKey,
             onPressed: () => _photoMenu(hasPhoto: photo != null),
             style: FilledButton.styleFrom(
               backgroundColor: context.palette.pill,
@@ -663,82 +664,35 @@ class _ContactEditorScreenState extends State<ContactEditorScreen> {
     );
   }
 
-  /// ColorOS's "Profile picture" sheet: Camera | Select photos, and Delete when there's one.
+  final _photoKey = GlobalKey();
+
+  /// The photo's menu, dropped from Change like the app's other menus: Camera, Select photos,
+  /// and Delete when there's one.
   Future<void> _photoMenu({required bool hasPhoto}) async {
-    final choice = await OneUIFloatingModal.show<String>(
+    String? choice;
+    await OneUIFloatingMenu.show(
       context: context,
-      builder: (ctx) => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: 48,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    style: TextButton.styleFrom(foregroundColor: context.palette.textPrimary),
-                    child: Text(context.l10n.cancel, style: const TextStyle(fontSize: 16)),
-                  ),
-                ),
-                Text(context.l10n.profilePicture, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
-              ],
-            ),
+      anchorKey: _photoKey,
+      centered: true,
+      width: 240,
+      items: [
+        OneUIFloatingMenuItem(
+          icon: Icons.photo_camera_outlined,
+          label: context.l10n.camera,
+          onTap: () => choice = 'camera',
+        ),
+        OneUIFloatingMenuItem(
+          icon: Icons.photo_library_outlined,
+          label: context.l10n.selectPhotos,
+          onTap: () => choice = 'gallery',
+        ),
+        if (hasPhoto)
+          OneUIFloatingMenuItem(
+            icon: Icons.delete_outline_rounded,
+            label: context.l10n.deleteProfilePicture,
+            onTap: () => choice = 'delete',
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              for (final (icon, label, value) in [
-                (Icons.photo_camera_outlined, context.l10n.camera, 'camera'),
-                (Icons.photo_library_outlined, context.l10n.selectPhotos, 'gallery'),
-              ]) ...[
-                if (value == 'gallery') const SizedBox(width: 12),
-                Expanded(
-                  child: Material(
-                    color: context.palette.cardHighlight,
-                    shape: SquircleBorder(borderRadius: BorderRadius.circular(20)),
-                    child: InkWell(
-                      customBorder: SquircleBorder(borderRadius: BorderRadius.circular(20)),
-                      onTap: () => Navigator.pop(ctx, value),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 18),
-                        child: Column(
-                          children: [
-                            Icon(icon, size: 26),
-                            const SizedBox(height: 8),
-                            Text(label, style: const TextStyle(fontSize: 15)),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-          if (hasPhoto) ...[
-            const SizedBox(height: 12),
-            Material(
-              color: context.palette.cardHighlight,
-              shape: SquircleBorder(borderRadius: BorderRadius.circular(20)),
-              child: InkWell(
-                customBorder: SquircleBorder(borderRadius: BorderRadius.circular(20)),
-                onTap: () => Navigator.pop(ctx, 'delete'),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-                  child: Text(
-                    context.l10n.deleteProfilePicture,
-                    style: TextStyle(fontSize: 16, color: context.palette.error),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
+      ],
     );
     if (choice == null || !_active) return;
     if (choice == 'delete') {

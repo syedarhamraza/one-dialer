@@ -28,7 +28,7 @@ object CallOpenTrace {
     /** Every step, so a report never carries a stale key from an earlier call (-1 = didn't happen). */
     private val steps = listOf(
         "process_started", "app_created", "screened", "added", "notified", "start_requested", "engine_ready", "activity_created", "activity_started",
-        "activity_resumed", "first_frame", "fallback_banner", "ringing_ended",
+        "activity_resumed", "first_frame", "fallback_banner", "locked_start", "ringing_ended",
     )
 
     /** A total past this is slow: users notice from about 1 s. */
@@ -117,6 +117,14 @@ object CallOpenTrace {
         finish("ringing_ended")
     }
 
+    /**
+     * [id] was dropped as a leftover (CallManager.dropEnded) while still timed: unsent, since its
+     * end time is unknown, but no longer held, or [begin] would skip every call after it.
+     */
+    fun forget(id: String) {
+        if (id == callId) callId = null
+    }
+
     private fun finish(outcome: String) {
         if (callId == null) return
         callId = null
@@ -134,7 +142,8 @@ object CallOpenTrace {
                 "rang silently: ringing pop-up turned down (importance $importance)"
             frame < 0 && !t.optBoolean("xiaomi_popups_allowed", true) -> "rang silently: Xiaomi lock screen or background pop-ups off"
             frame < 0 && t.optBoolean("dnd") -> "rang silently: Do Not Disturb"
-            t.optBoolean("screen_expected") && frame < 0 -> "screen never drew"
+            t.optBoolean("screen_expected") && frame < 0 ->
+                if (t.has("locked_start")) "screen never drew, even started directly" else "screen never drew"
             t.optBoolean("screen_expected") && frame > SLOW_SCREEN_MS -> "screen after ${frame} ms"
             frame >= 0 && created >= 0 && frame - created > SLOW_DRAW_MS -> "screen drew ${frame - created} ms after opening"
             notified > SLOW_NOTIFICATION_MS -> "notification after $notified ms"
@@ -144,7 +153,7 @@ object CallOpenTrace {
         reason ?: return
         // A call that never showed always goes; a late one goes 1 in 20: at full rate it was 82% of
         // all Crashlytics events and hid real crashes.
-        val failed = reason.startsWith("rang silently") || reason == "screen never drew"
+        val failed = reason.startsWith("rang silently") || reason.startsWith("screen never drew")
         if (!failed && Random.nextInt(20) != 0) return
         runCatching {
             // Firebase starts in the background (DialerApplication); long done by now, but never drop a report to it.

@@ -158,6 +158,8 @@ void main() {
         testWidgets('${locale.languageCode} $name fits at ${size.width.toInt()}x${size.height.toInt()}', (
           tester,
         ) async {
+          // English only: screen reader names don't depend on the language's length.
+          final semantics = locale.languageCode == 'en' && size.width == 360 ? tester.ensureSemantics() : null;
           tester.view.physicalSize = size;
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.reset);
@@ -199,6 +201,11 @@ void main() {
             });
           }
           expect(tester.takeException(), isNull);
+          // Every button and switch TalkBack can reach says what it is.
+          if (semantics != null) {
+            await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+            semantics.dispose();
+          }
           // Leave no timers running between pages.
           await tester.pumpWidget(const SizedBox());
           await tester.pump(const Duration(seconds: 5));

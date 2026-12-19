@@ -92,6 +92,15 @@ object CallLogSource {
         edit.apply()
     }
 
+    /**
+     * Starts loading the files [rememberVonr] and [rememberCnap] write when a call ends, on
+     * Android's own loader thread: their edit() on the main thread waited seconds on slow phones.
+     */
+    fun preload(context: Context) {
+        context.getSharedPreferences(VONR_FILE, Context.MODE_PRIVATE)
+        context.getSharedPreferences(CNAP_FILE, Context.MODE_PRIVATE)
+    }
+
     private const val VONR_FILE = "vonr_calls"
 
     /**
