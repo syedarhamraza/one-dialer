@@ -312,7 +312,6 @@
   "phoneCall": "Телефонный вызов",
   "hdCall": "HD-вызов",
   "switchToOnHold": "Переключиться на {name}, на удержании",
-  "switchCall": "Переключить",
   "declineWithSms": "Ответ по SMS",
   "answer": "Ответить",
   "decline": "Отклонить",

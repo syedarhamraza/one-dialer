@@ -1134,9 +1134,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get switchCall => 'Basculer';
-
-  @override
   String get declineWithSms => 'Réponse SMS';
 
   @override

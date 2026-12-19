@@ -1145,9 +1145,6 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get switchCall => 'تبديل';
-
-  @override
   String get declineWithSms => 'رد برسالة SMS';
 
   @override

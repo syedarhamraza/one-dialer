@@ -1982,12 +1982,6 @@ abstract class AppLocalizations {
   /// **'Switch to {name}, on hold'**
   String switchToOnHold(String name);
 
-  /// No description provided for @switchCall.
-  ///
-  /// In en, this message translates to:
-  /// **'Switch'**
-  String get switchCall;
-
   /// No description provided for @declineWithSms.
   ///
   /// In en, this message translates to:

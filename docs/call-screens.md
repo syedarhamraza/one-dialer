@@ -147,8 +147,15 @@ per frame off a 120 fps ColorOS 17 recording (`Images/call.mp4`, local only). A 
 
 - **Action row**: opening, each button shrinks to half around a point just under its circle and fades out, both in a straight line over 105 ms. Closing, the row waits 200 ms for the keys to go, then each button grows back from half (170 ms) and fades in (250 ms), both decelerating.
 - **Keys**: squircle-ended keys (a superellipse, `bodyPath`, rather than true semicircle ends), three across (ColorOS 17). They only slide and fade: no scaling, no sideways motion. Opening, the keypad spreads up out of the bottom row: every key starts 36% of the way down toward the bottom row's top edge (so upper rows come further), reaches its place at 133 ms, goes 3% past it by 200 ms and eases back by 390 ms (`_spread`). Rows fade in bottom-up 29 ms apart (`* 0 #` first), each slower than the one below (110, 147, 184, 221 ms, decelerating); each row up trails the spread by 11 ms, and in each row the middle key leads its neighbours by 18 ms. Closing has no cascade: every key sinks back toward the bottom row at a steady rate (a third of the way by the end) and fades out together in 160 ms. Presses get the same `GlassButton` squeeze and glow.
-- **Header**: the avatar folds away. Typed digits replace the
-  caller name, and the name becomes the subtitle.
+- **Header**: nothing slides, and every fade is fast-out slow-in. Opening, the caller (name, number,
+  photo, timer) fades out in place over 180 ms; 215 ms after the tap a small centred timer fades in
+  at the top over 210 ms. Closing, that timer goes at once and the caller fades back in over 380 ms. Typed digits show
+  above the keys. When the call ends the caller comes back, even with the keypad still open.
+- **Held call**: its card takes the top of the screen (the gap above the caller closes), 24 px (16
+  compact) above the caller. It blurs what's behind it (σ 24, a light dark wash) under the call
+  glass, since a caller's photo is sharp up there; with Call screen effects off it's solid instead.
+  The contact's full-size photo (cached per call) keeps the small avatar sharp. Only its two round
+  buttons act: a call-glass Switch and a red End (the incoming screen's Decline, small).
 - **Spacing**: with the keypad open, the gap above the bottom row is a little more than the gap between key rows (10 px more; 6 compact). Labels sit in a 32 px box, enough for two lines, so the rows stay close when the keypad is closed.
 - **Bottom row**: Speaker, End call and Dial pad never move. Dial pad lights white while the keypad is open, as on ColorOS. Upper
   input is blocked while the panel animates in either direction.

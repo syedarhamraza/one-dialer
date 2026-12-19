@@ -1125,9 +1125,6 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get switchCall => 'Geç';
-
-  @override
   String get declineWithSms => 'SMS ile yanıtla';
 
   @override
