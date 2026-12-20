@@ -42,8 +42,6 @@ class CallGlass extends StatelessWidget {
     final fx = OneUIEffectsController.instance;
     bool liquid() => fx.liquidControls && blur; // read live: the builder below rebuilds on fx
     Widget body(BuildContext context) {
-      // Settings › "Glass style" › Liquid glass: the glass package's own (its own backdrop read).
-      if (liquid()) return liquidBody(context, radius: radius ?? 999);
       if (fx.isFull) {
         final look = mainGlass(context);
         if (!blur) {
@@ -87,27 +85,30 @@ class CallGlass extends StatelessWidget {
       listenable: fx,
       builder: (context, _) => GestureDetector(
         onVerticalDragStart: _ignoreDrag,
-        child: PressGlow(
-          radius: radius ?? 999,
-          // Below full visual effects light mode is flat One UI: no shadows.
-          shadows: context.palette.isLight && fx.isFull && !liquid() ? OneUIPalette.lightGlassShadow : null,
-          // Only the frosted body is clipped; the content draws on top unclipped, so a
-          // springy thumb can overshoot the edge.
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Positioned.fill(
-                // Liquid glass shapes itself: a clip around it would only cost a layer.
-                child: liquid()
-                    ? body(context)
-                    : radius == null
-                    ? ClipOval(child: body(context))
-                    : ClipRSuperellipse(borderRadius: BorderRadius.all(Radius.circular(radius!)), child: body(context)),
+        // Settings › "Glass style" › Liquid glass: the glass package's own button.
+        child: liquid()
+            ? liquidButton(context, radius: radius ?? 999, child: child)
+            : PressGlow(
+                radius: radius ?? 999,
+                // Below full visual effects light mode is flat One UI: no shadows.
+                shadows: context.palette.isLight && fx.isFull ? OneUIPalette.lightGlassShadow : null,
+                // Only the frosted body is clipped; the content draws on top unclipped, so a
+                // springy thumb can overshoot the edge.
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned.fill(
+                      child: radius == null
+                          ? ClipOval(child: body(context))
+                          : ClipRSuperellipse(
+                              borderRadius: BorderRadius.all(Radius.circular(radius!)),
+                              child: body(context),
+                            ),
+                    ),
+                    child,
+                  ],
+                ),
               ),
-              child,
-            ],
-          ),
-        ),
       ),
     );
   }

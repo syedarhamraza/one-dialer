@@ -17,6 +17,7 @@ import '../../widgets/cos_dialog.dart';
 import '../../widgets/call_glass.dart';
 import '../../widgets/letter_avatar.dart';
 import '../../widgets/one_ui_floating_action_bar.dart';
+import '../../widgets/liquid_body.dart';
 import '../../widgets/one_ui_floating_menu.dart';
 import '../../widgets/round_header_controls.dart';
 import '../../widgets/place_call.dart';
@@ -700,49 +701,53 @@ class _HeaderControls extends StatelessWidget {
                     // button (which squeezes and stretches it) doesn't shift where the menu opens.
                     child: KeyedSubtree(
                       key: menuKey,
-                      child: CallGlass(
-                        radius: _button / 2,
-                        // Clipped only mid-morph, like the lead pill.
-                        child: ClipRSuperellipse(
-                          borderRadius: const BorderRadius.all(Radius.circular(_button / 2)),
-                          clipBehavior: sel == 0 || sel == 1 ? Clip.none : Clip.antiAlias,
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              IgnorePointer(
-                                ignoring: selecting,
-                                child: Opacity(
-                                  opacity: _out(sel),
-                                  child: _glassIcon(
-                                    icon: Icons.more_vert_rounded,
-                                    tooltip: context.l10n.moreOptions,
-                                    onTap: () => OneUIFloatingMenu.show(
-                                      context: context,
-                                      anchorKey: menuKey,
-                                      width: 250,
-                                      items: menuItems(),
+                      // Liquid glass at rest (a test): the glass package's own button, which stretches
+                      // into its menu like a teardrop; selecting morphs our glass as before.
+                      child: OneUIEffectsController.instance.isLiquid && sel == 0
+                          ? liquidMoreButton(context, tooltip: context.l10n.moreOptions, items: menuItems())
+                          : CallGlass(
+                              radius: _button / 2,
+                              // Clipped only mid-morph, like the lead pill.
+                              child: ClipRSuperellipse(
+                                borderRadius: const BorderRadius.all(Radius.circular(_button / 2)),
+                                clipBehavior: sel == 0 || sel == 1 ? Clip.none : Clip.antiAlias,
+                                child: Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    IgnorePointer(
+                                      ignoring: selecting,
+                                      child: Opacity(
+                                        opacity: _out(sel),
+                                        child: _glassIcon(
+                                          icon: Icons.more_vert_rounded,
+                                          tooltip: context.l10n.moreOptions,
+                                          onTap: () => OneUIFloatingMenu.show(
+                                            context: context,
+                                            anchorKey: menuKey,
+                                            width: 250,
+                                            items: menuItems(),
+                                          ),
+                                        ),
+                                      ),
                                     ),
-                                  ),
+                                    IgnorePointer(
+                                      ignoring: !selecting,
+                                      child: Opacity(
+                                        opacity: _in(sel),
+                                        child: OverflowBox(
+                                          minWidth: labelWidth,
+                                          maxWidth: labelWidth,
+                                          child: SelectionPillLabel(
+                                            text: allSelected ? context.l10n.deselectAll : context.l10n.selectAll,
+                                            onTap: onToggleSelectAll,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                              IgnorePointer(
-                                ignoring: !selecting,
-                                child: Opacity(
-                                  opacity: _in(sel),
-                                  child: OverflowBox(
-                                    minWidth: labelWidth,
-                                    maxWidth: labelWidth,
-                                    child: SelectionPillLabel(
-                                      text: allSelected ? context.l10n.deselectAll : context.l10n.selectAll,
-                                      onTap: onToggleSelectAll,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+                            ),
                     ),
                   ),
                 ),

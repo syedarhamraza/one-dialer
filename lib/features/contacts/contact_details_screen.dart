@@ -32,6 +32,7 @@ import '../recents/app_calls.dart' show appCallLabel;
 import '../recents/call_log_repository.dart';
 import '../recents/recents_screen.dart' show CallMediaMarks, CallTypeIcon;
 import '../../widgets/sim_badge.dart';
+import '../../widgets/liquid_body.dart';
 import '../settings/call_background_screen.dart';
 import '../vault/vault.dart';
 import 'contact_actions.dart';
@@ -200,38 +201,36 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
     ],
   );
 
-  void _more(DialerContact contact) {
+  void _more(DialerContact contact) =>
+      OneUIFloatingMenu.show(context: context, anchorKey: _moreKey, width: 270, items: _moreItems(contact));
+
+  List<OneUIFloatingMenuItem> _moreItems(DialerContact contact) {
     final blocking = BlockingRepository.instance;
     final blocked = contact.numbers.every(blocking.isBlocked);
-    OneUIFloatingMenu.show(
-      context: context,
-      anchorKey: _moreKey,
-      width: 270,
-      items: [
-        OneUIFloatingMenuItem(label: context.l10n.share, onTap: () => _share(contact)),
-        OneUIFloatingMenuItem(
-          label: blocked ? context.l10n.unblockContact : context.l10n.blockContact,
-          onTap: () async {
-            for (final n in contact.numbers) {
-              await blocking.setBlocked(n, !blocked);
-            }
-          },
-        ),
-        OneUIFloatingMenuItem(
-          label: context.l10n.moveToVault,
-          enabled: _full != null,
-          onTap: () async {
-            if (await PrivateVault.moveIn(context, _full!) && mounted) Navigator.of(context).pop();
-          },
-        ),
-        OneUIFloatingMenuItem(
-          label: context.l10n.delete,
-          onTap: () async {
-            if (await ContactActions.delete(context, contact.id, contact.name) && mounted) Navigator.of(context).pop();
-          },
-        ),
-      ],
-    );
+    return [
+      OneUIFloatingMenuItem(label: context.l10n.share, onTap: () => _share(contact)),
+      OneUIFloatingMenuItem(
+        label: blocked ? context.l10n.unblockContact : context.l10n.blockContact,
+        onTap: () async {
+          for (final n in contact.numbers) {
+            await blocking.setBlocked(n, !blocked);
+          }
+        },
+      ),
+      OneUIFloatingMenuItem(
+        label: context.l10n.moveToVault,
+        enabled: _full != null,
+        onTap: () async {
+          if (await PrivateVault.moveIn(context, _full!) && mounted) Navigator.of(context).pop();
+        },
+      ),
+      OneUIFloatingMenuItem(
+        label: context.l10n.delete,
+        onTap: () async {
+          if (await ContactActions.delete(context, contact.id, contact.name) && mounted) Navigator.of(context).pop();
+        },
+      ),
+    ];
   }
 
   /// The "SIM card for calls" row: its choices pop from it.
@@ -411,11 +410,14 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
                       // The menu measures this wrapper, outside the glass press, like Calls' menu.
                       KeyedSubtree(
                         key: _moreKey,
-                        child: RoundIconButton(
-                          icon: Icons.more_vert_rounded,
-                          tooltip: context.l10n.moreOptions,
-                          onTap: () => _more(contact),
-                        ),
+                        // Liquid glass: the glass package's teardrop menu, as on Calls.
+                        child: OneUIEffectsController.instance.isLiquid
+                            ? liquidMoreButton(context, tooltip: context.l10n.moreOptions, items: _moreItems(contact))
+                            : RoundIconButton(
+                                icon: Icons.more_vert_rounded,
+                                tooltip: context.l10n.moreOptions,
+                                onTap: () => _more(contact),
+                              ),
                       ),
                     ],
                   ),

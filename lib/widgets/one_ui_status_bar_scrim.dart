@@ -33,9 +33,21 @@ class OneUIStatusBarScrim extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final route = ModalRoute.of(context);
     return AnimatedBuilder(
-      animation: OneUIEffectsController.instance,
+      animation: Listenable.merge([
+        OneUIEffectsController.instance,
+        route?.animation,
+        route?.secondaryAnimation,
+        route?.navigator?.userGestureInProgressNotifier,
+      ]),
       builder: (context, _) {
+        // While its page slides (or another slides over it) only the tint shows: on the Galaxy S25
+        // the two pages' blurs drew the slide's first frames in 25 ms, against 8.3 at 120 Hz.
+        final sliding =
+            (route?.animation?.isAnimating ?? false) ||
+            (route?.secondaryAnimation?.isAnimating ?? false) ||
+            (route?.navigator?.userGestureInProgress ?? false);
         final isEnabled = isVisible;
         if (!isEnabled) return const SizedBox.shrink();
 
@@ -63,8 +75,8 @@ class OneUIStatusBarScrim extends StatelessWidget {
                   ..setFloat(3, full ? 12 * pixels : 0);
                 return Stack(
                   children: [
-                    // Until the shader loads (or without Impeller, or with effects off) only the tint shows.
-                    if (fade.data case final shader? when !fx.isOff)
+                    // Until the shader loads (or without Impeller, with effects off, or sliding) only the tint shows.
+                    if (fade.data case final shader? when !fx.isOff && !sliding)
                       Positioned.fill(
                         child: ClipRect(
                           child: BackdropFilter.grouped(

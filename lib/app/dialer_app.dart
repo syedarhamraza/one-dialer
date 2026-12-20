@@ -1,4 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageTransitionsBuilder;
+// ignore: deprecated_member_use
+import 'package:flutter/cupertino.dart' as fc show CupertinoTheme, CupertinoThemeData;
 import 'package:flutter/services.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
@@ -14,6 +17,7 @@ import '../features/setup/onboarding_screen.dart';
 import '../features/setup/setup_screen.dart';
 import '../l10n/l10n.dart';
 import '../theme/one_ui_theme.dart';
+import '../core/performance/frame_hints.dart';
 import '../widgets/liquid_body.dart';
 import 'layout.dart';
 import 'main_shell.dart';
@@ -34,6 +38,7 @@ class DialerApp extends StatelessWidget {
       // The gate asks again after the first frame.
     }
   }
+
   static final _diagnosticsObserver = DiagnosticsNavigatorObserver();
 
   @override
@@ -48,7 +53,7 @@ class DialerApp extends StatelessWidget {
         locale: appLocale(prefs.language.value),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        navigatorObservers: [_diagnosticsObserver, SettingsDirection.instance],
+        navigatorObservers: [_diagnosticsObserver, SettingsDirection.instance, FrameHints.observer],
         debugShowCheckedModeBanner: false,
         theme: OneUITheme.lightTheme.copyWith(pageTransitionsTheme: transitions),
         darkTheme: OneUITheme.darkTheme.copyWith(pageTransitionsTheme: transitions),
@@ -62,7 +67,21 @@ class DialerApp extends StatelessWidget {
         builder: (context, child) => AnnotatedRegion(
           value: context.palette.isLight ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light,
           child: DesignWidth(
-            child: LiquidQualityScope(child: ReducedMotionPages(child: child!)),
+            // The glass package takes light or dark from CupertinoTheme or the phone, never our theme: a
+            // phone in light mode gave a dark app's glass menus black text.
+            child: GlassTheme(
+              data: GlassThemeData(brightness: context.palette.isLight ? Brightness.light : Brightness.dark),
+              // And its text colours from Flutter's own CupertinoTheme, which material_ui's theme
+              // no longer provides.
+              child: fc.CupertinoTheme(
+                data: fc.CupertinoThemeData(brightness: context.palette.isLight ? Brightness.light : Brightness.dark),
+                // CupertinoTheme also sets iOS blue as the default icon colour: keep our theme's.
+                child: IconTheme(
+                  data: Theme.of(context).iconTheme,
+                  child: LiquidQualityScope(child: ReducedMotionPages(child: child!)),
+                ),
+              ),
+            ),
           ),
         ),
         home: const _SetupGate(),
@@ -71,12 +90,19 @@ class DialerApp extends StatelessWidget {
   }
 }
 
-/// Android's predictive back (the system back swipe drags the page), with each page's glass
-/// controls (`CallGlass`) sharing one backdrop read, as the shell's tabs do: a separate read
-/// per button splits the GPU pass every frame.
-/// Extends the builder (not wraps it) so pages keep its 450 ms duration.
-class _GroupedSlide extends PredictiveBackPageTransitionsBuilder {
+/// ColorOS's page slide: the new page slides in from the right over the old one, which drifts
+/// left. Each page's glass controls (`CallGlass`) share one
+/// backdrop read, as the shell's tabs do: a separate read per button splits the GPU pass every frame.
+/// No fade and no snapshot: under a fade both pages draw into an extra layer every frame (the
+/// slowest frames ran ~20% longer on an S25), liquid glass drops its backdrop and flashes as the
+/// fade ends, and Android's fade now snapshots the page on its first frame, so its glass and
+/// late-loading rows popped in when the snapshot was swapped for the live page.
+class _GroupedSlide extends PageTransitionsBuilder {
   const _GroupedSlide();
+
+  @override
+  Duration get transitionDuration =>
+      const Duration(milliseconds: FadeForwardsPageTransitionsBuilder.kTransitionMilliseconds);
 
   @override
   Widget buildTransitions<T>(
@@ -85,7 +111,7 @@ class _GroupedSlide extends PredictiveBackPageTransitionsBuilder {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
     Widget child,
-  ) => super.buildTransitions(
+  ) => const CupertinoPageTransitionsBuilder().buildTransitions(
     route,
     context,
     animation,

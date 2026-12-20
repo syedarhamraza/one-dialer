@@ -16,6 +16,7 @@ import '../../widgets/one_ui_floating_menu.dart';
 import '../../widgets/one_ui_group_card.dart';
 import '../../widgets/one_ui_subpage.dart';
 import '../../widgets/one_ui_toast.dart';
+import '../../widgets/liquid_body.dart';
 import '../../app/sideload_warning.dart';
 import 'about_screen.dart';
 import 'changelog_screen.dart';
@@ -115,22 +116,24 @@ class _SoftwareUpdateScreenState extends State<SoftwareUpdateScreen> {
       anchorKey: _moreKey,
       fallbackTop: MediaQuery.paddingOf(context).top + 6.0,
       width: 220,
-      items: [
-        OneUIFloatingMenuItem(
-          label: context.l10n.softwareInformation,
-          onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const AboutScreen())),
-        ),
-        OneUIFloatingMenuItem(
-          label: context.l10n.autoDownload,
-          onTap: () {
-            Haptics.tap();
-            Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const _AutoDownloadScreen()));
-          },
-        ),
-        OneUIFloatingMenuItem(label: context.l10n.changelog, onTap: () => ChangelogScreen.open(context)),
-      ],
+      items: _menuItems(),
     );
   }
+
+  List<OneUIFloatingMenuItem> _menuItems() => [
+    OneUIFloatingMenuItem(
+      label: context.l10n.softwareInformation,
+      onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const AboutScreen())),
+    ),
+    OneUIFloatingMenuItem(
+      label: context.l10n.autoDownload,
+      onTap: () {
+        Haptics.tap();
+        Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const _AutoDownloadScreen()));
+      },
+    ),
+    OneUIFloatingMenuItem(label: context.l10n.changelog, onTap: () => ChangelogScreen.open(context)),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -183,11 +186,14 @@ class _SoftwareUpdateScreenState extends State<SoftwareUpdateScreen> {
                           // The menu opens from this wrapper (see the Calls header's menu).
                           KeyedSubtree(
                             key: _moreKey,
-                            child: RoundIconButton(
-                              icon: Icons.more_vert_rounded,
-                              tooltip: context.l10n.moreOptions,
-                              onTap: _showMenu,
-                            ),
+                            // Liquid glass: the glass package's teardrop menu, as on Calls.
+                            child: OneUIEffectsController.instance.isLiquid
+                                ? liquidMoreButton(context, tooltip: context.l10n.moreOptions, items: _menuItems())
+                                : RoundIconButton(
+                                    icon: Icons.more_vert_rounded,
+                                    tooltip: context.l10n.moreOptions,
+                                    onTap: _showMenu,
+                                  ),
                           ),
                         ],
                       ),

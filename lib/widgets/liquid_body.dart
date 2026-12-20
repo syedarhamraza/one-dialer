@@ -5,6 +5,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../core/prefs/dialer_prefs.dart';
 import '../theme/one_ui_theme.dart';
+import 'one_ui_floating_menu.dart';
 
 /// Floating chrome's body at Settings › "Glass style" › Liquid glass
 /// (`OneUIEffectsController.isLiquid`): the glass package's container in the
@@ -36,6 +37,30 @@ Widget liquidBody(
   );
 }
 
+/// Liquid glass on a button ([CallGlass]): the glass package's own button, as the Calls ⋮ is (its
+/// Apple Messages demo's settings, in the Glass effect quality picked in Settings), around [child]. Not inside [PressGlow]: the package draws glass
+/// nested in another glass button flatter, without its lit rim and shadow. The control in [child]
+/// takes the taps; the button only presses.
+Widget liquidButton(BuildContext context, {required double radius, required Widget child}) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  return glassPixelRatio(
+    context,
+    GlassButton.custom(
+      onTap: _noTap,
+      excludeFromSemantics: true,
+      canRequestFocus: false,
+      shape: radius >= 999 ? const LiquidOval() : LiquidRoundedSuperellipse(borderRadius: radius),
+      quality: liquidQuality(),
+      useOwnLayer: true,
+      ambientBaseLight: dark ? 0.0 : 0.25,
+      // The content keeps DesignWidth's ratio, which images rasterize at.
+      child: MediaQuery(data: MediaQuery.of(context), child: child),
+    ),
+  );
+}
+
+void _noTap() {}
+
 /// The screen's real pixel ratio for the glass package under `DesignWidth`: the package places its
 /// shader with the full transform to the screen (which already holds DesignWidth's scale) times the
 /// MediaQuery ratio, so DesignWidth's scaled ratio applied the scale twice and pulled every glass
@@ -44,6 +69,35 @@ Widget glassPixelRatio(BuildContext context, Widget child) => MediaQuery(
   data: MediaQuery.of(context).copyWith(devicePixelRatio: View.of(context).devicePixelRatio),
   child: child,
 );
+
+/// Liquid glass's ⋮ (a test): the glass package's teardrop menu, set up as in its Apple Messages
+/// demo's filter menu (in the Glass effect quality picked in Settings), with our [items].
+// Its open menu is an OverlayPortal child, so it takes the ratio from here too.
+Widget liquidMoreButton(BuildContext context, {required String tooltip, required List<OneUIFloatingMenuItem> items}) =>
+    glassPixelRatio(
+      context,
+      GlassMenu(
+        menuWidth: 240,
+        menuBorderRadius: 32,
+        quality: liquidQuality(),
+        triggerBuilder: (context, toggleMenu) {
+          final isDark = Theme.of(context).brightness == Brightness.dark;
+          return GlassButton(
+            onTap: toggleMenu,
+            label: tooltip,
+            width: 44,
+            height: 44,
+            shape: const LiquidOval(),
+            quality: liquidQuality(),
+            useOwnLayer: true,
+            persistPressOnDrag: true,
+            ambientBaseLight: isDark ? 0.0 : 0.25,
+            icon: Icon(Icons.more_vert_rounded, color: context.palette.textPrimary, size: 26),
+          );
+        },
+        items: [for (final item in items) GlassMenuItem(title: item.label, enabled: item.enabled, onTap: item.onTap)],
+      ),
+    );
 
 /// Settings › "Glass effect": `premium`, `standard`, or `auto`, which asks for premium and lets
 /// [LiquidQualityScope] cap it to what the phone keeps up with.

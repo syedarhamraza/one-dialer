@@ -25,6 +25,7 @@ import '../settings/settings_screen.dart';
 import '../../core/telecom/telecom_bridge.dart';
 import '../../widgets/swipe_action.dart';
 import '../../widgets/place_call.dart';
+import '../../widgets/liquid_body.dart';
 import 'call_contact.dart';
 import '../vault/vault.dart';
 import 'contact_actions.dart';
@@ -219,29 +220,26 @@ class _ContactsScreenState extends State<ContactsScreen> {
     _endSelection();
   }
 
-  void _openMenu() => OneUIFloatingMenu.show(
-    context: context,
-    anchorKey: _menuKey,
-    width: 250,
-    items: [
-      OneUIFloatingMenuItem(label: context.l10n.select, onTap: _startSelection),
-      OneUIFloatingMenuItem(label: context.l10n.privateVault, onTap: () => PrivateVault.open(context)),
-      if (_favourites.length > 1)
-        OneUIFloatingMenuItem(
-          label: context.l10n.reorderFavourites,
-          onTap: () =>
-              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ReorderFavouritesScreen())),
-        ),
+  void _openMenu() => OneUIFloatingMenu.show(context: context, anchorKey: _menuKey, width: 250, items: _menuItems());
+
+  List<OneUIFloatingMenuItem> _menuItems() => [
+    OneUIFloatingMenuItem(label: context.l10n.select, onTap: _startSelection),
+    OneUIFloatingMenuItem(label: context.l10n.privateVault, onTap: () => PrivateVault.open(context)),
+    if (_favourites.length > 1)
       OneUIFloatingMenuItem(
-        label: context.l10n.manageContacts,
-        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ManageContactsScreen())),
+        label: context.l10n.reorderFavourites,
+        onTap: () =>
+            Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ReorderFavouritesScreen())),
       ),
-      OneUIFloatingMenuItem(
-        label: context.l10n.settings,
-        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen())),
-      ),
-    ],
-  );
+    OneUIFloatingMenuItem(
+      label: context.l10n.manageContacts,
+      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ManageContactsScreen())),
+    ),
+    OneUIFloatingMenuItem(
+      label: context.l10n.settings,
+      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen())),
+    ),
+  ];
 
   // --- Build -------------------------------------------------------------------
 
@@ -309,6 +307,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                           menuKey: _menuKey,
                           searchKey: _searchKey,
                           onMenu: _openMenu,
+                          menuItems: _menuItems,
                         ),
                       ),
                     ],
@@ -438,6 +437,7 @@ class _Header extends StatelessWidget {
     required this.menuKey,
     required this.searchKey,
     required this.onMenu,
+    required this.menuItems,
   });
 
   final bool selecting;
@@ -447,6 +447,7 @@ class _Header extends StatelessWidget {
   final GlobalKey menuKey;
   final GlobalKey searchKey;
   final VoidCallback onMenu;
+  final List<OneUIFloatingMenuItem> Function() menuItems;
 
   static const double _button = 48;
   static const double _gap = 8;
@@ -524,37 +525,45 @@ class _Header extends StatelessWidget {
                     // button doesn't shift where the menu opens.
                     child: KeyedSubtree(
                       key: menuKey,
-                      child: CallGlass(
-                        radius: _button / 2,
-                        // Clipped only mid-morph.
-                        child: ClipRSuperellipse(
-                          borderRadius: const BorderRadius.all(Radius.circular(_button / 2)),
-                          clipBehavior: sel == 0 || sel == 1 ? Clip.none : Clip.antiAlias,
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              IgnorePointer(
-                                ignoring: selecting,
-                                child: Opacity(
-                                  opacity: _out(sel),
-                                  child: _icon(context, Icons.more_vert_rounded, context.l10n.moreOptions, onMenu),
+                      // Liquid glass at rest: the glass package's teardrop menu, as on Calls.
+                      child: OneUIEffectsController.instance.isLiquid && sel == 0
+                          ? liquidMoreButton(context, tooltip: context.l10n.moreOptions, items: menuItems())
+                          : CallGlass(
+                              radius: _button / 2,
+                              // Clipped only mid-morph.
+                              child: ClipRSuperellipse(
+                                borderRadius: const BorderRadius.all(Radius.circular(_button / 2)),
+                                clipBehavior: sel == 0 || sel == 1 ? Clip.none : Clip.antiAlias,
+                                child: Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    IgnorePointer(
+                                      ignoring: selecting,
+                                      child: Opacity(
+                                        opacity: _out(sel),
+                                        child: _icon(
+                                          context,
+                                          Icons.more_vert_rounded,
+                                          context.l10n.moreOptions,
+                                          onMenu,
+                                        ),
+                                      ),
+                                    ),
+                                    IgnorePointer(
+                                      ignoring: !selecting,
+                                      child: Opacity(
+                                        opacity: _in(sel),
+                                        child: OverflowBox(
+                                          minWidth: labelWidth,
+                                          maxWidth: labelWidth,
+                                          child: SelectionPillLabel(text: selectAll, onTap: onToggleSelectAll),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                              IgnorePointer(
-                                ignoring: !selecting,
-                                child: Opacity(
-                                  opacity: _in(sel),
-                                  child: OverflowBox(
-                                    minWidth: labelWidth,
-                                    maxWidth: labelWidth,
-                                    child: SelectionPillLabel(text: selectAll, onTap: onToggleSelectAll),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+                            ),
                     ),
                   ),
                   // Cancel slides in from beyond the left edge (moved by layout, not a transform).

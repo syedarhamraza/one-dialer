@@ -40,7 +40,7 @@ void main() {
     expect(find.byType(GlassTabBar), findsOneWidget);
 
     await pump(tester, docked: const Text('Delete'));
-    expect(find.descendant(of: find.byType(GlassContainer), matching: find.text('Delete')), findsOneWidget);
+    expect(find.descendant(of: find.byType(GlassButton), matching: find.text('Delete')), findsOneWidget);
     expect(find.byType(GlassTabBar), findsNothing);
   });
 
@@ -70,7 +70,8 @@ void main() {
     DialerPrefs.instance.navStyle.value = 'liquid';
     await chrome();
     expect(find.descendant(of: find.byType(GlassContainer), matching: find.text('bar')), findsOneWidget);
-    expect(find.descendant(of: find.byType(CallGlass), matching: find.byType(GlassContainer)), findsOneWidget);
+    // Buttons are the package's own glass button (as the Calls ⋮), not glass nested in PressGlow's.
+    expect(find.descendant(of: find.byType(CallGlass), matching: find.byType(GlassButton)), findsOneWidget);
 
     DialerPrefs.instance.visualEffects.value = 'reduced';
     await tester.pump();
@@ -98,7 +99,7 @@ void main() {
     for (final label in ['a', 'b']) {
       expect(find.ancestor(of: find.text(label), matching: find.byType(GlassBackdropGroup)), findsOneWidget);
     }
-    expect(find.byType(GlassContainer), findsNWidgets(2));
+    expect(find.byType(GlassButton), findsNWidgets(2));
   });
 
   testWidgets('Automatic glass effect adds the adaptive scope without rebuilding the app', (tester) async {
@@ -145,7 +146,11 @@ void main() {
       ),
     );
     Finder liquid(String text) => find.ancestor(of: find.text(text), matching: find.byType(GlassContainer));
-    final pill = find.descendant(of: find.byType(CallGlass), matching: find.byType(GlassContainer));
+    // PressGlow's press is a transparent glass button too.
+    final pill = find.descendant(
+      of: find.byType(CallGlass),
+      matching: find.byWidgetPredicate((w) => w is GlassButton && w.style != GlassButtonStyle.transparent),
+    );
 
     DialerPrefs.instance.liquidScope.value = 'navbar';
     await tester.pump(const Duration(seconds: 1));

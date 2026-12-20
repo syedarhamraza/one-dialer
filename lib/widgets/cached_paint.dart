@@ -6,6 +6,9 @@ import 'package:material_ui/material_ui.dart';
 /// then just draws that image, as [CallBodyArtwork] does for the call glass. Impeller has no
 /// raster cache, so a painter full of blurs would otherwise be re-rendered on every frame of a
 /// page slide. [blur] softens the whole image when it's made, at no per-frame cost.
+///
+/// The last few images are kept between pages (painters compare by value), so opening a page
+/// again draws its artwork at once: making it took over half a second on the Galaxy S25.
 class CachedPaint extends StatefulWidget {
   const CachedPaint({super.key, required this.painter, this.blur = 0, this.child});
 
@@ -38,6 +41,12 @@ class _CachedPaintState extends State<CachedPaint> {
   }
 }
 
+typedef _Key = (CustomPainter, Size, double, double);
+
+// Insertion-ordered: the first entry is the least recently used.
+final _shared = <_Key, ui.Image>{};
+const _kept = 4;
+
 class _ImagePainter extends CustomPainter {
   _ImagePainter(this.painter, this.ratio, this.blur);
 
@@ -51,22 +60,8 @@ class _ImagePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
     if (_image == null || _size != size) {
-      final recorder = ui.PictureRecorder();
-      final recording = Canvas(recorder)..scale(ratio);
-      if (blur > 0) {
-        // Blurred edges would pull in transparency; clamp keeps them the artwork's colours.
-        recording.saveLayer(
-          null,
-          Paint()..imageFilter = ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur, tileMode: TileMode.clamp),
-        );
-      }
-      painter.paint(recording, size);
-      if (blur > 0) recording.restore();
-      final picture = recorder.endRecording();
-      final image = picture.toImageSync((size.width * ratio).ceil(), (size.height * ratio).ceil());
-      picture.dispose();
       _image?.dispose();
-      _image = image;
+      _image = _render(size).clone();
       _size = size;
     }
     canvas.drawImageRect(
@@ -75,6 +70,29 @@ class _ImagePainter extends CustomPainter {
       Offset.zero & size,
       Paint()..filterQuality = FilterQuality.low,
     );
+  }
+
+  ui.Image _render(Size size) {
+    final key = (painter, size, ratio, blur);
+    final kept = _shared.remove(key);
+    if (kept != null) return _shared[key] = kept;
+    final recorder = ui.PictureRecorder();
+    final recording = Canvas(recorder)..scale(ratio);
+    if (blur > 0) {
+      // Blurred edges would pull in transparency; clamp keeps them the artwork's colours.
+      recording.saveLayer(
+        null,
+        Paint()..imageFilter = ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur, tileMode: TileMode.clamp),
+      );
+    }
+    painter.paint(recording, size);
+    if (blur > 0) recording.restore();
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync((size.width * ratio).ceil(), (size.height * ratio).ceil());
+    picture.dispose();
+    // Painters still drawing an evicted image hold their own clone of it.
+    if (_shared.length >= _kept) _shared.remove(_shared.keys.first)!.dispose();
+    return _shared[key] = image;
   }
 
   void dispose() => _image?.dispose();

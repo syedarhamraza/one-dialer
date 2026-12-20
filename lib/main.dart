@@ -13,6 +13,7 @@ import 'app/in_call_app.dart';
 import 'core/billing/tips.dart';
 import 'core/crash_reporting.dart';
 import 'core/diagnostics/lag_diagnostics.dart';
+import 'core/performance/frame_hints.dart';
 import 'core/prefs/dialer_prefs.dart';
 import 'core/security/app_lock.dart';
 import 'core/telecom/telecom_bridge.dart';
@@ -59,6 +60,7 @@ Future<void> main() async {
   });
   LagDiagnostics.traceFirstFrame();
   runApp(LiquidGlassWidgets.wrap(brightnessResolver: Theme.maybeBrightnessOf, child: const DialerApp()));
+  FrameHints.start();
   // Play's update API needs a foreground activity, so ask after the first frame.
   WidgetsBinding.instance.addPostFrameCallback(
     (_) => UpdateController.instance.loadPreferences().then((_) => UpdateController.instance.autoCheck()),

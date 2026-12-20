@@ -194,16 +194,18 @@ class _OneUIFloatingNavBarState extends State<OneUIFloatingNavBar> {
         child: docked != null
             ? KeyedSubtree(
                 key: const ValueKey('docked'),
-                child: liquidBody(
+                // The glass package's button, as the app's other liquid controls: pressing an action
+                // presses the bar, as the Edge glow bar does (the actions' own ripple doesn't show on it).
+                child: liquidButton(
                   context,
                   radius: OneUIFloatingNavBar._barHeight / 2,
-                  height: OneUIFloatingNavBar._barHeight,
-                  child: docked,
+                  child: SizedBox(height: OneUIFloatingNavBar._barHeight, child: docked),
                 ),
               )
             : SizedBox(
                 key: const ValueKey('tabs'),
-                width: items.length * 96,
+                // Tabs about as wide as the glass package's own (a long label still fits).
+                width: items.length * 84,
                 child: glassPixelRatio(
                   context,
                   Listener(
@@ -214,7 +216,11 @@ class _OneUIFloatingNavBarState extends State<OneUIFloatingNavBar> {
                       key: ValueKey(_tabBarEpoch),
                       tabs: [
                         for (final item in items)
-                          GlassTab(icon: CallGlyph(item.inactiveIcon), activeIcon: CallGlyph(item.activeIcon), label: item.label),
+                          GlassTab(
+                            icon: CallGlyph(item.inactiveIcon),
+                            activeIcon: CallGlyph(item.activeIcon),
+                            label: item.label,
+                          ),
                       ],
                       selectedIndex: widget.currentIndex,
                       onTabSelected: widget.onTap,
@@ -223,8 +229,13 @@ class _OneUIFloatingNavBarState extends State<OneUIFloatingNavBar> {
                       verticalPadding: 0,
                       settings: settings,
                       quality: quality,
-                      iconSize: 28,
+                      // Room above and below inside the selection pill (the bar's 58 less the package's
+                      // 4 inset): a smaller icon, the Edge glow bar's 2 gap and a tight label line.
+                      iconSize: 24,
+                      iconLabelSpacing: 2,
                       labelFontSize: 12,
+                      selectedLabelStyle: const TextStyle(height: 1.1),
+                      unselectedLabelStyle: const TextStyle(height: 1.1),
                       selectedIconColor: palette.textPrimary,
                       selectedLabelColor: palette.textPrimary,
                       unselectedIconColor: palette.textSecondary,
