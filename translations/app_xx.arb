@@ -447,6 +447,8 @@
   "glassSettings": "Glass & blur",
   "splashIcon": "App icon on launch screen",
   "splashIconSubtitle": "Off: a blank screen while the app opens",
+  "pageSlide": "Page slide (experimental)",
+  "pageSlideSubtitle": "Pages slide in from the right over the last one. May stutter on some phones",
   "liquidGlassOn": "Liquid glass on",
   "liquidScopeAll": "Everything",
   "liquidScopeControls": "Nav bar and buttons",

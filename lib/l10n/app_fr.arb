@@ -447,6 +447,8 @@
   "glassSettings": "Verre et flou",
   "splashIcon": "Icône de l'app au démarrage",
   "splashIconSubtitle": "Désactivé : un écran vide à l'ouverture de l'app",
+  "pageSlide": "Glissement des pages (expérimental)",
+  "pageSlideSubtitle": "Les pages glissent depuis la droite par-dessus la précédente. Peut saccader sur certains téléphones",
   "liquidGlassOn": "Verre liquide sur",
   "liquidScopeAll": "Tout",
   "liquidScopeControls": "Barre et boutons",

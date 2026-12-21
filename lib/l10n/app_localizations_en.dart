@@ -1562,6 +1562,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splashIconSubtitle => 'Off: a blank screen while the app opens';
 
   @override
+  String get pageSlide => 'Page slide (experimental)';
+
+  @override
+  String get pageSlideSubtitle =>
+      'Pages slide in from the right over the last one. May stutter on some phones';
+
+  @override
   String get liquidGlassOn => 'Liquid glass on';
 
   @override

@@ -1579,6 +1579,13 @@ class AppLocalizationsIt extends AppLocalizations {
   String get splashIconSubtitle => 'Disattivato: schermata vuota all\'apertura';
 
   @override
+  String get pageSlide => 'Scorrimento pagine (sperimentale)';
+
+  @override
+  String get pageSlideSubtitle =>
+      'Le pagine entrano da destra sopra la precedente. Può scattare su alcuni telefoni';
+
+  @override
   String get liquidGlassOn => 'Vetro liquido su';
 
   @override

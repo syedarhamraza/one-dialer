@@ -447,6 +447,8 @@
   "glassSettings": "Стекло и размытие",
   "splashIcon": "Значок на экране запуска",
   "splashIconSubtitle": "Выкл.: пустой экран при запуске",
+  "pageSlide": "Сдвиг страниц (эксперимент)",
+  "pageSlideSubtitle": "Страницы выезжают справа поверх предыдущей. На некоторых телефонах может подтормаживать",
   "liquidGlassOn": "Жидкое стекло",
   "liquidScopeAll": "Везде",
   "liquidScopeControls": "Панель и кнопки",

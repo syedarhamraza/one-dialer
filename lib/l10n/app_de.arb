@@ -447,6 +447,8 @@
   "glassSettings": "Glas & Unschärfe",
   "splashIcon": "App-Symbol beim Start",
   "splashIconSubtitle": "Aus: leerer Bildschirm beim Öffnen",
+  "pageSlide": "Seiten-Schieben (experimentell)",
+  "pageSlideSubtitle": "Seiten schieben sich von rechts über die vorige. Kann auf manchen Handys ruckeln",
   "liquidGlassOn": "Flüssigglas für",
   "liquidScopeAll": "Alles",
   "liquidScopeControls": "Navigationsleiste und Tasten",

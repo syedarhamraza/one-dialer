@@ -447,6 +447,8 @@
   "glassSettings": "Vetro e sfocatura",
   "splashIcon": "Icona app all'avvio",
   "splashIconSubtitle": "Disattivato: schermata vuota all'apertura",
+  "pageSlide": "Scorrimento pagine (sperimentale)",
+  "pageSlideSubtitle": "Le pagine entrano da destra sopra la precedente. Può scattare su alcuni telefoni",
   "liquidGlassOn": "Vetro liquido su",
   "liquidScopeAll": "Tutto",
   "liquidScopeControls": "Barra e pulsanti",

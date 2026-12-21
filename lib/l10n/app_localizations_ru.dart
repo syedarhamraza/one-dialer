@@ -1591,6 +1591,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get splashIconSubtitle => 'Выкл.: пустой экран при запуске';
 
   @override
+  String get pageSlide => 'Сдвиг страниц (эксперимент)';
+
+  @override
+  String get pageSlideSubtitle =>
+      'Страницы выезжают справа поверх предыдущей. На некоторых телефонах может подтормаживать';
+
+  @override
   String get liquidGlassOn => 'Жидкое стекло';
 
   @override

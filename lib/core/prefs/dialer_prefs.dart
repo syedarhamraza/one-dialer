@@ -244,6 +244,9 @@ class DialerPrefs {
   final rowCallButton = ValueNotifier(false);
   final swipeToCall = ValueNotifier(false);
 
+  /// The experimental ColorOS page slide in place of Android's own page transition.
+  final pageSlide = ValueNotifier(false);
+
   /// Calls ⋮ › Group by contact: one row per contact a day (all their numbers, any calls in
   /// between), else only back-to-back calls from one number of one kind share a row.
   final groupByContact = ValueNotifier(true);
@@ -297,6 +300,7 @@ class DialerPrefs {
     }
     rowCallButton.value = await _prefs.getBool('row_call_button') ?? false;
     swipeToCall.value = await _prefs.getBool('swipe_to_call') ?? false;
+    pageSlide.value = await _prefs.getBool('page_slide') ?? false;
     groupByContact.value = await _prefs.getBool('group_by_contact') ?? true;
     if (await _prefs.getString('swipe_style') case final v? when swipeStyles.contains(v)) swipeStyle.value = v;
     // A style since removed (Pill, Glass) goes back to the default.
@@ -605,6 +609,11 @@ class DialerPrefs {
   Future<void> setGroupByContact(bool value) async {
     groupByContact.value = value;
     await _prefs.setBool('group_by_contact', value);
+  }
+
+  Future<void> setPageSlide(bool value) async {
+    pageSlide.value = value;
+    await _prefs.setBool('page_slide', value);
   }
 
   Future<void> setSwipeToCall(bool value) async {
