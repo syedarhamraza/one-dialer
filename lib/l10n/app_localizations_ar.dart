@@ -1580,6 +1580,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get splashIconSubtitle => 'عند الإيقاف: شاشة فارغة أثناء فتح التطبيق';
 
   @override
+  String get pageSlide => 'انزلاق الصفحات (تجريبي)';
+
+  @override
+  String get pageSlideSubtitle =>
+      'تنزلق الصفحات من الجانب فوق الصفحة السابقة. قد يتقطع على بعض الهواتف';
+
+  @override
   String get liquidGlassOn => 'الزجاج السائل مفعّل';
 
   @override

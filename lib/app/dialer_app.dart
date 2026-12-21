@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -34,41 +35,47 @@ class DialerApp extends StatelessWidget {
       // The gate asks again after the first frame.
     }
   }
+
   static final _diagnosticsObserver = DiagnosticsNavigatorObserver();
 
   @override
   Widget build(BuildContext context) {
-    const transitions = PageTransitionsTheme(builders: {TargetPlatform.android: _GroupedSlide()});
     final prefs = DialerPrefs.instance;
     return ListenableBuilder(
       // The effects level too: light mode's page colours follow it (OneUITheme.lightTheme).
-      listenable: Listenable.merge([prefs.themeMode, prefs.language, prefs.visualEffects]),
-      builder: (context, _) => MaterialApp(
-        title: 'One Dialer',
-        locale: appLocale(prefs.language.value),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        navigatorObservers: [_diagnosticsObserver, SettingsDirection.instance],
-        debugShowCheckedModeBanner: false,
-        theme: OneUITheme.lightTheme.copyWith(pageTransitionsTheme: transitions),
-        darkTheme: OneUITheme.darkTheme.copyWith(pageTransitionsTheme: transitions),
-        themeMode: switch (prefs.themeMode.value) {
-          'light' => ThemeMode.light,
-          'dark' => ThemeMode.dark,
-          _ => ThemeMode.system,
-        },
-        scrollBehavior: OneUITheme.scrollBehavior,
-        // Status and navigation bar icons follow the page.
-        builder: (context, child) => AnnotatedRegion(
-          value: context.palette.isLight ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light,
-          child: DesignWidth(
-            child: LiquidQualityScope(child: ReducedMotionPages(child: child!)),
+      listenable: Listenable.merge([prefs.themeMode, prefs.language, prefs.visualEffects, prefs.pageSlide]),
+      builder: (context, _) {
+        final transitions = prefs.pageSlide.value ? _slide : _predictiveBack;
+        return MaterialApp(
+          title: 'One Dialer',
+          locale: appLocale(prefs.language.value),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          navigatorObservers: [_diagnosticsObserver, SettingsDirection.instance],
+          debugShowCheckedModeBanner: false,
+          theme: OneUITheme.lightTheme.copyWith(pageTransitionsTheme: transitions),
+          darkTheme: OneUITheme.darkTheme.copyWith(pageTransitionsTheme: transitions),
+          themeMode: switch (prefs.themeMode.value) {
+            'light' => ThemeMode.light,
+            'dark' => ThemeMode.dark,
+            _ => ThemeMode.system,
+          },
+          scrollBehavior: OneUITheme.scrollBehavior,
+          // Status and navigation bar icons follow the page.
+          builder: (context, child) => AnnotatedRegion(
+            value: context.palette.isLight ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light,
+            child: DesignWidth(
+              child: LiquidQualityScope(child: ReducedMotionPages(child: child!)),
+            ),
           ),
-        ),
-        home: const _SetupGate(),
-      ),
+          home: const _SetupGate(),
+        );
+      },
     );
   }
+
+  static const _predictiveBack = PageTransitionsTheme(builders: {TargetPlatform.android: _GroupedSlide()});
+  static const _slide = PageTransitionsTheme(builders: {TargetPlatform.android: _ColorOSSlide()});
 }
 
 /// Android's predictive back (the system back swipe drags the page), with each page's glass
@@ -91,6 +98,32 @@ class _GroupedSlide extends PredictiveBackPageTransitionsBuilder {
     animation,
     secondaryAnimation,
     // Liquid glass shares its own read the same way.
+    SettingsDirection.wrap(context, route, BackdropGroup(child: GlassBackdropGroup(child: child))),
+  );
+}
+
+/// Settings › Display & effects › Page slide (experimental): ColorOS's page slide, the new page
+/// sliding in from the right over the old one, which drifts left. No fade: under a fade both
+/// pages draw into an extra layer every frame. Pages share backdrop reads as in [_GroupedSlide].
+class _ColorOSSlide extends PageTransitionsBuilder {
+  const _ColorOSSlide();
+
+  @override
+  Duration get transitionDuration =>
+      const Duration(milliseconds: FadeForwardsPageTransitionsBuilder.kTransitionMilliseconds);
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => const CupertinoPageTransitionsBuilder().buildTransitions(
+    route,
+    context,
+    animation,
+    secondaryAnimation,
     SettingsDirection.wrap(context, route, BackdropGroup(child: GlassBackdropGroup(child: child))),
   );
 }

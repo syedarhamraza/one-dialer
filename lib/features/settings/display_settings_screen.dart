@@ -72,6 +72,19 @@ class _DisplaySettingsScreenState extends State<DisplaySettingsScreen> {
             );
           },
         ),
+        ValueListenableBuilder(
+          valueListenable: prefs.pageSlide,
+          builder: (context, on, _) => OneUIGroupCard(
+            items: [
+              OneUIGroupItem(
+                title: context.l10n.pageSlide,
+                subtitle: context.l10n.pageSlideSubtitle,
+                trailing: OneUISwitch(value: on, onChanged: prefs.setPageSlide),
+                onTap: () => prefs.setPageSlide(!on),
+              ),
+            ],
+          ),
+        ),
         const _DisplaySizeCard(),
         const _SplashIconCard(),
       ],

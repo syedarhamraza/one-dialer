@@ -1581,6 +1581,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get splashIconSubtitle => 'Aus: leerer Bildschirm beim Öffnen';
 
   @override
+  String get pageSlide => 'Seiten-Schieben (experimentell)';
+
+  @override
+  String get pageSlideSubtitle =>
+      'Seiten schieben sich von rechts über die vorige. Kann auf manchen Handys ruckeln';
+
+  @override
   String get liquidGlassOn => 'Flüssigglas für';
 
   @override

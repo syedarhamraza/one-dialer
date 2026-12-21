@@ -2792,6 +2792,18 @@ abstract class AppLocalizations {
   /// **'Off: a blank screen while the app opens'**
   String get splashIconSubtitle;
 
+  /// No description provided for @pageSlide.
+  ///
+  /// In en, this message translates to:
+  /// **'Page slide (experimental)'**
+  String get pageSlide;
+
+  /// No description provided for @pageSlideSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages slide in from the right over the last one. May stutter on some phones'**
+  String get pageSlideSubtitle;
+
   /// No description provided for @liquidGlassOn.
   ///
   /// In en, this message translates to:

@@ -1580,6 +1580,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'Desactivado: pantalla vacía al abrir la app';
 
   @override
+  String get pageSlide => 'Deslizar páginas (experimental)';
+
+  @override
+  String get pageSlideSubtitle =>
+      'Las páginas entran desde la derecha sobre la anterior. Puede ir a tirones en algunos teléfonos';
+
+  @override
   String get liquidGlassOn => 'Cristal líquido en';
 
   @override

@@ -447,6 +447,8 @@
   "glassSettings": "Cristal y desenfoque",
   "splashIcon": "Icono de la app al iniciar",
   "splashIconSubtitle": "Desactivado: pantalla vacía al abrir la app",
+  "pageSlide": "Deslizar páginas (experimental)",
+  "pageSlideSubtitle": "Las páginas entran desde la derecha sobre la anterior. Puede ir a tirones en algunos teléfonos",
   "liquidGlassOn": "Cristal líquido en",
   "liquidScopeAll": "Todo",
   "liquidScopeControls": "Barra y botones",

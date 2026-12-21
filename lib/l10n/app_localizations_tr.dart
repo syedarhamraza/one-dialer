@@ -1564,6 +1564,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get splashIconSubtitle => 'Kapalı: uygulama açılırken boş ekran';
 
   @override
+  String get pageSlide => 'Sayfa kaydırma (deneysel)';
+
+  @override
+  String get pageSlideSubtitle =>
+      'Sayfalar sağdan bir öncekinin üzerine kayar. Bazı telefonlarda takılabilir';
+
+  @override
   String get liquidGlassOn => 'Sıvı cam kullanan yerler';
 
   @override

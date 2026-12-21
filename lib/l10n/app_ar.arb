@@ -447,6 +447,8 @@
   "glassSettings": "الزجاج والتمويه",
   "splashIcon": "أيقونة التطبيق على شاشة التشغيل",
   "splashIconSubtitle": "عند الإيقاف: شاشة فارغة أثناء فتح التطبيق",
+  "pageSlide": "انزلاق الصفحات (تجريبي)",
+  "pageSlideSubtitle": "تنزلق الصفحات من الجانب فوق الصفحة السابقة. قد يتقطع على بعض الهواتف",
   "liquidGlassOn": "الزجاج السائل مفعّل",
   "liquidScopeAll": "كل شيء",
   "liquidScopeControls": "شريط التنقل والأزرار",

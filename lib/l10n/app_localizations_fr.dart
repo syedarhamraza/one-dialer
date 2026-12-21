@@ -1580,6 +1580,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'Désactivé : un écran vide à l\'ouverture de l\'app';
 
   @override
+  String get pageSlide => 'Glissement des pages (expérimental)';
+
+  @override
+  String get pageSlideSubtitle =>
+      'Les pages glissent depuis la droite par-dessus la précédente. Peut saccader sur certains téléphones';
+
+  @override
   String get liquidGlassOn => 'Verre liquide sur';
 
   @override
