@@ -1,6 +1,6 @@
 # One Dialer — Privacy Policy
 
-_Last updated: 11 December 2026_
+_Last updated: 22 December 2026_
 
 One Dialer is a phone app for Android made by Syed Arham Raza. This policy explains what the app accesses, what it does with it, and what leaves your phone.
 
@@ -8,7 +8,7 @@ One Dialer is a phone app for Android made by Syed Arham Raza. This policy expla
 
 - One Dialer has **no account and no servers**.
 - **Your calls, call history and contacts never leave your phone.**
-- What does leave it: crash reports, usage statistics and slowdown reports, sent to **Google's Firebase** so bugs can be found and fixed. None of them include phone numbers, contact names, call history or messages.
+- What does leave it: crash and problem reports, usage statistics and slowdown reports, sent to **Google's Firebase** so bugs can be found and fixed. None of them include phone numbers, contact names, call history, messages or text you copied.
 - **No ads**, and the app doesn't use your advertising ID.
 - One Dialer is **open source**, so anyone can check all of this in its code.
 
@@ -41,6 +41,8 @@ One Dialer has no permission to use your microphone, read your messages or see y
 
 **Private vault.** Contacts you move to the private vault are taken out of Android's contacts, so other apps no longer see them, and their calls are moved out of Android's call log. They're kept in one file on your phone, encrypted with a key that Android's Keystore holds for One Dialer. That file is never included in any backup, so clearing the app's data or uninstalling it deletes the vault for good: take contacts out of the vault first if you want to keep them.
 
+**Copied numbers.** While the keypad is open, One Dialer checks whether you've just copied a phone number, so it can offer to paste it, or fill it in by itself if you choose Auto-paste (Settings › Keypad › Copied numbers). For the offer, it first asks Android whether the copied text holds a phone number, and reads the text only when you tap to paste. If Android can't tell (always the case on Android 11 and older), or with Auto-paste on, it reads each newly copied text once to look for a number. Holding Delete on the empty keypad reads and pastes what you copied last. This all happens on your phone: copied text is never sent anywhere, and nothing of it is kept except a number you paste into the keypad. One Dialer remembers only when the last text it read was copied, so it doesn't read it twice.
+
 **Announce incoming calls.** If you turn this on, the caller's name is read aloud by your phone's own text-to-speech engine. Which engine that is, and whether it works offline, is set in your phone's settings.
 
 ## Backups
@@ -63,18 +65,18 @@ These happen only when you tap them, and go only where you send them:
 
 | Service | What it gets | Why | How long Google keeps it |
 | --- | --- | --- | --- |
-| **Firebase Crashlytics** | Crash and slowdown reports, described below | Finding and fixing bugs | 90 days |
+| **Firebase Crashlytics** | Crash, problem and slowdown reports, described below | Finding and fixing bugs | 90 days |
 | **Firebase Analytics** | Usage statistics, described below | Knowing which versions and phones are in use | 2 months |
 | **Google Play in-app updates** | One Dialer asks the Play Store app on your phone whether an update is available | Settings › Software update | Google Play's own policy |
 | **Google Play Billing** (only if you leave a tip) | The tip you choose. Google handles the payment; One Dialer never sees your card or account details | Settings › Support One Dialer. Tips unlock nothing | Google Play's own policy |
 
 Google's own [privacy policy](https://policies.google.com/privacy) applies to these services, and Google may store this data on servers outside your country. Everything is sent over an encrypted connection.
 
-**Crash reports.** If the app crashes, it sends a crash report to Firebase Crashlytics so the bug can be fixed. A crash report contains technical details only: the app version, your phone model and Android version, and where in the app's code the crash happened. It does **not** include phone numbers, contact names, call history or messages.
+**Crash and problem reports.** If the app crashes, or something in it fails without a crash (pasting a copied number, for example), it sends a report to Firebase Crashlytics so the bug can be fixed. A report contains technical details only: the app version, your phone model and Android version, where in the app's code it happened, a few of the app's settings (such as how copied numbers are pasted) and the last steps before it (such as "keypad opens"). If pasting found no number, the report says how many characters and digits the copied text had and which punctuation, never the text itself. Reports do **not** include phone numbers, contact names, call history, messages or text you copied.
 
 **Usage statistics.** The app sends usage statistics to Firebase Analytics: when the app is installed (and whether that was through Google Play), opened and updated, how long it is used, and which of its screens (main app or call screen) is open. This data includes the app version, phone model, Android version, language, the country (worked out from the IP address) and a Firebase app instance ID, a random ID made for this installation. It does **not** include phone numbers, contact names, call history or messages, and it does not use your advertising ID. One Dialer shows no ads, and it removes the advertising ID and ad-attribution permissions that Firebase would otherwise add.
 
-**Slowdown reports.** The app also sends limited performance diagnostics to Firebase Crashlytics when it detects a severe slowdown or suspected freeze. You can send recent diagnostics yourself using Settings › Help & feedback › Report lag. These reports include screen and action names, performance timings, visual-effects settings, how many taps reached the app (counts only, never where you tapped), the device's chip, device and app versions, and a technical stack trace when available. Random report and session IDs help match a report to your feedback. They do not contain dialled digits, phone numbers, contact names or IDs, call history, or messages.
+**Slowdown reports.** The app also sends limited performance diagnostics to Firebase Crashlytics when it detects a severe slowdown or suspected freeze. You can send recent diagnostics yourself using Settings › Help & feedback › Report lag. These reports include screen and action names, performance timings, visual-effects settings, the same settings and last steps as the reports above, how many taps reached the app (counts only, never where you tapped), the device's chip, device and app versions, and a technical stack trace when available. Random report and session IDs help match a report to your feedback. They do not contain dialled digits, phone numbers, contact names or IDs, call history, or messages.
 
 Pending diagnostics are stored privately on the phone, excluded from backups, for up to 24 hours (removed on the next maintenance pass while the app is running), with a limit of 20 reports and 256 KB. Firebase may retain a report locally after accepting it and upload it later when a connection is available. A queued confirmation does not mean the server has received the report. Automatic reporting is rate-limited to avoid excessive collection.
 
