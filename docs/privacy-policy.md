@@ -1,6 +1,6 @@
 # One Dialer — Privacy Policy
 
-_Last updated: 11 December 2026_
+_Last updated: 22 December 2026_
 
 One Dialer is a phone app for Android made by Syed Arham Raza. This policy explains what the app accesses, what it does with it, and what leaves your phone.
 
@@ -41,13 +41,15 @@ One Dialer has no permission to use your microphone, read your messages or see y
 
 **Private vault.** Contacts you move to the private vault are taken out of Android's contacts, so other apps no longer see them, and their calls are moved out of Android's call log. They're kept in one file on your phone, encrypted with a key that Android's Keystore holds for One Dialer. That file is never included in any backup, so clearing the app's data or uninstalling it deletes the vault for good: take contacts out of the vault first if you want to keep them.
 
+**Caller names.** Some carriers send a caller's name along with the call. Android passes that name on only during the call, so One Dialer keeps it on your phone, with the call's number and time, to show it in Recents afterwards. Clearing One Dialer's storage deletes these names. If your phone's own backup is on, it includes them too, as described below.
+
 **Announce incoming calls.** If you turn this on, the caller's name is read aloud by your phone's own text-to-speech engine. Which engine that is, and whether it works offline, is set in your phone's settings.
 
 ## Backups
 
-If you have turned on your phone's own backup (Google's, or your phone maker's), Android includes One Dialer's settings, call notes and call backgrounds in it, so they come back when you reinstall the app or move to a new phone. That backup belongs to your Google or phone-maker account; One Dialer never sees or controls it.
+If you have turned on your phone's own backup (Google's, or your phone maker's), Android includes One Dialer's settings, call notes, call backgrounds and the caller names described above in it, so they come back when you reinstall the app or move to a new phone. That backup belongs to your Google or phone-maker account; One Dialer never sees or controls it.
 
-Settings › Back up & restore saves the same data, including the photos you picked for call backgrounds, to one file on your phone's storage, "One Dialer backup.zip" in a "One Dialer" folder inside a folder you pick (the page shows its full path), and Restore reads a backup back. If you turn on Auto backup, the app replaces that same file every day, 3 days, week or month, whichever you choose, when you open the app or a call ends. The file stays where it is if you uninstall One Dialer. One Dialer never uploads it, but other apps that can read that folder (a file manager, or a cloud sync app you set up for it) can.
+Settings › Back up & restore saves the same data except the caller names, including the photos you picked for call backgrounds, to one file on your phone's storage, "One Dialer backup.zip" in a "One Dialer" folder inside a folder you pick (the page shows its full path), and Restore reads a backup back. If you turn on Auto backup, the app replaces that same file every day, 3 days, week or month, whichever you choose, when you open the app or a call ends. The file stays where it is if you uninstall One Dialer. One Dialer never uploads it, but other apps that can read that folder (a file manager, or a cloud sync app you set up for it) can.
 
 Neither backup includes the private vault.
 
