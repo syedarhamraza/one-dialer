@@ -859,6 +859,18 @@ class AppLocalizationsTr extends AppLocalizations {
   String get couldNotOpenCamera => 'Kamera açılamadı';
 
   @override
+  String get photoMoveScale => 'Taşı ve ölçekle';
+
+  @override
+  String get photoRotate => 'Döndür';
+
+  @override
+  String get photoReset => 'Sıfırla';
+
+  @override
+  String get photoUseFailed => 'Bu fotoğraf kullanılamadı. Tekrar deneyin.';
+
+  @override
   String get couldNotOpenApp => 'Uygulama açılamadı';
 
   @override

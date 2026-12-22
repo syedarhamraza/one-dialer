@@ -88,7 +88,7 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
     var roleRequester: ((String, MethodChannel.Result) -> Unit)? = null
 
     /** Set by [MainActivity]: opens the photo picker; the result is JPEG bytes or null. */
-    var photoPicker: ((Int, MethodChannel.Result) -> Unit)? = null
+    var photoPicker: ((MethodChannel.Result) -> Unit)? = null
     var photoTaker: ((MethodChannel.Result) -> Unit)? = null
 
     /** Set by [MainActivity]: picks a .vcf file; the result is its text or null. */
@@ -318,10 +318,18 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
                 AutoBackup.runIfDue(context)
                 result.success(AutoBackup.status(context))
             }
-            "pickPhoto" -> photoPicker?.invoke(call.argument<Int>("max") ?: 720, result)
+            "pickPhoto" -> photoPicker?.invoke(result)
                 ?: result.error("NO_ACTIVITY", "Photos can only be picked from the main screen", null)
             "takePhoto" -> photoTaker?.invoke(result)
                 ?: result.error("NO_ACTIVITY", "Photos can only be picked from the main screen", null)
+            "cropPhoto" -> inBackground(result) {
+                PhotoCrop.crop(
+                    call.argument<ByteArray>("photo")!!,
+                    call.argument<Double>("left")!!, call.argument<Double>("top")!!,
+                    call.argument<Double>("right")!!, call.argument<Double>("bottom")!!,
+                    call.argument<Int>("turns")!!, call.argument<Int>("width")!!, call.argument<Int>("height")!!,
+                )
+            }
             "getQuickReplies" -> result.success(com.syedarhamraza.dialer.telecom.QuickReplies.read(context))
             "setQuickReplies" -> {
                 com.syedarhamraza.dialer.telecom.QuickReplies.write(context, call.argument<List<String>>("replies").orEmpty())

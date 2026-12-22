@@ -16,6 +16,7 @@ import '../../widgets/one_ui_switch.dart';
 import '../../widgets/showcase_picker.dart';
 import '../in_call/call_background.dart';
 import '../in_call/call_screen_widgets.dart' show CallBackdrop;
+import '../photo_crop/photo_crop_screen.dart';
 import 'call_settings_pages.dart' show previewCallButtons;
 import 'backup_screen.dart';
 
@@ -114,7 +115,17 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
     try {
       // At the screen's own resolution (Android keeps contact photos at ~720 px): it fills the screen.
       final screen = View.of(context).physicalSize;
-      final bytes = await TelecomBridge.instance.pickPhoto(max: math.max(1440, screen.longestSide.round()));
+      final picked = await TelecomBridge.instance.pickPhoto();
+      if (picked == null || !mounted) return;
+      // In the phone's own shape, so what's framed is what fills the call screen.
+      // shortcut: a split-screen window frames its own shape, and the call screen then crops the rest.
+      final bytes = await cropPhoto(
+        context,
+        picked,
+        aspect: screen.shortestSide / screen.longestSide,
+        max: math.max(1440, screen.longestSide.round()),
+        guide: CropGuide.call,
+      );
       if (bytes != null) await _backgrounds.save(widget.scope, photo: bytes);
     } on PlatformException {
       // No picker on this phone, or it failed: the background stays as it was.

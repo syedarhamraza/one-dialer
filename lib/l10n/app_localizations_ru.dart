@@ -886,6 +886,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String get couldNotOpenCamera => 'Не удалось открыть камеру';
 
   @override
+  String get photoMoveScale => 'Положение и масштаб';
+
+  @override
+  String get photoRotate => 'Повернуть';
+
+  @override
+  String get photoReset => 'Сбросить';
+
+  @override
+  String get photoUseFailed =>
+      'Не удалось использовать это фото. Повторите попытку.';
+
+  @override
   String get couldNotOpenApp => 'Не удалось открыть приложение';
 
   @override
