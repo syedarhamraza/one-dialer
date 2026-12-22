@@ -393,7 +393,7 @@ export const de: Dict = {
           { p: "**Deine Anrufe, Anrufliste und Kontakte nie.** Nur das hier geht ins Internet:" },
           {
             ul: [
-              "**Absturzberichte** an Googles Firebase Crashlytics: App-Version, Telefonmodell, Android-Version und die Stelle im Code, an der die App abgestürzt ist.",
+              "**Absturzberichte** an Googles Firebase Crashlytics: App-Version, Telefonmodell, Android-Version, die Stelle im Code, an der die App abgestürzt ist, einige Einstellungen und die letzten Schritte davor.",
               "**Nutzungsstatistiken** an Googles Firebase Analytics: Installationen, wie oft und wie lange die App genutzt wird, App-Version, Telefonmodell, Android-Version, Sprache und Land.",
               "**Berichte über Ruckler**, ebenfalls an Firebase, wenn die App hängt oder stark ruckelt: Bildschirmnamen und Zeiten.",
               "**Versionshinweise**, von dieser Website geladen, wenn Google Play ein Update hat. Dabei wird nichts über dich gesendet.",

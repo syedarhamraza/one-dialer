@@ -400,7 +400,7 @@ export const en = {
           { p: "**Your calls, call history and contacts never do.** Only these go over the internet:" },
           {
             ul: [
-              "**Crash reports** to Google's Firebase Crashlytics: the app version, phone model, Android version and where in the code the crash happened.",
+              "**Crash reports** to Google's Firebase Crashlytics: the app version, phone model, Android version, where in the code the crash happened, a few settings and the last steps before it.",
               "**Usage statistics** to Google's Firebase Analytics: installs, how often and how long the app is used, the app version, phone model, Android version, language and country.",
               "**Slowdown reports**, also to Firebase, when the app freezes or lags badly: screen names and timings.",
               "**Release notes**, downloaded from this website when Google Play has an update. Nothing about you is sent.",

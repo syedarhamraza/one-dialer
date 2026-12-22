@@ -393,7 +393,7 @@ export const es: Dict = {
           { p: "**Tus llamadas, tu historial y tus contactos, nunca.** Por internet solo sale esto:" },
           {
             ul: [
-              "**Informes de fallos** a Firebase Crashlytics de Google: la versión de la app, el modelo del teléfono, la versión de Android y el punto del código donde falló.",
+              "**Informes de fallos** a Firebase Crashlytics de Google: la versión de la app, el modelo del teléfono, la versión de Android, el punto del código donde falló, algunos ajustes y los últimos pasos antes del fallo.",
               "**Estadísticas de uso** a Firebase Analytics de Google: instalaciones, con qué frecuencia y durante cuánto tiempo se usa la app, la versión de la app, el modelo del teléfono, la versión de Android, el idioma y el país.",
               "**Informes de lentitud**, también a Firebase, cuando la app se congela o va muy lenta: nombres de pantallas y tiempos.",
               "**Notas de la versión**, descargadas de este sitio web cuando Google Play tiene una actualización. No se envía nada sobre ti.",
