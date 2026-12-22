@@ -393,7 +393,7 @@ export const it: Dict = {
           { p: "**Le tue chiamate, il registro chiamate e i contatti, mai.** Su internet va solo questo:" },
           {
             ul: [
-              "**Segnalazioni di arresti anomali** a Firebase Crashlytics di Google: versione dell'app, modello del telefono, versione di Android e punto del codice in cui l'app si è chiusa.",
+              "**Segnalazioni di arresti anomali** a Firebase Crashlytics di Google: versione dell'app, modello del telefono, versione di Android, punto del codice in cui l'app si è chiusa, alcune impostazioni e gli ultimi passaggi prima dell'arresto.",
               "**Statistiche d'uso** a Firebase Analytics di Google: installazioni, quanto spesso e per quanto tempo si usa l'app, versione dell'app, modello del telefono, versione di Android, lingua e paese.",
               "**Segnalazioni di rallentamenti**, sempre a Firebase, quando l'app si blocca o rallenta molto: nomi delle schermate e tempi.",
               "**Note di rilascio**, scaricate da questo sito quando Google Play ha un aggiornamento. Non viene inviato niente su di te.",

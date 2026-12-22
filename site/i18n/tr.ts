@@ -393,7 +393,7 @@ export const tr: Dict = {
           { p: "**Aramalarınız, arama geçmişiniz ve kişileriniz asla çıkmaz.** İnternete yalnızca şunlar gider:" },
           {
             ul: [
-              "Google'ın Firebase Crashlytics hizmetine **çökme raporları**: uygulama sürümü, telefon modeli, Android sürümü ve kodda çökmenin olduğu yer.",
+              "Google'ın Firebase Crashlytics hizmetine **çökme raporları**: uygulama sürümü, telefon modeli, Android sürümü, kodda çökmenin olduğu yer, birkaç ayar ve çökmeden önceki son adımlar.",
               "Google'ın Firebase Analytics hizmetine **kullanım istatistikleri**: yüklemeler, uygulamanın ne sıklıkla ve ne kadar süre kullanıldığı, uygulama sürümü, telefon modeli, Android sürümü, dil ve ülke.",
               "Uygulama donduğunda veya çok yavaşladığında, yine Firebase'e **yavaşlama raporları**: ekran adları ve süreler.",
               "Google Play'de bir güncelleme olduğunda bu web sitesinden indirilen **sürüm notları**. Sizinle ilgili hiçbir şey gönderilmez.",
