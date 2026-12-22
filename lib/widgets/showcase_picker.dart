@@ -81,15 +81,21 @@ class ShowcasePicker extends StatelessWidget {
                                     child: FittedBox(fit: BoxFit.scaleDown, child: o.preview),
                                   ),
                                   const SizedBox(height: 16),
-                                  // One line, shrunk to fit: a wrapped label would push its phone and radio out of line.
-                                  FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      o.label,
-                                      maxLines: 1,
-                                      style: TextStyle(
-                                        fontSize: 16,
-                                        color: o.value == picked ? accent : context.palette.textSecondary,
+                                  // One line, shrunk to fit in the same height as the others: a wrapped or
+                                  // shorter label would push its phone and radio out of line.
+                                  Container(
+                                    height: MediaQuery.textScalerOf(context).scale(16) * 1.25,
+                                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                                    alignment: Alignment.center,
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        o.label,
+                                        maxLines: 1,
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          color: o.value == picked ? accent : context.palette.textSecondary,
+                                        ),
                                       ),
                                     ),
                                   ),

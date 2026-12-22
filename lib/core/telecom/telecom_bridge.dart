@@ -233,6 +233,14 @@ class TelecomBridge {
   /// The clipboard's text the first time this copy is seen, else null (`CallBridge.newClipboardText`).
   Future<String?> newClipboardText() => _methods.invokeMethod<String>('newClipboardText');
 
+  /// What's on the clipboard without reading it (`CallBridge.peekClipboard`): when it was copied,
+  /// whether [newClipboardText] already returned it, and whether Android found a phone number in it
+  /// (null when it can't say). Null when there's nothing to offer.
+  Future<({int at, bool used, bool? phone})?> peekClipboard() async {
+    final clip = await _methods.invokeMapMethod<String, Object?>('peekClipboard');
+    return clip == null ? null : (at: clip['at']! as int, used: clip['used']! as bool, phone: clip['phone'] as bool?);
+  }
+
   Future<void> setRingtone(String contactId, String? uri) =>
       _methods.invokeMethod('setRingtone', {'contactId': contactId, 'uri': uri});
 

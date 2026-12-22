@@ -106,14 +106,7 @@ class _OneUIFloatingNavBarState extends State<OneUIFloatingNavBar> {
                 width: _slot,
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: AnimatedSwitcher(
-                    duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 550),
-                    reverseDuration: reduceMotion ? Duration.zero : const Duration(milliseconds: 220),
-                    switchInCurve: const _SpringCurve(),
-                    switchOutCurve: Curves.easeOutCubic,
-                    transitionBuilder: (child, animation) => _pop(child, animation, from: 1),
-                    child: widget.leading ?? const SizedBox.shrink(),
-                  ),
+                  child: _SideAction(from: 1, child: widget.leading),
                 ),
               ),
               Positioned(
@@ -123,14 +116,7 @@ class _OneUIFloatingNavBarState extends State<OneUIFloatingNavBar> {
                 width: _slot,
                 child: Align(
                   alignment: Alignment.centerRight,
-                  child: AnimatedSwitcher(
-                    duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 550),
-                    reverseDuration: reduceMotion ? Duration.zero : const Duration(milliseconds: 220),
-                    switchInCurve: const _SpringCurve(),
-                    switchOutCurve: Curves.easeOutCubic,
-                    transitionBuilder: (child, animation) => _pop(child, animation, from: -1),
-                    child: widget.trailing ?? const SizedBox.shrink(),
-                  ),
+                  child: _SideAction(from: -1, child: widget.trailing),
                 ),
               ),
               Padding(
@@ -214,7 +200,11 @@ class _OneUIFloatingNavBarState extends State<OneUIFloatingNavBar> {
                       key: ValueKey(_tabBarEpoch),
                       tabs: [
                         for (final item in items)
-                          GlassTab(icon: CallGlyph(item.inactiveIcon), activeIcon: CallGlyph(item.activeIcon), label: item.label),
+                          GlassTab(
+                            icon: CallGlyph(item.inactiveIcon),
+                            activeIcon: CallGlyph(item.activeIcon),
+                            label: item.label,
+                          ),
                       ],
                       selectedIndex: widget.currentIndex,
                       onTabSelected: widget.onTap,
@@ -234,23 +224,6 @@ class _OneUIFloatingNavBarState extends State<OneUIFloatingNavBar> {
                 ),
               ),
       ),
-    );
-  }
-
-  /// ColorOS-style pop: the action grows out from behind the bar's edge on a spring
-  /// that overshoots once and settles; leaving shrinks it back under the bar.
-  /// [from] is the side the bar is on: -1 for the trailing action, 1 for the leading one.
-  static Widget _pop(Widget child, Animation<double> animation, {required double from}) {
-    return AnimatedBuilder(
-      animation: animation,
-      child: child,
-      builder: (context, child) {
-        final v = animation.value;
-        return Transform.translate(
-          offset: Offset(from * _slot * 0.6 * (1 - v), 0),
-          child: Transform.scale(scale: (0.3 + 0.7 * v).clamp(0.0, 1.2), child: child),
-        );
-      },
     );
   }
 
@@ -320,6 +293,69 @@ class _OneUIFloatingNavBarState extends State<OneUIFloatingNavBar> {
 }
 
 /// A gentle under-damped spring (one soft overshoot) as a curve over the switch's duration.
+/// ColorOS-style pop: the action grows out from behind the bar's edge on a spring that overshoots once
+/// and settles; leaving shrinks it back under the bar. Coming back before it has gone, the same button
+/// turns around (an AnimatedSwitcher would show a second one).
+class _SideAction extends StatefulWidget {
+  const _SideAction({required this.from, required this.child});
+
+  /// The side the bar is on: -1 for the trailing action, 1 for the leading one.
+  final double from;
+  final Widget? child;
+
+  @override
+  State<_SideAction> createState() => _SideActionState();
+}
+
+class _SideActionState extends State<_SideAction> with SingleTickerProviderStateMixin {
+  late final _run = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 550),
+    reverseDuration: const Duration(milliseconds: 220),
+    value: widget.child == null ? 0 : 1,
+  );
+  late final _pop = CurvedAnimation(parent: _run, curve: const _SpringCurve(), reverseCurve: Curves.easeOutCubic);
+
+  /// The action, kept while it leaves.
+  late Widget? _shown = widget.child;
+
+  @override
+  void didUpdateWidget(_SideAction oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final here = widget.child != null;
+    if (here) _shown = widget.child;
+    if (here == (oldWidget.child != null)) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _run.value = here ? 1 : 0;
+    } else if (here) {
+      _run.forward();
+    } else {
+      _run.reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _pop.dispose();
+    _run.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _pop,
+    child: _shown,
+    builder: (context, child) {
+      if (_run.isDismissed) return const SizedBox.shrink();
+      final v = _pop.value;
+      return Transform.translate(
+        offset: Offset(widget.from * _OneUIFloatingNavBarState._slot * 0.6 * (1 - v), 0),
+        child: Transform.scale(scale: (0.3 + 0.7 * v).clamp(0.0, 1.2), child: child),
+      );
+    },
+  );
+}
+
 class _SpringCurve extends Curve {
   const _SpringCurve();
 

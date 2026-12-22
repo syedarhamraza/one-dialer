@@ -282,6 +282,7 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
                 com.syedarhamraza.dialer.telecom.NumberKey.home()?.let { mapOf("code" to it.code, "trunk" to it.trunk) },
             )
             "newClipboardText" -> result.success(newClipboardText())
+            "peekClipboard" -> result.success(peekClipboard())
             "formatAsYouType" -> result.success(NumberDisplay.asYouType(context, call.argument<String>("number").orEmpty()))
             "setRingtone" -> inBackground(result) {
                 ContactExtras.setRingtone(context, call.argument<String>("contactId")!!, call.argument<String>("uri"))
@@ -810,16 +811,45 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
     /**
      * The clipboard's text, only the first time each copy is seen (by its timestamp, kept across
      * launches), so Android 12+'s "pasted" toast shows once per copy. Null otherwise, or without focus.
+     * Android refusing is left to Dart, which reports it.
      */
-    private fun newClipboardText(): String? = runCatching {
+    private fun newClipboardText(): String? {
         val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
         val description = clipboard.primaryClipDescription ?: return null
         if (!description.hasMimeType("text/*")) return null
         val prefs = context.getSharedPreferences("keypad_clipboard", Context.MODE_PRIVATE)
         if (prefs.getLong("seen", 0) == description.timestamp) return null
         prefs.edit().putLong("seen", description.timestamp).apply()
-        clipboard.primaryClip?.getItemAt(0)?.text?.toString()
-    }.getOrNull()
+        return clipboard.primaryClip?.getItemAt(0)?.text?.toString()
+    }
+
+    /**
+     * What's on the clipboard without reading it, so Android shows no "pasted" toast: when it was
+     * copied (`at`), whether [newClipboardText] already read it (`used`), and whether Android found
+     * a phone number in it (`phone`; null when it can't say, as before Android 12). Null for
+     * anything not worth offering: no text, marked sensitive, or copied over an hour ago.
+     */
+    private fun peekClipboard(): Map<String, Any?>? {
+        val description = context.getSystemService(android.content.ClipboardManager::class.java)
+            .primaryClipDescription ?: return null
+        if (!description.hasMimeType("text/*")) return null
+        // ClipDescription.EXTRA_IS_SENSITIVE, a constant only since Android 13; apps set it on older ones too.
+        if (description.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true) return null
+        // Android 13+ clears the clipboard itself after about as long.
+        if (System.currentTimeMillis() - description.timestamp > 60 * 60 * 1000L) return null
+        val seen = context.getSharedPreferences("keypad_clipboard", Context.MODE_PRIVATE).getLong("seen", 0)
+        val labelled = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S &&
+            description.classificationStatus == android.content.ClipDescription.CLASSIFICATION_COMPLETE
+        return mapOf(
+            "at" to description.timestamp,
+            "used" to (seen == description.timestamp),
+            "phone" to if (labelled) {
+                description.getConfidenceScore(android.view.textclassifier.TextClassifier.TYPE_PHONE) > 0f
+            } else {
+                null
+            },
+        )
+    }
 
     /**
      * `*#*#<digits>#*#*` and `*#<digits>#` go to the app that registered those digits as a secret

@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'diagnostics/lag_diagnostics.dart';
+import 'prefs/dialer_prefs.dart';
 
 final _started = Completer<void>();
 
@@ -39,7 +40,42 @@ Future<void> initCrashReporting({String engine = 'main'}) async {
     crashlytics.recordError(scrubForReport(error), stack, fatal: true);
     return true;
   };
+  if (engine == 'main') reportChoices();
   await LagDiagnostics.instance.start(engine: engine, enabled: enabled);
+}
+
+/// Sees every report as it's made; tests have no Firebase to look in.
+@visibleForTesting
+void Function(String report)? onReport;
+
+void _send(Future<void> Function(FirebaseCrashlytics) send) =>
+    unawaited(crashReportingStarted.then((_) => send(FirebaseCrashlytics.instance)).catchError((_) {}));
+
+/// Adds a line to the log that goes with the next crash, problem or Report lag, to show what led up
+/// to it. Say what happened, never what a number or name was (long numbers are masked regardless).
+void reportStep(String step) {
+  final line = scrubText(step)!;
+  onReport?.call(line);
+  _send((crashlytics) => crashlytics.log(line));
+}
+
+/// Keeps the choices that change how the keypad and Calls behave on every report.
+@visibleForTesting
+void reportChoices() {
+  final prefs = DialerPrefs.instance;
+  for (final (key, choice) in [
+    ('paste_mode', prefs.keypadPaste),
+    ('paste_hide', prefs.pasteHide),
+    ('hide_app_calls', prefs.hideAppCalls),
+    ('effects_level', prefs.visualEffects),
+  ]) {
+    void send() => _send((crashlytics) => crashlytics.setCustomKey(key, '${choice.value}'));
+    send();
+    choice.addListener(() {
+      send();
+      reportStep('$key is now ${choice.value}');
+    });
+  }
 }
 
 final _reported = <String>{};
@@ -47,6 +83,7 @@ final _reported = <String>{};
 /// Records a handled error as a non-fatal, once per [key] per process (a provider that refuses
 /// every reload would otherwise report each time). Nothing when Firebase isn't running (tests).
 void reportOnce(String key, Object error, StackTrace stack) {
+  onReport?.call('$key: ${scrubForReport(error)}');
   if (!_reported.add(key)) return;
   try {
     if (Firebase.apps.isEmpty) return;

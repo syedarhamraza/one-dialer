@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:dialer/app/main_shell.dart';
 import 'package:dialer/core/prefs/dialer_prefs.dart';
 import 'package:dialer/features/keypad/keypad_screen.dart';
@@ -75,6 +77,52 @@ void main() {
     await tester.drag(find.text('Calls').first, const Offset(0, -60));
     await tester.pumpAndSettle();
     expect(open_.value, isFalse);
+  });
+
+  testWidgets('hidden before it has finished opening, the keypad turns back without a jump', (tester) async {
+    await open(tester);
+    final up = tester.widget<KeypadScreen>(find.byType(KeypadScreen)).open;
+    final panel = find.byKey(const ValueKey('keypad-panel'));
+    final button = find.descendant(
+      of: find.byType(OneUIFloatingNavBar),
+      matching: find.byWidgetPredicate((w) => w is FloatingActionButton),
+    );
+    Future<double> frame() async {
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(button.evaluate().length, lessThan(2)); // never a second green button
+      return tester.getTopLeft(panel).dy;
+    }
+
+    // The fastest the sheet moves when nothing interrupts it.
+    var last = tester.getTopLeft(panel).dy;
+    var fastest = 0.0;
+    for (final way in [false, true]) {
+      up.value = way;
+      await tester.pump();
+      for (var i = 0; i < 60; i++) {
+        final now = await frame();
+        fastest = math.max(fastest, (now - last).abs());
+        last = now;
+      }
+    }
+    final rest = last;
+    for (final after in [4, 8, 13, 19, 26]) {
+      up.value = false;
+      await tester.pumpAndSettle();
+      final hidden = tester.getTopLeft(panel).dy;
+      for (final (way, frames) in [(true, after), (false, 7), (true, 60), (false, 40)]) {
+        up.value = way;
+        await tester.pump();
+        last = tester.getTopLeft(panel).dy;
+        for (var i = 0; i < frames; i++) {
+          final now = await frame();
+          expect((now - last).abs(), lessThan(fastest * 1.2), reason: 'hidden after $after frames, frame $i');
+          last = now;
+        }
+        if (frames == 60) expect(last, rest);
+        if (frames == 40) expect(last, hidden);
+      }
+    }
   });
 
   testWidgets('typing swaps the Calls header for the number and offers to save it', (tester) async {

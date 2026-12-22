@@ -14,11 +14,24 @@ import 'package:flutter/services.dart';
 import '../prefs/dialer_prefs.dart';
 import 'lag_metrics.dart';
 
-enum DiagnosticAction { keypad, backspace, tabCalls, tabContacts, contactsLoad, callLogLoad }
+enum DiagnosticAction {
+  keypad,
+  keypadOpen,
+  keypadHide,
+  paste,
+  backspace,
+  tabCalls,
+  tabContacts,
+  contactsLoad,
+  callLogLoad,
+}
 
 /// Names are allowlisted again at the native boundary; no user input is accepted.
 const _actionNames = {
   DiagnosticAction.keypad: 'keypad',
+  DiagnosticAction.keypadOpen: 'keypad_open',
+  DiagnosticAction.keypadHide: 'keypad_hide',
+  DiagnosticAction.paste: 'paste',
   DiagnosticAction.backspace: 'backspace',
   DiagnosticAction.tabCalls: 'tab_calls',
   DiagnosticAction.tabContacts: 'tab_contacts',
@@ -29,6 +42,9 @@ const _actionNames = {
 /// Taps whose next second of frames is attached to the action in the report history.
 const _userActions = {
   DiagnosticAction.keypad,
+  DiagnosticAction.keypadOpen,
+  DiagnosticAction.keypadHide,
+  DiagnosticAction.paste,
   DiagnosticAction.backspace,
   DiagnosticAction.tabCalls,
   DiagnosticAction.tabContacts,

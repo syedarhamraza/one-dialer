@@ -1,11 +1,15 @@
-import 'dart:ui' show ImageFilter;
+import 'dart:async';
+import 'dart:math' show exp, max, min;
+import 'dart:ui' show ImageFilter, lerpDouble;
 
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import '../../app/layout.dart';
+import '../../core/crash_reporting.dart';
 import '../../core/diagnostics/lag_diagnostics.dart';
 import '../../core/contacts/contacts_repository.dart';
 import '../../core/contacts/shown_number.dart';
@@ -27,6 +31,7 @@ import 'speed_dial_screen.dart';
 import '../../widgets/call_glass.dart';
 import '../../widgets/call_glyph.dart';
 import '../../widgets/letter_avatar.dart';
+import '../../widgets/liquid_body.dart';
 import '../../widgets/one_ui_toast.dart';
 import '../../widgets/place_call.dart';
 import '../../widgets/press_glow.dart';
@@ -61,12 +66,19 @@ const double _letterPull = 5;
 /// The typed number's band at the top of the screen, where the Calls header was.
 const double _numberHeight = 112;
 
+/// The Paste chip, and its gap above the sheet.
+const double _chipHeight = 52;
+const double _chipGap = 24;
+
+/// How long after the last Delete the Paste key waits to take its place.
+const _deleteSettle = Duration(milliseconds: 600);
+
 final _groupable = RegExp(r'^\+?[0-9]+$');
 final _dialable = RegExp(r'[0-9+*#,;]');
 
 /// The dialable characters of [text], dropping the grouping spaces and anything pasted.
 @visibleForTesting
-String dialableOf(String text) => _dialable.allMatches(text).map((m) => m[0]).join();
+String dialableOf(String text) => _dialable.allMatches(_westernDigits(text)).map((m) => m[0]).join();
 
 /// How many dialable characters of [text] come before [offset].
 @visibleForTesting
@@ -92,7 +104,10 @@ bool keypadTwoCallButtons(List<SimCard> sims) {
   return prefs.keypadSimButtons.value ?? (rule == 'menu' || (rule == 'phone' && !sims.any((s) => s.isDefault)));
 }
 
-class _KeypadScreenState extends State<KeypadScreen> with WidgetsBindingObserver {
+class _KeypadScreenState extends State<KeypadScreen> with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+  /// The sheet's place: 0 hidden, 1 up, a little past 1 in its swell.
+  late final _sheet = AnimationController.unbounded(vsync: this, value: widget.open.value ? 1 : 0);
+
   final _telecom = TelecomBridge.instance;
   final _callKey = GlobalKey();
   bool _calling = false;
@@ -126,41 +141,221 @@ class _KeypadScreenState extends State<KeypadScreen> with WidgetsBindingObserver
     });
     widget.input.addListener(_syncField);
     widget.input.addListener(_findChatApps);
+    widget.input.addListener(_hideLater);
     _field.addListener(_onFieldChanged);
     _syncField();
     _findChatApps();
     WidgetsBinding.instance.addObserver(this);
-    widget.open.addListener(_fillFromClipboard);
-    _fillFromClipboard();
+    widget.open.addListener(_moveSheet);
+    widget.open.addListener(_checkClipboard);
+    DialerPrefs.instance.keypadPaste.addListener(_checkClipboard);
+    _checkClipboard();
+  }
+
+  /// Up on a spring, down speeding up as it goes; turned back halfway, from the place and speed it has.
+  void _moveSheet() {
+    final open = widget.open.value;
+    LagDiagnostics.instance.action(open ? DiagnosticAction.keypadOpen : DiagnosticAction.keypadHide);
+    final from = _sheet.isAnimating ? ', turned back at ${(_sheet.value * 100).round()}%' : '';
+    reportStep('keypad ${open ? 'opens' : 'hides'}$from');
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _sheet.value = open ? 1 : 0;
+    } else {
+      _sheet.animateWith(
+        open
+            ? SpringSimulation(_sheetSpring, _sheet.value, 1, _sheet.velocity, snapToEnd: true)
+            : _Drop(_sheet.value, _sheet.velocity, seconds: .24, curve: kSheetDrop),
+      );
+    }
   }
 
   @override
   void didUpdateWidget(KeypadScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.isActive && !oldWidget.isActive) _fillFromClipboard();
+    if (widget.isActive && !oldWidget.isActive) _checkClipboard();
+  }
+
+  /// No page or menu is over the keypad's.
+  bool _onTop = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final was = _onTop;
+    _onTop = ModalRoute.isCurrentOf(context) ?? true;
+    // A number may have been copied on the page just closed. Auto-paste still waits for the keypad to
+    // open: digits typing themselves on the way back would surprise.
+    if (_onTop && !was && DialerPrefs.instance.keypadPaste.value != 'auto') _checkClipboard();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Android lets an app read the clipboard only while it has focus, which resumed means here.
-    if (state == AppLifecycleState.resumed) _fillFromClipboard();
+    if (state == AppLifecycleState.resumed) _checkClipboard();
+  }
+
+  /// A copied number the chip or Paste key offers: when it was copied, and the number itself only
+  /// if it had to be read to know it's one (see [_findOffer]).
+  ({int at, String? number})? _offer;
+
+  /// [DialerPrefs.pasteHide] ran out: the offer stays hidden until the keypad next looks.
+  bool _hidden = false;
+  Timer? _hiding;
+
+  /// Starts the offer's time over; it doesn't run while digits hide the offer anyway.
+  void _hideLater() {
+    _hiding?.cancel();
+    final seconds = int.tryParse(DialerPrefs.instance.pasteHide.value);
+    if (seconds == null || _offer == null || _hidden || widget.input.value.isNotEmpty) return;
+    // Finding it with a screen reader can take longer than any of the times.
+    if (WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.accessibleNavigation) return;
+    _hiding = Timer(Duration(seconds: seconds), () {
+      reportStep('paste: hidden after $seconds s');
+      setState(() => _hidden = true);
+    });
+  }
+
+  /// The last look for an offer; looks run one after another, since a read is only answered once.
+  Future<void> _looking = Future.value();
+
+  /// Running since the last Delete, so tapping it fast to empty doesn't run on into Paste.
+  Timer? _settling;
+
+  void _checkClipboard() {
+    if (!widget.isActive || !widget.open.value) return;
+    switch (DialerPrefs.instance.keypadPaste.value) {
+      case 'auto':
+        _fillFromClipboard();
+      case 'chip' || 'key':
+        _looking = _looking.then((_) => _findOffer());
+    }
+  }
+
+  /// Whether the last layout had room for the chip (see [build]).
+  bool _chipFits = true;
+
+  /// What [result] gives, or null when Android refuses, which nothing else would show us.
+  Future<T?> _reading<T>(String step, Future<T?> result) async {
+    try {
+      return await result;
+    } catch (error, stack) {
+      reportOnce(step, error, stack);
+      return null;
+    }
+  }
+
+  /// Fills the keypad, or says that [text], pasted [from] somewhere, held no number.
+  void _fill(String? number, String? text, {required String from}) {
+    if (number != null) {
+      reportStep('paste: filled from $from');
+      widget.input.value = number;
+      return;
+    }
+    // Holding Delete pastes whatever is there; the chip and Paste key promised a number.
+    final failed = PasteFailed(from, text);
+    if (from == 'hold Delete') {
+      reportStep('$failed');
+    } else {
+      reportOnce('paste_failed', failed, StackTrace.current);
+    }
+    OneUIToast.show(context, context.l10n.noCopiedNumber);
+  }
+
+  /// Offers what's on the clipboard if Android says it holds a phone number: nothing is read, so
+  /// no "pasted" toast shows until it's pasted. Where Android can't say, each copy is read once.
+  Future<void> _findOffer() async {
+    final clip = await _reading('clipboard_peek', _telecom.peekClipboard());
+    if (!mounted) return;
+    ({int at, String? number})? offer;
+    if (clip != null) {
+      if (_offer case final held? when held.at == clip.at && held.number != null) {
+        offer = held;
+      } else if (!clip.used && clip.phone == true) {
+        offer = (at: clip.at, number: null);
+      } else if (!clip.used && clip.phone == null) {
+        final text = await _reading('clipboard_read', _telecom.newClipboardText());
+        if (!mounted) return;
+        if (copiedNumber(text ?? '') case final number?) offer = (at: clip.at, number: number);
+      }
+    }
+    reportStep(
+      offer != null
+          ? 'paste: offered${_chipFits ? '' : ', no room for the chip'}'
+          : 'paste: not offered, ${clip == null
+                ? 'nothing new to use'
+                : clip.used
+                ? 'already used'
+                : 'no number in it'}',
+    );
+    if (offer != _offer || _hidden) {
+      setState(() {
+        _offer = offer;
+        _hidden = false;
+      });
+    }
+    _hideLater();
+  }
+
+  /// The chip or Paste key: fills the keypad, unless digits were typed meanwhile. A copy is offered until used.
+  Future<void> _paste({required String from}) async {
+    final offer = _offer;
+    if (offer == null) return;
+    LagDiagnostics.instance.action(DiagnosticAction.paste);
+    HapticFeedback.lightImpact();
+    setState(() => _offer = null);
+    var number = offer.number;
+    String? text;
+    if (number == null) {
+      text = await _reading('clipboard_read', _telecom.newClipboardText());
+      number = copiedNumber(text ?? '', inside: true);
+    }
+    if (!mounted || widget.input.value.isNotEmpty) return;
+    _fill(number, text, from: from);
+  }
+
+  /// Holding Delete on the empty keypad: pastes any copied number, also one the chip and Paste key
+  /// leave out (short, older than an hour, or used before).
+  Future<void> _pasteAny() async {
+    LagDiagnostics.instance.action(DiagnosticAction.paste);
+    HapticFeedback.lightImpact();
+    if (_offer != null) setState(() => _offer = null);
+    // The first read of a copy counts as using it; after that only the clipboard itself has it.
+    final text =
+        await _reading('clipboard_read', _telecom.newClipboardText()) ??
+        (await _reading('clipboard_read_again', Clipboard.getData(Clipboard.kTextPlain)))?.text ??
+        '';
+    if (!mounted || widget.input.value.isNotEmpty) return;
+    final number = phoneNumberIn(text) ?? copiedNumber(text, inside: true);
+    _fill(number, text, from: 'hold Delete');
+  }
+
+  void _settleDelete() {
+    if (_offer == null) return;
+    _settling?.cancel();
+    _settling = Timer(_deleteSettle, () => setState(() => _settling = null));
   }
 
   /// A phone number copied since the keypad last looked fills the empty keypad, as ColorOS's
   /// and Samsung's dialers do; each copy is read once (Android 12+ shows a toast for every read).
   Future<void> _fillFromClipboard() async {
-    if (!widget.isActive || !widget.open.value || widget.input.value.isNotEmpty) return;
-    final text = await _telecom.newClipboardText().catchError((Object _) => null);
+    if (widget.input.value.isNotEmpty) return;
+    final text = await _reading('clipboard_read', _telecom.newClipboardText());
     if (!mounted || widget.input.value.isNotEmpty) return;
-    if (phoneNumberIn(text ?? '') case final number?) widget.input.value = number;
+    if (phoneNumberIn(text ?? '') case final number?) _fill(number, text, from: 'Auto-paste');
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    widget.open.removeListener(_fillFromClipboard);
+    widget.open.removeListener(_moveSheet);
+    widget.open.removeListener(_checkClipboard);
+    _sheet.dispose();
+    DialerPrefs.instance.keypadPaste.removeListener(_checkClipboard);
+    _settling?.cancel();
     widget.input.removeListener(_syncField);
     widget.input.removeListener(_findChatApps);
+    widget.input.removeListener(_hideLater);
+    _hiding?.cancel();
     _chatApps.dispose();
     _field.dispose();
     _fieldFocus.dispose();
@@ -336,7 +531,13 @@ class _KeypadScreenState extends State<KeypadScreen> with WidgetsBindingObserver
 
   void _backspace() {
     LagDiagnostics.instance.action(DiagnosticAction.backspace);
+    _settleDelete();
     _replace('');
+  }
+
+  void _clear() {
+    _settleDelete();
+    widget.input.value = '';
   }
 
   Future<void> _call([String? simId]) async {
@@ -368,6 +569,7 @@ class _KeypadScreenState extends State<KeypadScreen> with WidgetsBindingObserver
         widget.open,
         DialerPrefs.instance.simChoice,
         DialerPrefs.instance.keypadSimButtons,
+        DialerPrefs.instance.keypadPaste,
       ]),
       builder: (context, _) {
         final number = widget.input.value;
@@ -386,6 +588,14 @@ class _KeypadScreenState extends State<KeypadScreen> with WidgetsBindingObserver
               // Concentric with the corner keys' round ends: their radius plus the margin around them.
               final sheetCorners = BorderRadius.vertical(top: Radius.circular(keyHeight / 2 + _sideMargin));
               final top = MediaQuery.paddingOf(context).top;
+              final paste = DialerPrefs.instance.keypadPaste.value;
+              final offered = _offer != null && !_hidden && number.isEmpty && (paste == 'chip' || paste == 'key');
+              // Where the sheet leaves no space for the chip under the Calls header (landscape),
+              // the Paste key stands in for it.
+              final chipFits = _chipFits =
+                  constraints.maxHeight - sheetHeight >= top + headerBarHeight(context) + _chipHeight + _chipGap * 2;
+              final chip = offered && paste == 'chip' && chipFits;
+              final pasteKey = offered && !chip && _settling == null;
               return Stack(
                 children: [
                   // Nothing typed: no backdrop, so Calls shows and takes taps. While typing the
@@ -443,6 +653,15 @@ class _KeypadScreenState extends State<KeypadScreen> with WidgetsBindingObserver
                           : const SizedBox.shrink(),
                     ),
                   ),
+                  // Under the sheet, so it comes out from behind its edge.
+                  _PasteChip(
+                    key: const ValueKey('paste-chip'),
+                    shown: chip && open,
+                    sheetOpen: open,
+                    sheetHeight: sheetHeight,
+                    sheet: _sheet,
+                    onTap: () => _paste(from: 'the chip'),
+                  ),
                   Positioned(
                     // Keyed so the results appearing above it on the first digit don't rebuild the
                     // sheet, which would cut off the tapped key's press.
@@ -453,16 +672,10 @@ class _KeypadScreenState extends State<KeypadScreen> with WidgetsBindingObserver
                     // Rises on a spring and ends in the floating menu's swell, and drops away
                     // quickly, speeding up as it goes. Past its place the spring grows the sheet
                     // from the bottom instead of lifting it, so no gap opens under it.
-                    child: TweenAnimationBuilder<double>(
-                      tween: Tween(end: open ? 1 : 0),
-                      duration: MediaQuery.disableAnimationsOf(context)
-                          ? Duration.zero
-                          : open
-                          ? _sheetSwellDuration
-                          : const Duration(milliseconds: 240),
-                      curve: open ? _sheetSwell : kSheetDrop,
-                      builder: (context, v, child) =>
-                          FractionalTranslation(translation: Offset(0, 1 - v.clamp(0.0, 1.0)), child: child),
+                    child: AnimatedBuilder(
+                      animation: _sheet,
+                      builder: (context, child) =>
+                          FractionalTranslation(translation: Offset(0, 1 - _sheet.value.clamp(0.0, 1.0)), child: child),
                       child: IgnorePointer(
                         ignoring: !open,
                         child: ExcludeSemantics(
@@ -484,7 +697,7 @@ class _KeypadScreenState extends State<KeypadScreen> with WidgetsBindingObserver
                                       borderRadius: sheetCorners,
                                     ),
                                     child: _Swell(
-                                      open: open,
+                                      sheet: _sheet,
                                       // Scrolls only when a small or landscape screen can't fit it.
                                       child: SingleChildScrollView(
                                         physics: const HoldStillScrollPhysics(),
@@ -503,7 +716,9 @@ class _KeypadScreenState extends State<KeypadScreen> with WidgetsBindingObserver
                                               onHide: _hide,
                                               onCall: _calling ? null : _call,
                                               onBackspace: _backspace,
-                                              onClear: () => widget.input.value = '',
+                                              onClear: number.isEmpty ? null : _clear,
+                                              onPasteAny: _pasteAny,
+                                              onPaste: pasteKey ? () => _paste(from: 'the Paste key') : null,
                                             ),
                                             SizedBox(height: 12 + clearance),
                                           ],
@@ -1116,6 +1331,8 @@ class _CallRow extends StatelessWidget {
     required this.onCall,
     required this.onBackspace,
     required this.onClear,
+    required this.onPasteAny,
+    required this.onPaste,
   });
 
   final double keyHeight;
@@ -1126,7 +1343,13 @@ class _CallRow extends StatelessWidget {
   final VoidCallback onHide;
   final void Function([String? simId])? onCall;
   final VoidCallback onBackspace;
-  final VoidCallback onClear;
+
+  /// Holding Delete; null while the keypad is empty, when it does [onPasteAny] instead.
+  final VoidCallback? onClear;
+  final VoidCallback onPasteAny;
+
+  /// Makes Delete the Paste key, while the keypad is empty and a number was copied.
+  final VoidCallback? onPaste;
 
   @override
   Widget build(BuildContext context) {
@@ -1203,10 +1426,14 @@ class _CallRow extends StatelessWidget {
           Expanded(
             child: _Pill(
               height: keyHeight,
-              label: context.l10n.keypadDeleteHint,
-              onTap: onBackspace,
-              onLongPress: onClear,
-              child: Icon(Icons.backspace_rounded, color: context.palette.textPrimary, size: 30),
+              label: onPaste != null
+                  ? context.l10n.pasteCopiedNumber
+                  : onClear == null
+                  ? context.l10n.keypadPasteHint
+                  : context.l10n.keypadDeleteHint,
+              onTap: onPaste ?? onBackspace,
+              onLongPress: onPaste == null ? onClear ?? onPasteAny : null,
+              child: _DeletePasteGlyph(paste: onPaste != null, height: keyHeight),
             ),
           ),
         ],
@@ -1221,7 +1448,7 @@ final _numberLike = RegExp(r'^(tel:)?\+?[0-9\s().\-/]+$', caseSensitive: false);
 /// as "+92 300 123-4567" or "(0300) 1234567" are; null for anything else, so words never paste.
 @visibleForTesting
 String? phoneNumberIn(String text) {
-  final trimmed = text.trim();
+  final trimmed = _plain(text).trim();
   if (!_numberLike.hasMatch(trimmed)) return null;
   final digits = trimmed.replaceAll(RegExp(r'[^0-9]'), '');
   // 3 covers short numbers (112); 15 is the longest E.164 number.
@@ -1229,10 +1456,53 @@ String? phoneNumberIn(String text) {
   return (trimmed.replaceFirst(RegExp('^tel:', caseSensitive: false), '').startsWith('+') ? '+' : '') + digits;
 }
 
-/// Appends the clipboard's number to [input]; text that isn't a phone number is left out.
-Future<void> pasteNumber(ValueNotifier<String> input) async {
-  final data = await Clipboard.getData(Clipboard.kTextPlain);
-  if (phoneNumberIn(data?.text ?? '') case final number?) input.value += number;
+/// A phone number within a longer text, on one line.
+final _numberInside = RegExp(r'\+?\(?[0-9][0-9 \u00a0().\-/]{5,}[0-9]');
+
+final _arabicDigit = RegExp('[\u0660-\u0669\u06f0-\u06f9]');
+
+/// Arabic, Persian and Urdu digits as 0 to 9, one for one, so places in the text stay the same.
+String _westernDigits(String text) => text.replaceAllMapped(_arabicDigit, (m) => '${m[0]!.codeUnitAt(0) & 0xf}');
+
+/// Copied text as [phoneNumberIn] reads it: other scripts' digits and typographic dashes as the plain
+/// ones (a number broken at a long dash would paste only its end), without direction marks.
+String _plain(String text) =>
+    _westernDigits(text).replaceAll(_directionMarks, '').replaceAll(RegExp('[\u2010-\u2015\u2212]'), '-');
+
+/// The chip or Paste key was tapped and no number came of it, although Android had found one. Says how
+/// the text was made up, never what it said: how many characters and digits, digits our matching
+/// doesn't know (Hindi ones, say), and which punctuation stood between them.
+class PasteFailed implements Exception {
+  PasteFailed(this.from, this.text);
+  final String from;
+  final String? text;
+
+  static final _mark = RegExp(r'[\p{P}\p{Z}\p{C}\p{Sm}]', unicode: true);
+  static final _otherDigit = RegExp(r'(?![0-9])\p{Nd}', unicode: true);
+
+  @override
+  String toString() {
+    if (text == null) return 'PasteFailed from $from: Android gave no text';
+    final plain = _westernDigits(text!);
+    final marks = {for (final m in _mark.allMatches(plain)) m[0]!.runes.first}.take(8);
+    return 'PasteFailed from $from: ${plain.length} characters, '
+        '${RegExp('[0-9]').allMatches(plain).length} digits, ${_otherDigit.allMatches(plain).length} other digits, '
+        'marks ${marks.map((m) => 'U+${m.toRadixString(16).padLeft(4, '0').toUpperCase()}').join(' ')}';
+  }
+}
+
+/// Direction marks some apps copy around a number; they'd hide it from [phoneNumberIn].
+final _directionMarks = RegExp('[\u200e\u200f\u202a-\u202e\u2066-\u2069]');
+
+/// The number the chip and Paste key take from [text]: at least 7 digits, so a copied login code
+/// isn't one. [inside] also finds it within a message, for text Android says holds one.
+@visibleForTesting
+String? copiedNumber(String text, {bool inside = false}) {
+  final clean = _plain(text);
+  for (final part in [clean, if (inside) ..._numberInside.allMatches(clean).map((m) => m[0]!)]) {
+    if (phoneNumberIn(part) case final number? when number.replaceFirst('+', '').length >= 7) return number;
+  }
+  return null;
 }
 
 /// The sheet's frosted backing: Calls blurred behind the keys, and a solid backing with
@@ -1249,32 +1519,335 @@ Color _sheetColor(BuildContext context) {
 
 /// The keypad sheet's rise: the floating menu's height spring (~2% past its size, then back; the sheet swells half that).
 const _sheetSwellDuration = Duration(milliseconds: 600);
-final _sheetSwell = GlassSpringCurve(
-  SpringDescription.withDampingRatio(mass: 1, stiffness: 370, ratio: .77),
-  _sheetSwellDuration,
-);
+final _sheetSpring = SpringDescription.withDampingRatio(mass: 1, stiffness: 370, ratio: .77);
+final _sheetSwell = GlassSpringCurve(_sheetSpring, _sheetSwellDuration);
 
-/// The end of the sheet's rise: while [_sheetSwell] runs past 1 the contents grow from the
+/// How far a sheet at [v] has swollen past its place, as a share of its height.
+double _swellAt(double v) => v > 1 ? (v - 1) / 2 : 0;
+
+/// From where something is down to 0 on [curve], the speed it had fading into the fall, so turning
+/// back halfway neither jumps nor stops dead.
+class _Drop extends Simulation {
+  _Drop(this.from, this.velocity, {required this.seconds, required this.curve, this.hold = 0});
+
+  final double from, velocity, seconds;
+  final Curve curve;
+
+  /// Runs at least this long, even once it's down.
+  final double hold;
+
+  /// How quickly the old speed fades, in seconds: a third of it is left after this long.
+  static const _fade = .025;
+
+  @override
+  double x(double time) =>
+      (from + velocity * _fade * (1 - exp(-time / _fade))) * (1 - curve.transform(min(1, time / seconds)));
+
+  @override
+  double dx(double time) => (x(time + .001) - x(time)) / .001;
+
+  @override
+  bool isDone(double time) => time >= max(hold, seconds);
+}
+
+/// [simulation], begun [delay] seconds late.
+class _Late extends Simulation {
+  _Late(this.simulation, this.delay);
+
+  final Simulation simulation;
+  final double delay;
+
+  @override
+  double x(double time) => simulation.x(max(0, time - delay));
+
+  @override
+  double dx(double time) => time < delay ? 0 : simulation.dx(time - delay);
+
+  @override
+  bool isDone(double time) => time >= delay && simulation.isDone(time - delay);
+}
+
+/// The Delete key's glyph, rolling up out of the key as Paste rolls in under it, on the sheet's spring.
+/// The two pass each other, so the key is never empty, even as a tap on Paste brings Delete back.
+class _DeletePasteGlyph extends StatelessWidget {
+  const _DeletePasteGlyph({required this.paste, required this.height});
+
+  final bool paste;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final delete = Icon(Icons.backspace_rounded, color: palette.textPrimary, size: 30);
+    final clipboard = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.content_paste_rounded, color: palette.green, size: 24),
+        Text(
+          context.l10n.paste,
+          maxLines: 1,
+          style: TextStyle(fontSize: 12.5, height: 1.2, color: palette.textSecondary),
+        ),
+      ],
+    );
+    // [away] from the middle: 1 is gone above the key, -1 not yet in from below. The key clips both.
+    Widget roll(double away, Widget glyph) => Transform.translate(
+      offset: Offset(0, -away * height * .7),
+      child: Transform.scale(
+        scale: 1 - .25 * away.abs(),
+        child: Opacity(
+          opacity: 1 - away * away,
+          child: FittedBox(fit: BoxFit.scaleDown, child: glyph),
+        ),
+      ),
+    );
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: paste ? 1 : 0),
+      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : _sheetSwellDuration,
+      curve: _sheetSwell,
+      // One size for both, so neither glyph is scaled to fit the other.
+      builder: (context, t, _) => SizedBox(
+        width: 72,
+        height: height,
+        child: Stack(
+          alignment: Alignment.center,
+          clipBehavior: Clip.none,
+          children: [if (t.abs() < 1) roll(t, delete), if ((t - 1).abs() < 1) roll(t - 1, clipboard)],
+        ),
+      ),
+    );
+  }
+}
+
+/// Settings › Keypad › Copied numbers › Chip: offers the copied number over the Calls list. It
+/// springs out from behind the sheet's top edge as the sheet lands, and tucks back behind it before
+/// the sheet drops: moving with it would make it look like part of the dialpad.
+class _PasteChip extends StatefulWidget {
+  const _PasteChip({
+    super.key,
+    required this.shown,
+    required this.sheetOpen,
+    required this.sheetHeight,
+    required this.sheet,
+    required this.onTap,
+  });
+
+  final bool shown;
+  final bool sheetOpen;
+  final double sheetHeight;
+
+  /// [_KeypadScreenState._sheet].
+  final AnimationController sheet;
+  final VoidCallback onTap;
+
+  @override
+  State<_PasteChip> createState() => _PasteChipState();
+}
+
+class _PasteChipState extends State<_PasteChip> with SingleTickerProviderStateMixin {
+  static final _spring = SpringDescription.withDampingRatio(mass: 1, stiffness: 420, ratio: .7);
+
+  /// How long after the sheet it starts out, in seconds: the sheet is about three quarters up.
+  static const _after = .11;
+
+  /// 0 behind the sheet's edge, 1 out, a little past it on the spring.
+  late final _out = AnimationController.unbounded(vsync: this);
+
+  /// Out, or on the way; false while it tucks back.
+  bool _up = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _go();
+  }
+
+  @override
+  void didUpdateWidget(_PasteChip oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _go();
+  }
+
+  void _go() {
+    if (widget.shown == _up) return;
+    _up = widget.shown;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _out.value = _up ? 1 : 0;
+    } else if (_up) {
+      final sheet = widget.sheet;
+      final risen = (sheet.lastElapsedDuration ?? Duration.zero).inMilliseconds / 1000;
+      _out.animateWith(
+        _Late(
+          SpringSimulation(_spring, _out.value, 1, _out.velocity, snapToEnd: true),
+          sheet.isAnimating && _out.value <= 0 ? max(0, _after - risen) : 0,
+        ),
+      );
+    } else {
+      _out.animateWith(
+        _Drop(_out.value, _out.velocity, seconds: widget.sheetOpen ? .22 : .13, curve: Curves.easeIn, hold: .4),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _out.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Positioned.fill(
+    child: AnimatedBuilder(
+      animation: Listenable.merge([widget.sheet, _out]),
+      builder: (context, _) {
+        final sheet = widget.sheet.value;
+        final edge = widget.sheetHeight * (min(1, sheet) + _swellAt(sheet));
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            // While it leaves and a moment after, its place still takes taps: one meant for the chip as
+            // its time runs out must not land on the call under it, which could dial.
+            if (!_up && _out.isAnimating)
+              Positioned(
+                left: _sideMargin,
+                right: _sideMargin,
+                bottom: widget.sheetHeight + _chipGap,
+                height: _chipHeight,
+                child: const AbsorbPointer(),
+              ),
+            // Hidden: no glass, so no blur to pay for.
+            if (_out.value > 0)
+              Positioned(
+                left: _sideMargin,
+                right: _sideMargin,
+                bottom: edge + lerpDouble(-_chipHeight - _chipGap, _chipGap, _out.value)!,
+                height: _chipHeight,
+                child: Center(
+                  child: AbsorbPointer(
+                    absorbing: !_up,
+                    child: ExcludeSemantics(excluding: !_up, child: _chip(context)),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    ),
+  );
+
+  Widget _chip(BuildContext context) => Semantics(
+    button: true,
+    liveRegion: true,
+    label: context.l10n.pasteCopiedNumber,
+    excludeSemantics: true,
+    onTap: widget.onTap,
+    child: _ChipGlass(
+      child: Material(
+        type: MaterialType.transparency,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: widget.onTap,
+          child: Container(
+            height: _chipHeight,
+            padding: const EdgeInsets.symmetric(horizontal: 22),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 10,
+              children: [
+                Icon(Icons.content_paste_rounded, size: 22, color: context.palette.green),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      context.l10n.pasteCopiedNumber,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: -.2,
+                        color: context.palette.textPrimary,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The floating menu's glass as a pill: denser than the header buttons', so the words read over a call.
+class _ChipGlass extends StatelessWidget {
+  const _ChipGlass({required this.child});
+
+  static const double _radius = _chipHeight / 2;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: OneUIEffectsController.instance,
+    builder: (context, _) {
+      final fx = OneUIEffectsController.instance;
+      final light = context.palette.isLight;
+      Widget body = ColoredBox(
+        color: !fx.isFull
+            ? fx.oneUIFill(light: light)
+            : light
+            ? const Color(0x4DFFFFFF)
+            : const Color(0xE6000000),
+        child: fx.isFull
+            ? CallBodyArtwork(
+                radius: _radius,
+                glow: kMainGlassGlow,
+                opacity: mainGlass(context).opacity,
+                edges: mainGlass(context).edges,
+                child: const SizedBox.expand(),
+              )
+            : const SizedBox.expand(),
+      );
+      if (!fx.isOff) {
+        body = BackdropFilter.grouped(
+          filter: ImageFilter.blur(sigmaX: fx.blurSigma, sigmaY: fx.blurSigma),
+          child: body,
+        );
+      }
+      return PressGlow(
+        shadows: light && fx.isFull && !fx.liquidControls ? OneUIPalette.lightMenuShadow : null,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: fx.liquidControls
+                  ? liquidBody(context, radius: _radius)
+                  : ClipRSuperellipse(borderRadius: BorderRadius.circular(_radius), child: body),
+            ),
+            child,
+          ],
+        ),
+      );
+    },
+  );
+}
+
+/// The end of the sheet's rise: while [_sheetSpring] runs past 1 the contents grow from the
 /// bottom by that much and the sheet's top edge rises with them, so the sheet swells upwards
 /// like the floating menu instead of lifting off the screen's bottom. Laid out at the swollen
 /// height (the blur above isn't under the scale); the contents scale on their own layer.
 class _Swell extends StatelessWidget {
-  const _Swell({required this.open, required this.child});
-  final bool open;
+  const _Swell({required this.sheet, required this.child});
+  final Animation<double> sheet;
   final Widget child;
 
+  // Always wrapped (identity at rest), so the contents keep their state as it starts and ends.
   @override
-  Widget build(BuildContext context) {
-    final content = RepaintBoundary(child: child);
-    return TweenAnimationBuilder<double>(
-      tween: Tween(end: open ? 1 : 0),
-      duration: MediaQuery.disableAnimationsOf(context) || !open ? Duration.zero : _sheetSwellDuration,
-      curve: _sheetSwell,
-      child: content,
-      // Always wrapped (identity at rest), so the contents keep their state as it starts and ends.
-      builder: (context, v, child) => _SwellLayout(swell: v > 1 ? (v - 1) / 2 : 0, child: child!),
-    );
-  }
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: sheet,
+    builder: (context, child) => _SwellLayout(swell: _swellAt(sheet.value), child: child!),
+    child: RepaintBoundary(child: child),
+  );
 }
 
 /// Lays [child] out at its own size, then grows its box upwards by [swell] of that height and
