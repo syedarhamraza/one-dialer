@@ -10,6 +10,7 @@ The Italian was written to AOSP Dialer/Contacts terminology but has not been che
 | `reportLagMessage` ★ | States what a lag report sends; must stay accurate. |
 | `importContactsMessage`, `deleteContactMessage`, `deleteContactsMessage`, `deleteCallsMessage` | Describe data being removed or saved. |
 | `site/i18n/it.ts`: `safety`, `meta.safety*`, `footer.safety`, the FAQ's "One Dialer è sicuro?", the "ask-ai" section | The website's safety page. Claims about permissions and data must stay exact and match the privacy policy; check Android's Settings path (Impostazioni › App › One Dialer › Autorizzazioni) and Play's "Sicurezza dei dati". The AI section's prompt (`safety.sections` ask-ai, with `safety.copy`/`copied`) and example questions should read like something a person would type to an AI; keep its file paths and the link exactly as they are. |
+| `site/i18n/*.ts`: the "Crash reports" line under `safety`'s `what-leaves` (all seven translations) | Now ends with "a few settings and the last steps before it"; must match the privacy policy's "Crash and problem reports" |
 
 ## May not fit (short controls)
 

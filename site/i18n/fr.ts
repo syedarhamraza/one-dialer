@@ -392,7 +392,7 @@ export const fr: Dict = {
           { p: "**Vos appels, votre historique d'appels et vos contacts, jamais.** Seuls ces éléments passent par Internet :" },
           {
             ul: [
-              "**Rapports de plantage** vers Firebase Crashlytics de Google : la version de l'app, le modèle du téléphone, la version d'Android et l'endroit du code où le plantage s'est produit.",
+              "**Rapports de plantage** vers Firebase Crashlytics de Google : la version de l'app, le modèle du téléphone, la version d'Android, l'endroit du code où le plantage s'est produit, quelques réglages et les dernières étapes avant le plantage.",
               "**Statistiques d'utilisation** vers Firebase Analytics de Google : les installations, la fréquence et la durée d'utilisation de l'app, la version de l'app, le modèle du téléphone, la version d'Android, la langue et le pays.",
               "**Rapports de ralentissement**, aussi vers Firebase, quand l'app se fige ou rame fortement : noms des écrans et durées.",
               "**Notes de version**, téléchargées depuis ce site quand Google Play a une mise à jour. Rien vous concernant n'est envoyé.",
