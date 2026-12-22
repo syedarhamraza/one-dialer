@@ -248,6 +248,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get keypadDeleteHint => 'Eliminar, mantén pulsado para borrar todo';
 
   @override
+  String get keypadPasteHint => 'Eliminar, mantén pulsado para pegar';
+
+  @override
   String get addPause => 'Añadir pausa de 2 s';
 
   @override
@@ -305,10 +308,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudieron eliminar los contactos. Inténtalo de nuevo.';
 
   @override
-  String get showAllCalls => 'Mostrar todas las llamadas';
+  String get hideAppCalls => 'Ocultar llamadas de apps';
 
   @override
-  String get showAppCallsOnly => 'Mostrar solo llamadas de apps';
+  String get showAppCalls => 'Mostrar llamadas de apps';
 
   @override
   String get showBlockedCalls => 'Mostrar llamadas bloqueadas';
@@ -353,9 +356,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get setAsDefault => 'Predeterminar';
-
-  @override
-  String get recentsNoAppCalls => 'No hay llamadas de apps';
 
   @override
   String get recentsNoRecentCalls => 'No hay llamadas recientes';
@@ -2414,6 +2414,36 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get keypadStyleSimple => 'Simple';
+
+  @override
+  String get copiedNumbers => 'Números copiados';
+
+  @override
+  String get pasteAuto => 'Automático';
+
+  @override
+  String get pasteChip => 'Botón';
+
+  @override
+  String get pasteKey => 'Tecla Pegar';
+
+  @override
+  String get copiedNumbersNote =>
+      'Botón y Tecla Pegar ofrecen el número que acabas de copiar y solo lo pegan cuando tocas. Automático lo escribe por sí solo en el teclado vacío. Mantén pulsado Eliminar con el teclado vacío para pegar cualquier número copiado.';
+
+  @override
+  String get pasteHideAfter => 'Ocultar después de';
+
+  @override
+  String get pasteHideAfterNote =>
+      'Vuelve a aparecer al abrir de nuevo el teclado';
+
+  @override
+  String get pasteCopiedNumber => 'Pegar número copiado';
+
+  @override
+  String get noCopiedNumber =>
+      'No hay ningún número de teléfono en el texto copiado';
 
   @override
   String get keypadSettings => 'Teclado';

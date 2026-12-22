@@ -115,6 +115,16 @@ List<SettingsEntry> settingsIndex(AppLocalizations l10n, {bool recorder = false,
     subtitle: l10n.keypadSettingsSubtitle,
     rows: [l10n.keypadSimButtons, l10n.simpleKeypad],
   );
+  entries.add(SettingsEntry(l10n.copiedNumbers, '$making › ${l10n.keypadSettings}', page(const CopiedNumbersScreen())));
+  if (DialerPrefs.instance.keypadPaste.value != 'auto') {
+    entries.add(
+      SettingsEntry(
+        l10n.pasteHideAfter,
+        '$making › ${l10n.keypadSettings} › ${l10n.copiedNumbers}',
+        page(const CopiedNumbersScreen()),
+      ),
+    );
+  }
   entries.add(SettingsEntry(l10n.speedDial, '$making › ${l10n.keypadSettings}', page(const SpeedDialScreen())));
 
   final blocking = l10n.sectionBlocking;

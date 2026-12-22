@@ -248,6 +248,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get keypadDeleteHint => 'Sil, tümünü silmek için basılı tutun';
 
   @override
+  String get keypadPasteHint => 'Sil, yapıştırmak için basılı tutun';
+
+  @override
   String get addPause => '2 sn duraklama ekle';
 
   @override
@@ -303,10 +306,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get couldNotDeleteContacts => 'Kişiler silinemedi. Tekrar deneyin.';
 
   @override
-  String get showAllCalls => 'Tüm aramaları göster';
+  String get hideAppCalls => 'Uygulama aramalarını gizle';
 
   @override
-  String get showAppCallsOnly => 'Yalnızca uygulama aramalarını göster';
+  String get showAppCalls => 'Uygulama aramalarını göster';
 
   @override
   String get showBlockedCalls => 'Engellenen aramaları göster';
@@ -349,9 +352,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get setAsDefault => 'Varsayılan yap';
-
-  @override
-  String get recentsNoAppCalls => 'Uygulama araması yok';
 
   @override
   String get recentsNoRecentCalls => 'Son arama yok';
@@ -2391,6 +2391,35 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get keypadStyleSimple => 'Sade';
+
+  @override
+  String get copiedNumbers => 'Kopyalanan numaralar';
+
+  @override
+  String get pasteAuto => 'Otomatik';
+
+  @override
+  String get pasteChip => 'Düğme';
+
+  @override
+  String get pasteKey => 'Yapıştır tuşu';
+
+  @override
+  String get copiedNumbersNote =>
+      'Düğme ve Yapıştır tuşu, az önce kopyaladığınız numarayı önerir ve yalnızca dokunduğunuzda yapıştırır. Otomatik, numarayı boş tuş takımına kendiliğinden yazar. Kopyalanan herhangi bir numarayı yapıştırmak için boş tuş takımında Sil tuşunu basılı tutun.';
+
+  @override
+  String get pasteHideAfter => 'Otomatik gizle';
+
+  @override
+  String get pasteHideAfterNote =>
+      'Tuş takımını yeniden açtığınızda geri gelir';
+
+  @override
+  String get pasteCopiedNumber => 'Kopyalanan numarayı yapıştır';
+
+  @override
+  String get noCopiedNumber => 'Kopyalanan metinde telefon numarası yok';
 
   @override
   String get keypadSettings => 'Tuş takımı';

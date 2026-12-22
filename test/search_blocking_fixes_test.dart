@@ -304,6 +304,52 @@ void main() {
     }
   });
 
+  testWidgets('hide calls from other apps leaves them out, under All and Missed, and is remembered', (tester) async {
+    addTearDown(() => DialerPrefs.instance.hideAppCalls.value = false);
+    CallLogEntry app(int id, String number, CallType type) =>
+        CallLogEntry(id: id, number: number, type: type, date: DateTime(2026, 10, 23), appPackage: 'com.whatsapp');
+    Finder row(String name) => find.byWidgetPredicate((w) => w is Text && w.data == name);
+    Future<void> pick(String item) async {
+      await tester.tap(find.byTooltip('More options'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(item));
+      await tester.pumpAndSettle();
+    }
+
+    // Nothing from other apps: not offered. Paste isn't on this menu.
+    repo.calls.value = [call(1, '111', type: CallType.missed)];
+    await open(tester, RecentsScreen(dialInput: ValueNotifier('')));
+    await tester.tap(find.byTooltip('More options'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('other apps'), findsNothing);
+    expect(find.text('Paste'), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    repo.calls.value = [call(1, '111', type: CallType.missed), app(2, '222', CallType.missed)];
+    await tester.pumpAndSettle();
+    expect(row('Bob'), findsOneWidget);
+    await pick('Hide calls from other apps');
+    expect(row('Alice'), findsOneWidget);
+    expect(row('Bob'), findsNothing);
+    await tester.tap(find.text('Missed'));
+    await tester.pumpAndSettle();
+    expect(row('Alice'), findsOneWidget);
+    expect(row('Bob'), findsNothing);
+
+    DialerPrefs.instance.hideAppCalls.value = false; // a fresh launch
+    await DialerPrefs.instance.loadChoices();
+    await tester.pumpAndSettle();
+    expect(row('Bob'), findsNothing);
+    // Still there to undo once the log has no such calls left.
+    repo.calls.value = [call(1, '111', type: CallType.missed)];
+    await tester.pumpAndSettle();
+    await pick('Show calls from other apps');
+    repo.calls.value = [call(1, '111', type: CallType.missed), app(2, '222', CallType.missed)];
+    await tester.pumpAndSettle();
+    expect(row('Bob'), findsOneWidget);
+  });
+
   testWidgets('hide blocked calls follows block-list changes and saved menu choice', (tester) async {
     repo.calls.value = [call(1, '111'), call(2, '222', type: CallType.blocked), call(3, '333')];
     await open(tester, const RecentsScreen());

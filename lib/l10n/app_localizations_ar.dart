@@ -247,6 +247,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get keypadDeleteHint => 'حذف، اضغط مطولاً للمسح';
 
   @override
+  String get keypadPasteHint => 'حذف، اضغط مطولاً للصق';
+
+  @override
   String get addPause => 'إضافة توقف لمدة ثانيتين';
 
   @override
@@ -305,10 +308,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get couldNotDeleteContacts => 'تعذّر حذف جهات الاتصال. حاول مرة أخرى.';
 
   @override
-  String get showAllCalls => 'إظهار كل المكالمات';
+  String get hideAppCalls => 'إخفاء مكالمات التطبيقات';
 
   @override
-  String get showAppCallsOnly => 'إظهار مكالمات التطبيقات فقط';
+  String get showAppCalls => 'إظهار مكالمات التطبيقات';
 
   @override
   String get showBlockedCalls => 'إظهار المكالمات المحظورة';
@@ -354,9 +357,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get setAsDefault => 'تعيين كافتراضي';
-
-  @override
-  String get recentsNoAppCalls => 'لا توجد مكالمات تطبيقات';
 
   @override
   String get recentsNoRecentCalls => 'لا توجد مكالمات أخيرة';
@@ -2404,6 +2404,34 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get keypadStyleSimple => 'بسيطة';
+
+  @override
+  String get copiedNumbers => 'الأرقام المنسوخة';
+
+  @override
+  String get pasteAuto => 'لصق تلقائي';
+
+  @override
+  String get pasteChip => 'زر';
+
+  @override
+  String get pasteKey => 'مفتاح اللصق';
+
+  @override
+  String get copiedNumbersNote =>
+      'يعرض الزر ومفتاح اللصق الرقم الذي نسخته للتو، ولا يلصقانه إلا عند النقر. أما اللصق التلقائي فيكتبه من تلقاء نفسه في لوحة الأرقام الفارغة. اضغط مطولاً على زر الحذف في لوحة الأرقام الفارغة للصق أي رقم منسوخ.';
+
+  @override
+  String get pasteHideAfter => 'الإخفاء بعد';
+
+  @override
+  String get pasteHideAfterNote => 'يظهر مجددًا عند فتح لوحة الأرقام مرة أخرى';
+
+  @override
+  String get pasteCopiedNumber => 'لصق الرقم المنسوخ';
+
+  @override
+  String get noCopiedNumber => 'لا يوجد رقم هاتف في النص المنسوخ';
 
   @override
   String get keypadSettings => 'لوحة الأرقام';

@@ -21,7 +21,7 @@ The UI is laid out for English lengths; check these on the phone in Italian, esp
 | `mute` ★ | Mute → Muto (AOSP: "Disattiva audio", too long for the button) |
 | `hold` ★ / `resume` | Hold → Attesa / Riprendi |
 | `soon` ★ | Soon → Presto (badge) |
-| `keypadDeleteHint`, `keypadDigitHint`, `keypadZeroHint` | Screen reader only, length doesn't matter; check wording |
+| `keypadDeleteHint`, `keypadPasteHint`, `keypadDigitHint`, `keypadZeroHint` | Screen reader only, length doesn't matter; check wording |
 | `recentsFilterMissed` | Missed → Perse (filter tab) |
 | `deselectAll`, `selectItems` | Deselect all → Deseleziona tutto (selection header pill, beside Annulla) / Select items → Seleziona elementi (selection title) |
 | `keepUsing`, `getOfficialVersion` | Keep using → Continua a usarla / Get the official version → Scarica la versione ufficiale (one-time sideload warning buttons, side by side) |
@@ -87,6 +87,9 @@ Written to each language's AOSP Dialer and Contacts terms (glossaries in `docs/l
 | `swapVideos` | Screen reader only: the video call's camera tile, which swaps your picture and theirs. |
 | `callButtonLabels*`, `callScreenDetails*`, `proximitySensor*` | Call screen switches: "Proximity sensor" should match Android's own name in each language (de Annäherungssensor, ru Датчик приближения); the details subtitle lists what hides and that the timer stays. |
 | `simpleKeypad`, `keypadStyleButtons`, `keypadStyleSimple` | Settings › Keypad picker (ColorOS 17's Simple dial pad): keys on their button backgrounds (Buttons) or without them (Simple); `simpleKeypad` is the settings search name. The two labels sit under small phones, so keep them one short word; use the keypad term the other keypad strings use. |
+| `copiedNumbers`, `copiedNumbersNote`, `pasteAuto`, `pasteChip`, `pasteKey`, `pasteCopiedNumber`, `noCopiedNumber` | Settings › Keypad › Copied numbers: what the empty keypad does with a copied phone number. The three short names sit under small phones, three in a row, so they must stay very short, and the note must quote them as written. `pasteChip` is the small floating button above the keypad: de keeps "Chip", ru uses "Плашка", the others their word for a button; check it reads apart from `pasteKey`. `pasteCopiedNumber` is the button above the keypad, and what screen readers call the Paste key. |
+| `pasteHideAfter`, `pasteHideAfterNote` | Same page: how long the chip or Paste key stays before hiding. The value beside the title is `secondsCount` or `autoDeleteNever`, so the title must read well with both ("10 seconds", "Never"); ru and tr say "auto-hide" for that reason. |
+| `hideAppCalls`, `showAppCalls` | Calls ⋮: leaves calls made in other apps (WhatsApp...) out of the list, or brings them back. The menu cuts off long labels, so every language but English says just "app calls" (ru: "from apps", like its blocked-calls item); hide or show must stay visible. |
 | `keypadLatinLetters` | Settings › Language switch, shown only in Russian: Latin letters (ABC) beside the Cyrillic ones on the keypad keys; ru "Показывать ABC на клавиатуре". |
 
 | `onboarding*`, `feedbackTypeTitle`, `feedbackBug`, `feedbackIdea`, `feedbackQuestion` | First-run pages and the feedback type picker, added after the four languages; de "Los geht’s", ru "Под себя". |

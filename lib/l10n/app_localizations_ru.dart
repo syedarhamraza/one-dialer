@@ -248,6 +248,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get keypadDeleteHint => 'Удалить, удерживайте, чтобы стереть всё';
 
   @override
+  String get keypadPasteHint => 'Удалить, удерживайте, чтобы вставить';
+
+  @override
   String get addPause => 'Пауза 2 сек';
 
   @override
@@ -307,10 +310,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Не удалось удалить контакты. Повторите попытку.';
 
   @override
-  String get showAllCalls => 'Показать все вызовы';
+  String get hideAppCalls => 'Скрыть из приложений';
 
   @override
-  String get showAppCallsOnly => 'Только вызовы из приложений';
+  String get showAppCalls => 'Показать из приложений';
 
   @override
   String get showBlockedCalls => 'Показать заблокированные';
@@ -359,9 +362,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get setAsDefault => 'По умолчанию';
-
-  @override
-  String get recentsNoAppCalls => 'Нет вызовов из приложений';
 
   @override
   String get recentsNoRecentCalls => 'Нет последних вызовов';
@@ -2434,6 +2434,35 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get keypadStyleSimple => 'Простая';
+
+  @override
+  String get copiedNumbers => 'Скопированные номера';
+
+  @override
+  String get pasteAuto => 'Автовставка';
+
+  @override
+  String get pasteChip => 'Плашка';
+
+  @override
+  String get pasteKey => 'Клавиша';
+
+  @override
+  String get copiedNumbersNote =>
+      '«Плашка» и «Клавиша» предлагают только что скопированный номер и вставляют его только по нажатию. Автовставка сама вводит его на пустой клавиатуре. Удерживайте «Удалить» на пустой клавиатуре, чтобы вставить любой скопированный номер.';
+
+  @override
+  String get pasteHideAfter => 'Автоскрытие';
+
+  @override
+  String get pasteHideAfterNote =>
+      'Появится снова, когда вы откроете клавиатуру';
+
+  @override
+  String get pasteCopiedNumber => 'Вставить скопированный номер';
+
+  @override
+  String get noCopiedNumber => 'В скопированном тексте нет номера телефона';
 
   @override
   String get keypadSettings => 'Клавиатура';

@@ -248,6 +248,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get keypadDeleteHint => 'Elimina, tieni premuto per cancellare tutto';
 
   @override
+  String get keypadPasteHint => 'Elimina, tieni premuto per incollare';
+
+  @override
   String get addPause => 'Aggiungi pausa di 2 sec';
 
   @override
@@ -305,10 +308,10 @@ class AppLocalizationsIt extends AppLocalizations {
       'Impossibile eliminare i contatti. Riprova.';
 
   @override
-  String get showAllCalls => 'Mostra tutte le chiamate';
+  String get hideAppCalls => 'Nascondi chiamate da app';
 
   @override
-  String get showAppCallsOnly => 'Mostra solo chiamate da app';
+  String get showAppCalls => 'Mostra chiamate da app';
 
   @override
   String get showBlockedCalls => 'Mostra chiamate bloccate';
@@ -353,9 +356,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get setAsDefault => 'Imposta come predefinita';
-
-  @override
-  String get recentsNoAppCalls => 'Nessuna chiamata da app';
 
   @override
   String get recentsNoRecentCalls => 'Nessuna chiamata recente';
@@ -2414,6 +2414,34 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get keypadStyleSimple => 'Semplice';
+
+  @override
+  String get copiedNumbers => 'Numeri copiati';
+
+  @override
+  String get pasteAuto => 'Automatico';
+
+  @override
+  String get pasteChip => 'Pulsante';
+
+  @override
+  String get pasteKey => 'Tasto Incolla';
+
+  @override
+  String get copiedNumbersNote =>
+      'Pulsante e Tasto Incolla propongono il numero appena copiato e lo incollano solo quando tocchi. Automatico lo scrive da solo nel tastierino vuoto. Tieni premuto Elimina sul tastierino vuoto per incollare qualsiasi numero copiato.';
+
+  @override
+  String get pasteHideAfter => 'Nascondi dopo';
+
+  @override
+  String get pasteHideAfterNote => 'Ricompare quando riapri il tastierino';
+
+  @override
+  String get pasteCopiedNumber => 'Incolla numero copiato';
+
+  @override
+  String get noCopiedNumber => 'Nessun numero di telefono nel testo copiato';
 
   @override
   String get keypadSettings => 'Tastierino';
