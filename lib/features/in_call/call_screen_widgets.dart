@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../../core/contacts/contacts_repository.dart';
+import '../../core/contacts/shown_number.dart';
 import '../../core/prefs/dialer_prefs.dart';
 import '../../core/telecom/call_info.dart';
 import '../../core/telecom/telecom_bridge.dart';
@@ -603,7 +604,7 @@ String callerName(AppLocalizations l10n, CallInfo call) {
   return ContactsRepository.instance.nameFor(number) ??
       ((call.name?.trim().isNotEmpty ?? false)
           ? call.name!.trim()
-          : (call.formattedNumber ?? (number.isEmpty ? l10n.unknown : number)));
+          : (number.isEmpty ? l10n.unknown : shownNumber(number, call.formattedNumber)));
 }
 
 /// The caller's name when there is one worth tinting by; null for private, conference and bare numbers.
@@ -661,7 +662,7 @@ class CallHeader extends StatelessWidget {
   Widget _header(BuildContext context, DialerContact? contact, Uint8List? photo) {
     final name = callerName(context.l10n, call);
     final number = call.number ?? '';
-    final shownNumber = call.formattedNumber ?? number;
+    final numberLine = shownNumber(number, call.formattedNumber);
     final sim = sims.where((s) => s.id == call.simId).firstOrNull;
     // Stacked (Settings › Caller photo): a big round photo, the name, then the status, all centred.
     final stacked = photo != null && DialerPrefs.instance.callerLayout.value == 'stacked';
@@ -672,12 +673,12 @@ class CallHeader extends StatelessWidget {
     final textAlign = side ? TextAlign.start : TextAlign.center;
     // ColorOS puts the number and the city on lines of their own.
     final subtitles = [
-      if (name != shownNumber &&
-          shownNumber.isNotEmpty &&
+      if (name != numberLine &&
+          numberLine.isNotEmpty &&
           !call.isPrivate &&
           !call.isConference &&
           !(contact != null && DialerPrefs.instance.hideContactNumbers.value))
-        shownNumber,
+        numberLine,
       if (DialerPrefs.instance.callDetails.value) ?call.location,
     ];
     // All white, like the name: size alone steps them down.

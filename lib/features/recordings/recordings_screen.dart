@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
 import '../../core/contacts/contacts_repository.dart';
+import '../../core/contacts/shown_number.dart';
 import '../../core/haptics/haptics.dart';
 import '../../core/telecom/call_info.dart';
 import '../../core/telecom/telecom_bridge.dart';
@@ -23,7 +24,8 @@ enum RecordingFilter { all, starred, contacts, unknown }
 
 /// Who a recording is with: the contact's name, else the number, else Unknown.
 String recordingName(AppLocalizations l10n, CallRecording r) =>
-    (r.number == null ? null : ContactsRepository.instance.nameFor(r.number!)) ?? r.number ?? l10n.unknown;
+    (r.number == null ? null : ContactsRepository.instance.nameFor(r.number!) ?? shownNumber(r.number!)) ??
+    l10n.unknown;
 
 /// What the search and filter keep, newest first as the companion lists them.
 List<CallRecording> filterRecordings(
@@ -85,6 +87,7 @@ class _RecordingsScreenState extends State<RecordingsScreen> {
 
   Future<void> _refresh() async {
     final list = await _telecom.listRecordings();
+    await spaceNumbers([for (final r in list) ?r.number]);
     if (mounted) _all.value = list;
   }
 
@@ -114,7 +117,10 @@ class _RecordingsScreenState extends State<RecordingsScreen> {
     final l10n = context.l10n;
     var ok = true;
     for (final r in list) {
-      ok &= await _telecom.exportRecording(r.name, r.title ?? recordingName(l10n, r));
+      ok &= await _telecom.exportRecording(
+        r.name,
+        r.title ?? ContactsRepository.instance.nameFor(r.number ?? '') ?? r.number ?? l10n.unknown,
+      );
     }
     if (mounted) OneUIToast.show(context, ok ? l10n.recordingsSaved(list.length) : l10n.recordingSaveFailed);
   }

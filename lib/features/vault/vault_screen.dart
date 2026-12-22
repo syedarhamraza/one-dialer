@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/contacts/shown_number.dart';
 import '../../core/telecom/telecom_bridge.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/one_ui_theme.dart';
@@ -56,6 +57,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
 
   Future<void> _load() async {
     final data = await PrivateVault.read();
+    await spaceNumbers([for (final c in data.contacts) ...c.numbers, for (final c in data.calls) c.number]);
     if (mounted) _data.value = data;
   }
 
@@ -64,7 +66,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
     for (final c in _data.value.contacts) {
       if (c.numbers.any((n) => numberKey(n) == key)) return c.name;
     }
-    return number;
+    return shownNumber(number);
   }
 
   void _contactMenu(VaultContact contact) {
@@ -75,7 +77,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
       width: 260,
       items: [
         for (final n in contact.numbers)
-          OneUIFloatingMenuItem(label: '${l10n.call} $n', onTap: () => placeCall(context, n)),
+          OneUIFloatingMenuItem(label: '${l10n.call} ${shownNumber(n)}', onTap: () => placeCall(context, n)),
         OneUIFloatingMenuItem(
           label: l10n.moveOutOfVault,
           onTap: () async {
@@ -115,7 +117,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                   OneUIGroupItem(
                     leading: LetterAvatar(name: c.name, size: 40),
                     title: c.name.isEmpty ? l10n.unknown : c.name,
-                    subtitle: c.numbers.firstOrNull,
+                    subtitle: c.numbers.isEmpty ? null : shownNumber(c.numbers.first),
                     trailing: Icon(
                       Icons.more_vert_rounded,
                       key: _keys.putIfAbsent(c.id, GlobalKey.new),

@@ -46,9 +46,22 @@ is split across four files:
 `CallManager.serialize` adds four fields:
 
 - `formattedNumber` and `location`, from `NumberDisplay.kt`, which uses
-  libphonenumber. The location is the caller's country, for every number (domestic
-  too), since ColorOS shows a place for every caller.
+  libphonenumber. It only ever adds spacing, the number's own country's way: `0300…`
+  stays local and `+92…` stays international, and short codes, USSD and local numbers of
+  an unknown country stay as they came (`formattedNumber` is null). The location is the
+  caller's country, for every number (domestic too), since ColorOS shows a place for
+  every caller.
 - `disconnectCode` and `disconnectLabel`, from `DisconnectCause`.
+
+Every screen shows a number through `shownNumber` (`lib/core/contacts/shown_number.dart`):
+the form its contact was saved in, else the form it came in, spaced. Call-log and contact
+rows arrive already spaced (`formatted`), so nothing is formatted while scrolling. Call,
+copy, match and block with the raw number.
+
+`name` is the saved contact's, else the name the network sent (CNAP). `NetworkNames.kt`
+keeps the latest network name per number, so every Recents row, the keypad and the
+missed-call notification show it (`networkName` on each call-log row, `callerText` in Dart).
+Restricted names, hidden numbers and vault contacts are never kept.
 
 When the last call is removed, its final snapshot stays in `snapshot()` for 2 s
 (`isShowingCalls`). This keeps `InCallActivity` open long enough to show "Line

@@ -165,6 +165,7 @@ object Vault {
             JSONObject().put("id", id).put("name", name).put("numbers", JSONArray(numbers)).put("vcard", vcard),
         )
         save(context, value)
+        NetworkNames.forget(context, numbers)
         sweepCallLog(context, all = true)
         return id
     }

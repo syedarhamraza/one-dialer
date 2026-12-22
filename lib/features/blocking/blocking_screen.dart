@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
 import '../../core/contacts/contacts_repository.dart';
+import '../../core/contacts/shown_number.dart';
 import '../../core/haptics/haptics.dart';
 import '../../theme/one_ui_theme.dart';
 import '../../widgets/cos_dialog.dart';
@@ -323,8 +324,9 @@ class _NumberListScreenState extends State<NumberListScreen> {
       subtitle = null;
     } else {
       final name = ContactsRepository.instance.nameFor(e.number!);
-      title = name ?? e.number!;
-      subtitle = name == null ? null : e.number;
+      final number = shownNumber(e.number!);
+      title = name ?? number;
+      subtitle = name == null ? null : number;
     }
     return ValueListenableBuilder(
       valueListenable: _selected,

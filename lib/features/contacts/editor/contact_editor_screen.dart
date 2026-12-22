@@ -10,6 +10,7 @@ import 'package:intl/intl.dart';
 
 import '../contact_subpages.dart' show accountApp;
 import '../../../core/contacts/contacts_repository.dart';
+import '../../../core/contacts/shown_number.dart';
 import '../../../core/telecom/telecom_bridge.dart';
 import '../../../core/prefs/dialer_prefs.dart';
 import '../../../theme/one_ui_scroll.dart';
@@ -351,7 +352,7 @@ class _ContactEditorScreenState extends State<ContactEditorScreen> {
     final existing = byNumber?.$1 ?? byName;
     if (existing == null) return null;
     return byNumber != null
-        ? context.l10n.alreadySavedAs(byNumber.$2, existing.name)
+        ? context.l10n.alreadySavedAs(shownNumber(byNumber.$2), existing.name)
         : context.l10n.alreadyInContacts(existing.name);
   }
 

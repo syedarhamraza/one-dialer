@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 
+import '../../core/contacts/shown_number.dart';
 import '../../core/telecom/telecom_bridge.dart';
 import '../recents/call_log.dart';
 
@@ -38,13 +39,17 @@ class BlockingRepository {
     final raw = await TelecomBridge.instance.getBlocking();
     rules.value = (blockHidden: raw['blockHidden'] == true, blockNonContacts: raw['blockNonContacts'] == true);
     prefixes.value = [for (final p in raw['prefixes'] as List? ?? const []) p as String];
-    allowed.value = [for (final n in raw['allowed'] as List? ?? const []) n as String];
+    final allowList = [for (final n in raw['allowed'] as List? ?? const []) n as String];
+    await spaceNumbers(allowList);
+    allowed.value = allowList;
     hasScreeningRole.value = await TelecomBridge.instance.hasScreeningRole();
     // isAvailable() only checks the phone user, not our role: reading the list needs the
     // default dialer role, which the user can hand to another app at any time.
     if (!await TelecomBridge.instance.isDefaultDialer() || !await _api.isAvailable()) return;
     try {
-      numbers.value = [for (final p in await _api.getAll()) p.number];
+      final blocked = [for (final p in await _api.getAll()) p.number];
+      await spaceNumbers(blocked);
+      numbers.value = blocked;
     } on PlatformException {
       // Lost the role between the check and the read: keep the last list.
     }

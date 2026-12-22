@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
 import '../../core/contacts/contacts_repository.dart';
+import '../../core/contacts/shown_number.dart';
 import '../../core/haptics/haptics.dart';
 import '../../core/telecom/call_info.dart';
 import '../../core/telecom/telecom_bridge.dart';
@@ -97,14 +98,17 @@ class _ContactHistoryScreenState extends State<ContactHistoryScreen> {
     });
   }
 
-  /// Which number a call used, "Mobile · 03111234567", for a contact with several (as on the
-  /// contact page, unformatted here).
+  /// Which number a call used, "Mobile · 0311 1234567", for a contact with several (as on the
+  /// contact page).
   String? _numberLine(String number) {
     final c = widget.contact;
     if (c.numbers.length < 2) return null;
     final i = c.numbers.indexWhere((n) => numberKey(n) == numberKey(number));
-    if (i < 0) return number;
-    return [labelDisplay(context.l10n, c.labels[i]), c.numbers[i]].where((s) => s.isNotEmpty).join(' · ');
+    if (i < 0) return shownNumber(number);
+    return [
+      labelDisplay(context.l10n, c.labels[i]),
+      ltrNumber(c.shownNumbers[i]),
+    ].where((s) => s.isNotEmpty).join(' · ');
   }
 
   /// "1"/"2" badge, only on dual-SIM phones (as on the contact page).

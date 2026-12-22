@@ -9,6 +9,7 @@ import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/contacts/contacts_repository.dart';
+import '../../core/contacts/shown_number.dart';
 import '../../core/haptics/haptics.dart';
 import '../../core/prefs/dialer_prefs.dart';
 import '../../core/telecom/call_info.dart';
@@ -110,7 +111,7 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
     await _loadFull();
   }
 
-  /// Formats [numbers] for [_display] once per set: the contact may load after the page opens
+  /// Looks up where [numbers] are from ([_display]), once per set: the contact may load after the page opens
   /// (a cold start from another app), and an edit can change its numbers.
   void _describe(List<String> numbers) {
     if (listEquals(_described, numbers)) return;
@@ -465,11 +466,10 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
   String? _numberLine(DialerContact contact, String number) {
     if (contact.numbers.length < 2) return null;
     final i = contact.numbers.indexWhere((n) => numberKey(n) == numberKey(number));
-    if (i < 0) return number;
-    final n = contact.numbers[i];
+    if (i < 0) return shownNumber(number);
     return [
       labelDisplay(context.l10n, contact.labels[i]),
-      _display[n]?.formatted ?? n,
+      ltrNumber(contact.shownNumbers[i]),
     ].where((s) => s.isNotEmpty).join(' · ');
   }
 
@@ -489,7 +489,7 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
                 _display[n]?.location,
                 simLabel,
               ].whereType<String>().where((s) => s.isNotEmpty).join('  |  '),
-              value: _display[n]?.formatted ?? n,
+              value: ltrNumber(contact.shownNumbers[i]),
               tag: contact.numbers.length > 1 && i == contact.primaryIndex ? context.l10n.defaultNumber : null,
               onTap: () => _call(n, _numberKeys[n]!),
               onLongPress: () => _numberMenu(contact, n, _numberKeys[n]!),

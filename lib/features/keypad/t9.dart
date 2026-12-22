@@ -4,11 +4,15 @@
 library;
 
 class T9Entry {
-  const T9Entry({required this.name, required this.numbers, this.id});
+  const T9Entry({required this.name, required this.numbers, this.id, List<String>? shownNumbers})
+    : shownNumbers = shownNumbers ?? numbers;
 
   final String? id;
   final String name;
   final List<String> numbers;
+
+  /// [numbers] as they're shown (spaced), same order.
+  final List<String> shownNumbers;
 }
 
 class T9Match {
@@ -22,7 +26,10 @@ class T9Match {
   /// `[start, end)` of matched characters in [T9Entry.name], for highlighting.
   final (int, int)? nameRange;
 
-  /// `[start, end)` of matched characters in [number].
+  /// [number] as it's shown.
+  String get shown => entry.shownNumbers[entry.numbers.indexOf(number)];
+
+  /// `[start, end)` of matched characters in [shown].
   final (int, int)? numberRange;
 }
 
@@ -133,8 +140,8 @@ List<T9Match> t9Search(String query, Iterable<T9Entry> entries, {int limit = 50}
       (nameMatch.$1 == 0 ? first : other).add(T9Match(entry: entry, number: entry.numbers.first, nameRange: nameMatch));
       continue;
     }
-    for (final number in entry.numbers) {
-      final range = _matchNumber(query, number);
+    for (final (i, number) in entry.numbers.indexed) {
+      final range = _matchNumber(query, entry.shownNumbers[i]);
       if (range != null) {
         byNumber.add(T9Match(entry: entry, number: number, numberRange: range));
         break;

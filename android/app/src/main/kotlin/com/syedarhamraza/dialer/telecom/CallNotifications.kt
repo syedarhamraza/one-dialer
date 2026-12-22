@@ -129,12 +129,7 @@ object CallNotifications {
         val details = call.details
         // Never waits: a photo still being looked up shows when it arrives (photoArrived).
         val photo = callerIcon(context, details.handle?.schemeSpecificPart, wait = false)
-        // Saved contact name first (Telecom looks it up), like the call screen.
-        val caller = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) details.contactDisplayName else null)
-            ?: Vault.nameFor(context, details.handle?.schemeSpecificPart)
-            ?: details.callerDisplayName?.takeIf { it.isNotBlank() }
-            ?: details.handle?.schemeSpecificPart?.takeIf { it.isNotBlank() }
-            ?: res.getString(R.string.unknown)
+        val caller = NetworkNames.caller(context, details) ?: res.getString(R.string.unknown)
 
         val fullScreen = PendingIntent.getActivity(
             context, 0, InCallActivity.intent(context),
@@ -396,10 +391,7 @@ object CallNotifications {
         val state = CallManager.stateOf(call)
         val details = call.details
         val caller = (if (details.hasProperty(Call.Details.PROPERTY_CONFERENCE)) res.getString(R.string.conference_call) else null)
-            ?: (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) details.contactDisplayName else null)
-            ?: Vault.nameFor(context, details.handle?.schemeSpecificPart)
-            ?: details.callerDisplayName?.takeIf { it.isNotBlank() }
-            ?: details.handle?.schemeSpecificPart?.takeIf { it.isNotBlank() }
+            ?: NetworkNames.caller(context, details)
             ?: res.getString(R.string.unknown)
         val open = PendingIntent.getActivity(
             context, 1, InCallActivity.intent(context),

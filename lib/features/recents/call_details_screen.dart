@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/contacts/contacts_repository.dart';
+import '../../core/contacts/shown_number.dart';
 import '../../core/prefs/dialer_prefs.dart';
 import '../../core/telecom/telecom_bridge.dart';
 import '../../theme/one_ui_scroll.dart';
@@ -65,6 +66,7 @@ class CallDetailsScreen extends StatelessWidget {
                         if (!c.isPrivate && callerKey(c) == key) c,
                     ];
               final name = callerName(context.l10n, call);
+              final number = shownNumber(call.number, call.formatted);
               final isContact = ContactsRepository.instance.nameFor(call.number) != null;
               return CustomScrollView(
                 physics: const OneUIScrollPhysics(),
@@ -98,10 +100,10 @@ class CallDetailsScreen extends StatelessWidget {
                               textAlign: TextAlign.center,
                               style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w600, letterSpacing: -0.4),
                             ),
-                            if (name != call.number && !call.isPrivate) ...[
+                            if (name != number && !call.isPrivate) ...[
                               const SizedBox(height: 4),
                               Text(
-                                call.number,
+                                number,
                                 textAlign: TextAlign.center,
                                 style: TextStyle(fontSize: 15, color: context.palette.textSecondary),
                               ),

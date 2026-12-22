@@ -18,6 +18,7 @@ object CallLogSource {
     private val PROJECTION = arrayOf(
         Calls._ID, Calls.NUMBER, Calls.CACHED_NAME, Calls.TYPE, Calls.DATE, Calls.DURATION,
         Calls.PHONE_ACCOUNT_COMPONENT_NAME, Calls.PHONE_ACCOUNT_ID, Calls.NUMBER_PRESENTATION, Calls.NEW, Calls.FEATURES,
+        Calls.COUNTRY_ISO,
     )
 
     /**
@@ -93,12 +94,12 @@ object CallLogSource {
     }
 
     /**
-     * Starts loading the files [rememberVonr] and [rememberCnap] write when a call ends, on
+     * Starts loading the files [rememberVonr] and [NetworkNames] write during a call, on
      * Android's own loader thread: their edit() on the main thread waited seconds on slow phones.
      */
     fun preload(context: Context) {
         context.getSharedPreferences(VONR_FILE, Context.MODE_PRIVATE)
-        context.getSharedPreferences(CNAP_FILE, Context.MODE_PRIVATE)
+        NetworkNames.preload(context)
     }
 
     private const val VONR_FILE = "vonr_calls"
@@ -115,18 +116,17 @@ object CallLogSource {
         edit.apply()
     }
 
-    private const val CNAP_FILE = "cnap_names"
-
-    /**
-     * Keeps the carrier's caller name (CNAP) for the call created at [createdAt]: the call log
-     * has no column for it, so [query] matches it by time for rows without a cached name.
-     */
-    fun rememberCnap(context: Context, createdAt: Long, name: String) {
-        val prefs = context.getSharedPreferences(CNAP_FILE, Context.MODE_PRIVATE)
-        val edit = prefs.edit().putString("$createdAt", name)
-        // shortcut: keeps the newest 500 (the log's LIMIT); older rows fall back to the number.
-        prefs.all.keys.mapNotNull { it.toLongOrNull() }.sortedDescending().drop(LIMIT - 1).forEach { edit.remove("$it") }
-        edit.apply()
+    /** When each call since [since] was and its number (blank when hidden), for [NetworkNames]' move from times to numbers. */
+    internal fun numbersSince(context: Context, since: Long): List<Pair<Long, String>> {
+        val out = mutableListOf<Pair<Long, String>>()
+        context.contentResolver.query(
+            readUri, arrayOf(Calls.DATE, Calls.NUMBER, Calls.NUMBER_PRESENTATION), "${Calls.DATE} >= ?", arrayOf("$since"), null,
+        )?.use { c ->
+            while (c.moveToNext()) {
+                out += c.getLong(0) to if (c.getInt(2) == Calls.PRESENTATION_ALLOWED) c.getString(1).orEmpty() else ""
+            }
+        }
+        return out
     }
 
     /** Newest first. `simId` matches the ids `CallBridge.getSims` returns. */
@@ -146,8 +146,8 @@ object CallLogSource {
         val ordinary = if (uri == Calls.CONTENT_URI) null else ordinaryIds(context)
         val labels = mutableMapOf<String, String?>()
         val vonrTimes = context.getSharedPreferences(VONR_FILE, Context.MODE_PRIVATE).all.keys.mapNotNull { it.toLongOrNull() }
-        val cnapNames = context.getSharedPreferences(CNAP_FILE, Context.MODE_PRIVATE).all
-            .mapNotNull { (k, v) -> k.toLongOrNull()?.let { at -> (v as? String)?.let { at to it } } }
+        val networkNames = NetworkNames.all(context)
+        NumberDisplay.refresh(context)
         context.contentResolver.query(uri, PROJECTION, args, null)?.use { c ->
             while (c.moveToNext()) {
                 val component = c.getString(6)
@@ -162,16 +162,22 @@ object CallLogSource {
                         }.getOrNull()
                     }
                 }
+                val number = c.getString(1).orEmpty()
+                val simId = if (component != null && accountId != null) "$component|$accountId" else null
                 rows += mapOf(
                     "id" to c.getLong(0),
-                    "number" to c.getString(1).orEmpty(),
-                    // Telecom's cached contact name, else the carrier's CNAP name seen live.
-                    "name" to (c.getString(2)?.takeIf { it.isNotBlank() }
-                        ?: cnapNames.firstOrNull { abs(it.first - c.getLong(4)) < 5_000 }?.second),
+                    "number" to number,
+                    "formatted" to NumberDisplay.of(context, number, simId, c.getString(11).orEmpty())?.formatted,
+                    // The contact's name when the call was logged; Android never updates it. For a contact
+                    // without a name that's just the number, unspaced.
+                    "name" to c.getString(2)?.takeIf { name ->
+                        name.isNotBlank() && (name.any(Char::isLetter) || NumberKey.of(name) != NumberKey.of(number))
+                    },
+                    "networkName" to if (c.getInt(8) == Calls.PRESENTATION_ALLOWED) networkNames[NumberKey.of(number)] else null,
                     "type" to typeName(c.getInt(3)),
                     "date" to c.getLong(4),
                     "duration" to c.getLong(5),
-                    "simId" to if (component != null && accountId != null) "$component|$accountId" else null,
+                    "simId" to simId,
                     "presentation" to presentationName(c.getInt(8)),
                     "isNew" to (c.getInt(9) == 1),
                     "video" to (c.getInt(10) and Calls.FEATURES_VIDEO != 0),
@@ -216,18 +222,31 @@ object CallLogSource {
         )
     }
 
-    /** Unseen missed calls, newest first: (number, cached name) pairs. */
-    fun unseenMissed(context: Context): List<Triple<String, String?, Long>> {
+    /** [caller]: who it was, as Recents shows them; blank when hidden. */
+    data class Missed(val number: String, val caller: String, val date: Long)
+
+    /** Unseen missed calls, newest first. */
+    fun unseenMissed(context: Context): List<Missed> {
         fixBlocked(context)
         Vault.sweepCallLog(context)
-        val out = mutableListOf<Triple<String, String?, Long>>()
+        val out = mutableListOf<Missed>()
+        val networkNames = NetworkNames.all(context)
+        NumberDisplay.refresh(context)
         context.contentResolver.query(
             readUri,
-            arrayOf(Calls.NUMBER, Calls.CACHED_NAME, Calls.DATE),
+            arrayOf(Calls.NUMBER, Calls.CACHED_NAME, Calls.DATE, Calls.PHONE_ACCOUNT_COMPONENT_NAME, Calls.PHONE_ACCOUNT_ID, Calls.NUMBER_PRESENTATION),
             "${Calls.TYPE} = ? AND ${Calls.NEW} = 1",
             arrayOf(Calls.MISSED_TYPE.toString()),
             "${Calls.DATE} DESC",
-        )?.use { c -> while (c.moveToNext()) out += Triple(c.getString(0).orEmpty(), c.getString(1), c.getLong(2)) }
+        )?.use { c ->
+            while (c.moveToNext()) {
+                val number = c.getString(0).orEmpty()
+                // Just logged, so the contact's name is still current.
+                val caller = c.getString(1)?.takeIf { it.isNotBlank() }
+                    ?: if (c.getInt(5) == Calls.PRESENTATION_ALLOWED) networkNames[NumberKey.of(number)] ?: number else ""
+                out += Missed(number, NetworkNames.shown(context, caller, "${c.getString(3)}|${c.getString(4)}"), c.getLong(2))
+            }
+        }
         return out
     }
 

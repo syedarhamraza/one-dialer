@@ -62,6 +62,7 @@ class DialerInCallService : InCallService() {
         // A crash mid-announcement can't leave the ring volume lowered.
         CallAnnouncer.restoreVolume(this)
         CallLogSource.preload(this)
+        NumberDisplay.preload(this)
         // Telecom binds before the first call: load Flutter's native library and snapshot in the
         // background now, so building the call screen's engine on a cold process waits less.
         FlutterInjector.instance().flutterLoader().startInitialization(applicationContext)
