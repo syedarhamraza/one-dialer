@@ -106,6 +106,7 @@ void main() {
     'dialing': () => const DialingSettingsScreen(),
     'sims': () => const SimSettingsScreen(),
     'keypad-settings': () => const KeypadSettingsScreen(),
+    'copied-numbers': () => const CopiedNumbersScreen(),
     'incoming': () => const IncomingCallRemindersScreen(),
     'announce': () => const AnnounceCallsScreen(),
     'answer-buttons': () => const AnswerButtonsScreen(),
