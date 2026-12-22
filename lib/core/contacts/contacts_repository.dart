@@ -23,6 +23,7 @@ class DialerContact extends T9Entry {
     required String super.id,
     required super.name,
     required super.numbers,
+    super.shownNumbers,
     required this.labels,
     this.isFavorite = false,
     this.primaryIndex = -1,
@@ -58,9 +59,21 @@ class DialerContact extends T9Entry {
   /// The number to call without asking: the default, or the only number. Null means ask.
   String? get callNumber => primaryIndex >= 0 ? numbers[primaryIndex] : (numbers.length == 1 ? numbers.single : null);
 
+  /// [number] (in any form) as this contact's is shown; null when it isn't one of [numbers].
+  String? shownFor(String number) {
+    final key = numberKey(number);
+    final i = numbers.indexWhere((n) => numberKey(n) == key);
+    if (i >= 0) return shownNumbers[i];
+    // Android matched the caller to this contact though the keys differ ([ContactsRepository.lookUp]).
+    return numbers.length == 1 ? shownNumbers.single : null;
+  }
+
   @override
   String get id => super.id!;
 }
+
+/// One phone row of a contact; [shown] is [number] spaced.
+typedef _PhoneRow = ({String number, String shown, String label, bool isPrimary});
 
 /// Device contacts, kept fresh while the app runs.
 class ContactsRepository {
@@ -81,6 +94,9 @@ class ContactsRepository {
   final ValueNotifier<int> revision = ValueNotifier(0);
   StreamSubscription<void>? _changes;
   Map<String, DialerContact> _byNumber = const {};
+
+  /// Contacts can be asked: read, or shown from the last run's copy.
+  bool get loaded => _answered || contacts.value.isNotEmpty;
 
   /// False until READ_CONTACTS is granted.
   final ValueNotifier<bool> hasAccess = ValueNotifier(true);
@@ -186,7 +202,8 @@ class ContactsRepository {
     }();
   }
 
-  /// The calls ended: the next call looks its callers up again, so an edited contact turns up.
+  /// A new call after the last ones ended: it looks its callers up again, so an edited contact
+  /// turns up.
   void forgetCallers() {
     _lookupRound++;
     _lookups.clear();
@@ -272,8 +289,8 @@ class ContactsRepository {
     }
   }();
 
-  /// The call screen's engine never reloads, so it forgets photos between calls instead: a changed
-  /// photo turns up on the next call, and photos of everyone who ever rang don't pile up while the
+  /// The call screen's engine never reloads, so it forgets photos as the next call starts: a
+  /// changed photo turns up then, and photos of everyone who ever rang don't pile up while the
   /// phone app's process lives (days).
   void forgetPhotos() {
     _fullPhotos.clear();
@@ -341,9 +358,11 @@ class ContactsRepository {
     for (final r in rows) {
       final phones = _uniquePhones([
         for (final p in (r[6] as List).cast<List<Object?>>())
-          Phone(
+          (
             number: p[0] as String,
-            label: Label(PhoneLabel.values.asNameMap()[p[1]] ?? PhoneLabel.custom, p[2] as String?),
+            // Rows saved before numbers came spaced have no such column.
+            shown: p.elementAtOrNull(4) as String? ?? p[0] as String,
+            label: _label(Label(PhoneLabel.values.asNameMap()[p[1]] ?? PhoneLabel.custom, p[2] as String?)),
             isPrimary: p[3] == true,
           ),
       ]);
@@ -351,7 +370,9 @@ class ContactsRepository {
       final photoKnown = r.length > 9;
       final photoId = photoKnown ? r[8] as int? : null;
       final display = (r[1] as String?)?.trim() ?? '';
-      final fallback = display.isNotEmpty ? display : (phones.isEmpty ? '' : phones.first.number);
+      // Android names a contact without a name by its number, as saved.
+      final byNumber = phones.where((p) => display.isEmpty || p.number.trim() == display).firstOrNull;
+      final fallback = byNumber?.shown ?? display;
       if (fallback.isEmpty) continue;
       final (name, sortKey) = displayNames(
         first: r[2] as String?,
@@ -367,9 +388,10 @@ class ContactsRepository {
           name: name,
           sortKey: sortKey,
           numbers: [for (final p in phones) p.number],
-          labels: [for (final p in phones) _label(p.label)],
+          shownNumbers: [for (final p in phones) p.shown],
+          labels: [for (final p in phones) p.label],
           isFavorite: r[5] == true,
-          primaryIndex: phones.indexWhere((p) => p.isPrimary ?? false),
+          primaryIndex: phones.indexWhere((p) => p.isPrimary),
           accounts: (r[7] as List).cast<String>(),
           photoId: photoId,
           photoKey: !photoKnown ? null : (photoId == null ? '' : '$photoId@${r[9]}'),
@@ -410,6 +432,7 @@ class ContactsRepository {
         id: keep.id,
         name: keep.name,
         numbers: [...keep.numbers, for (final j in extra) other.numbers[j]],
+        shownNumbers: [...keep.shownNumbers, for (final j in extra) other.shownNumbers[j]],
         labels: [...keep.labels, for (final j in extra) other.labels[j]],
         isFavorite: keep.isFavorite || other.isFavorite,
         primaryIndex: keep.primaryIndex,
@@ -470,6 +493,7 @@ class ContactsRepository {
           x.primaryIndex != y.primaryIndex ||
           x.photoKey != y.photoKey ||
           !listEquals(x.numbers, y.numbers) ||
+          !listEquals(x.shownNumbers, y.shownNumbers) ||
           !listEquals(x.labels, y.labels)) {
         return false;
       }
@@ -512,13 +536,20 @@ class ContactsRepository {
     contacts.value = entries;
   }
 
-  /// Linked accounts (Google, WhatsApp, ...) each carry a copy of the same number; keep one.
-  static List<Phone> _uniquePhones(List<Phone> phones) {
-    final seen = <String>{};
-    return [
-      for (final p in phones)
-        if (seen.add(numberKey(p.number))) p,
-    ];
+  /// Linked accounts (Google, WhatsApp, ...) each carry a copy of the same number; keep one. Chat
+  /// apps write theirs as "+92…" whatever was saved, so a copy without the + is the one somebody typed.
+  static List<_PhoneRow> _uniquePhones(List<_PhoneRow> phones) {
+    final kept = <String, _PhoneRow>{};
+    for (final p in phones) {
+      final first = kept[numberKey(p.number)];
+      if (first == null) {
+        kept[numberKey(p.number)] = p;
+      } else if (first.number.trimLeft().startsWith('+') && !p.number.trimLeft().startsWith('+')) {
+        // The default stays the first copy's: setDefaultNumber marks that one.
+        kept[numberKey(p.number)] = (number: p.number, shown: p.shown, label: p.label, isPrimary: first.isPrimary);
+      }
+    }
+    return kept.values.toList();
   }
 
   static String _label(Label<PhoneLabel> label) {

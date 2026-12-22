@@ -17,6 +17,10 @@ import java.util.concurrent.CopyOnWriteArraySet
 /** Sent when an ended call was still listed after Telecom should have removed it; one Crashlytics issue. */
 class LeftoverEndedCall(message: String) : Exception(message)
 
+/** The SIM (or other account) a call uses, in the form `CallBridge.getSims` and the call log's rows use. */
+internal val Call.Details.simId: String?
+    get() = accountHandle?.let { "${it.componentName.flattenToString()}|${it.id}" }
+
 /**
  * Single source of truth for the calls Telecom has handed to [DialerInCallService].
  * Everything runs on the main thread (Telecom delivers callbacks there).
@@ -43,6 +47,7 @@ object CallManager {
 
         override fun onDetailsChanged(call: Call, details: Call.Details) {
             if (isVonr(details)) vonr += call
+            service?.let { NetworkNames.remember(it, details) }
             // Back to voice: the camera and video surfaces go (the call screen asks again if video returns).
             if (android.telecom.VideoProfile.isAudioOnly(details.videoState)) VideoCalls.dropSurfaces(call)
             videoSpeaker(call)
@@ -123,6 +128,7 @@ object CallManager {
         reportLeftover(stale, trigger, added)
         stale.forEach { c ->
             c.unregisterCallback(callback)
+            service?.let { NetworkNames.remember(it, c.details) }
             VideoCalls.release(c)
             speakerForVideo.remove(c)
             vonr.remove(c)
@@ -170,6 +176,7 @@ object CallManager {
         ids[call] = id
         lastState[call] = stateOf(call)
         call.registerCallback(callback)
+        service?.let { NetworkNames.remember(it, call.details) }
         VideoCalls.track(call)
         notifyChanged()
         return id
@@ -180,9 +187,7 @@ object CallManager {
         VideoCalls.release(call)
         speakerForVideo.remove(call)
         if (vonr.remove(call) || isVonr(call.details)) service?.let { CallLogSource.rememberVonr(it, call.details.creationTimeMillis) }
-        call.details.takeIf { it.callerDisplayNamePresentation == TelecomManager.PRESENTATION_ALLOWED }
-            ?.callerDisplayName?.trim()?.takeIf { it.isNotEmpty() }
-            ?.let { name -> service?.let { CallLogSource.rememberCnap(it, call.details.creationTimeMillis, name) } }
+        service?.let { NetworkNames.remember(it, call.details) }
         lastState.remove(call)
         val digits = typed.remove(call)?.toString()
         val id = ids.remove(call)?.also { calls.remove(it) }
@@ -242,11 +247,8 @@ object CallManager {
     private fun serialize(id: String, call: Call): Map<String, Any?> {
         val details = call.details
         val number = details.handle?.schemeSpecificPart
-        // A vault contact isn't in Android's contacts, so Telecom has no name for it.
-        val saved = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) details.contactDisplayName else null)
-            ?: service?.let { Vault.nameFor(it, number) }
-        val name = saved ?: details.callerDisplayName
-        val display = service?.let { NumberDisplay.of(it, number) }
+        val name = service?.let { NetworkNames.saved(it, details) } ?: NetworkNames.of(details)
+        val display = service?.let { NumberDisplay.ofCall(it, number, details.simId) }
         return mapOf(
             "id" to id,
             "number" to number,
@@ -264,7 +266,7 @@ object CallManager {
             "canMerge" to (call.conferenceableCalls.isNotEmpty() ||
                 details.can(Call.Details.CAPABILITY_MERGE_CONFERENCE)),
             "canSwap" to details.can(Call.Details.CAPABILITY_SWAP_CONFERENCE),
-            "simId" to details.accountHandle?.let { "${it.componentName.flattenToString()}|${it.id}" },
+            "simId" to details.simId,
             "isHd" to details.hasProperty(Call.Details.PROPERTY_HIGH_DEF_AUDIO),
             "isWifi" to details.hasProperty(Call.Details.PROPERTY_WIFI),
             // The network carrying the call right now: 4G (VoLTE) or 5G (VoNR); Wi-Fi and 3G get no mark.

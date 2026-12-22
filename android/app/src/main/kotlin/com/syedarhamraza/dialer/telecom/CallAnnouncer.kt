@@ -194,9 +194,7 @@ object CallAnnouncer {
         engine.setLanguage(locale)
         val details = ringing.details
         val name = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) details.contactDisplayName else null)
-            ?: details.callerDisplayName?.takeIf {
-                it.isNotBlank() && details.callerDisplayNamePresentation == TelecomManager.PRESENTATION_ALLOWED
-            }
+            ?: NetworkNames.of(details)
         val number = details.handle?.schemeSpecificPart
             ?.takeIf { it.isNotBlank() && details.handlePresentation == TelecomManager.PRESENTATION_ALLOWED }
             // Digit by digit, not "three billion…".

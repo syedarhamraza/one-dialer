@@ -10,6 +10,7 @@ import 'package:intl/intl.dart';
 
 import '../contact_subpages.dart' show accountApp;
 import '../../../core/contacts/contacts_repository.dart';
+import '../../../core/contacts/shown_number.dart';
 import '../../../core/telecom/telecom_bridge.dart';
 import '../../../core/prefs/dialer_prefs.dart';
 import '../../../theme/one_ui_scroll.dart';
@@ -18,11 +19,12 @@ import '../../../widgets/cos_dialog.dart';
 import '../../../widgets/letter_avatar.dart';
 import '../../../widgets/rise_route.dart';
 import '../../../widgets/one_ui_toast.dart';
-import '../../../widgets/call_glass.dart';
+import '../../../widgets/round_header_controls.dart';
 import '../../../widgets/one_ui_date_wheel.dart';
 import '../../../widgets/one_ui_floating_menu.dart';
 import '../../../widgets/one_ui_floating_modal.dart';
 import '../../../widgets/press_glow.dart';
+import '../../photo_crop/photo_crop_screen.dart';
 import 'contact_form.dart';
 import 'editor_widgets.dart';
 import '../../../l10n/l10n.dart';
@@ -350,7 +352,7 @@ class _ContactEditorScreenState extends State<ContactEditorScreen> {
     final existing = byNumber?.$1 ?? byName;
     if (existing == null) return null;
     return byNumber != null
-        ? context.l10n.alreadySavedAs(byNumber.$2, existing.name)
+        ? context.l10n.alreadySavedAs(shownNumber(byNumber.$2), existing.name)
         : context.l10n.alreadyInContacts(existing.name);
   }
 
@@ -508,22 +510,6 @@ class _ContactEditorScreenState extends State<ContactEditorScreen> {
 
   /// ColorOS's top bar: Cancel | title | Done, as plain call-glass pills; a disabled Done is dimmed.
   Widget _header({required bool canSave}) {
-    Widget pill(String label, VoidCallback? onPressed) => CallGlass(
-      radius: 24,
-      child: TextButton(
-        onPressed: onPressed,
-        style: TextButton.styleFrom(
-          foregroundColor: context.palette.textPrimary,
-          disabledForegroundColor: context.palette.textTertiary,
-          minimumSize: const Size(0, 48),
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          shape: const StadiumBorder(),
-        ),
-        child: Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-      ),
-    );
-
     return Padding(
       padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 8, 16, 8),
       // Laid out at the top buttons size, then drawn at it.
@@ -533,12 +519,12 @@ class _ContactEditorScreenState extends State<ContactEditorScreen> {
           child: SizedBox(
             height: 48,
             child: NavigationToolbar(
-              leading: pill(context.l10n.cancel, _requestLeave),
+              leading: HeaderTextPill(label: context.l10n.cancel, onTap: _requestLeave),
               middle: Text(
                 _isNew ? context.l10n.newContact : context.l10n.editContact,
                 style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: context.palette.textPrimary),
               ),
-              trailing: pill(context.l10n.done, canSave ? _save : null),
+              trailing: HeaderTextPill(label: context.l10n.done, onTap: canSave ? _save : null),
               middleSpacing: 12,
             ),
           ),
@@ -703,17 +689,19 @@ class _ContactEditorScreenState extends State<ContactEditorScreen> {
       );
       return;
     }
-    final Uint8List? bytes;
+    final Uint8List? picked;
     try {
-      bytes = choice == 'camera' ? await TelecomBridge.instance.takePhoto() : await TelecomBridge.instance.pickPhoto();
+      picked = choice == 'camera' ? await TelecomBridge.instance.takePhoto() : await TelecomBridge.instance.pickPhoto();
     } on PlatformException {
       if (mounted) OneUIToast.show(context, context.l10n.couldNotOpenCamera);
       return;
     }
-    if (bytes != null && _active) {
+    if (picked == null || !mounted) return;
+    final photo = await cropPhoto(context, picked, aspect: 1, max: 720, guide: CropGuide.avatar);
+    if (photo != null && _active) {
       setState(
         () => _form!
-          ..newPhoto = bytes
+          ..newPhoto = photo
           ..photoRemoved = false,
       );
     }

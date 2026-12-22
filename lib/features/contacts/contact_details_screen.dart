@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
@@ -8,6 +9,7 @@ import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/contacts/contacts_repository.dart';
+import '../../core/contacts/shown_number.dart';
 import '../../core/haptics/haptics.dart';
 import '../../core/prefs/dialer_prefs.dart';
 import '../../core/telecom/call_info.dart';
@@ -64,11 +66,17 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
   String? _ringtone; // the custom ringtone's name; null follows the system
   Map<String, ({String? formatted, String? location})> _display = const {}; // number → grouped + country
 
+  /// The contact's ID, which Android changes when it re-links the contact (an edit such as a new
+  /// photo, a sync, another app's entry for the same person); [_lookupKey] finds it again.
+  late String _id = widget.contactId;
+  String? _lookupKey;
+  bool _reloading = false;
+
   @override
   void initState() {
     super.initState();
     ContactsRepository.instance.revision.addListener(_loadFull);
-    CallBackgrounds.instance.load(widget.contactId);
+    CallBackgrounds.instance.load(_id);
     _load();
   }
 
@@ -82,12 +90,12 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
     // Together, so the page rebuilds once, early in its slide-in.
     final (sims, simId, apps, videoApps, canMeet, raw, ringtone) = await (
       _bridge.getSims(),
-      DialerPrefs.instance.contactSim(widget.contactId),
-      _bridge.getMessagingApps(widget.contactId),
-      _bridge.getVideoApps(widget.contactId),
+      DialerPrefs.instance.contactSim(_id),
+      _bridge.getMessagingApps(_id),
+      _bridge.getVideoApps(_id),
       _bridge.canMeetCall(),
-      _bridge.getRawContacts(widget.contactId),
-      _bridge.getRingtoneTitle(widget.contactId),
+      _bridge.getRawContacts(_id),
+      _bridge.getRingtoneTitle(_id),
     ).wait;
     if (!mounted) return;
     setState(() {
@@ -103,7 +111,7 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
     await _loadFull();
   }
 
-  /// Formats [numbers] for [_display] once per set: the contact may load after the page opens
+  /// Looks up where [numbers] are from ([_display]), once per set: the contact may load after the page opens
   /// (a cold start from another app), and an edit can change its numbers.
   void _describe(List<String> numbers) {
     if (listEquals(_described, numbers)) return;
@@ -128,19 +136,33 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
 
   Future<void> _openApp(Map<Object?, Object?> app) async {
     final opened = await _bridge
-        .openContactData(
-          contactId: widget.contactId,
-          dataId: app['dataId'] as int?,
-          mimeType: app['mimeType']! as String,
-        )
+        .openContactData(contactId: _id, dataId: app['dataId'] as int?, mimeType: app['mimeType']! as String)
         .catchError((Object _) => false, test: (e) => e is PlatformException);
     if (!opened && mounted) OneUIToast.show(context, context.l10n.couldNotOpenApp);
   }
 
   /// Reloads all fields (after editing, the repository notifies).
   Future<void> _loadFull() async {
-    final full = await FlutterContacts.get(widget.contactId, properties: ContactProperties.all);
-    if (mounted) setState(() => _full = full);
+    if (!mounted) return;
+    setState(() => _reloading = true);
+    var full = await FlutterContacts.get(_id, properties: ContactProperties.all);
+    final key = _lookupKey;
+    if (full == null && key != null) {
+      full = await FlutterContacts.get(key, properties: ContactProperties.all, androidLookup: true);
+      if (full?.id case final id? when id != _id && mounted) {
+        // Re-linked under a new ID: follow it, and reload what's keyed by it.
+        _id = id;
+        CallBackgrounds.instance.load(id);
+        unawaited(_load());
+      }
+    }
+    _lookupKey = full?.android?.identifiers?.lookupKey ?? key;
+    if (mounted) {
+      setState(() {
+        _full = full;
+        _reloading = false;
+      });
+    }
   }
 
   /// The SIM menu pops from what was tapped: the Call tile, or that number's row.
@@ -254,7 +276,7 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
     );
     final choice = picked; // set from the menu's callback
     if (choice == null) return;
-    await DialerPrefs.instance.setContactSim(widget.contactId, choice.$1);
+    await DialerPrefs.instance.setContactSim(_id, choice.$1);
     if (mounted) setState(() => _simId = choice.$1);
   }
 
@@ -268,7 +290,9 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
     return ValueListenableBuilder<List<DialerContact>>(
       valueListenable: repo.contacts,
       builder: (context, all, _) {
-        final contact = all.where((c) => c.id == widget.contactId).firstOrNull;
+        final contact = all.where((c) => c.id == _id).firstOrNull;
+        // While the page looks for a re-linked contact, it stays blank instead of flashing this.
+        if (contact == null && _reloading) return const Scaffold();
         if (contact == null) {
           // Deleted, unlinked into another contact, or lost its numbers.
           return Scaffold(
@@ -442,11 +466,10 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
   String? _numberLine(DialerContact contact, String number) {
     if (contact.numbers.length < 2) return null;
     final i = contact.numbers.indexWhere((n) => numberKey(n) == numberKey(number));
-    if (i < 0) return number;
-    final n = contact.numbers[i];
+    if (i < 0) return shownNumber(number);
     return [
       labelDisplay(context.l10n, contact.labels[i]),
-      _display[n]?.formatted ?? n,
+      ltrNumber(contact.shownNumbers[i]),
     ].where((s) => s.isNotEmpty).join(' · ');
   }
 
@@ -466,7 +489,7 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
                 _display[n]?.location,
                 simLabel,
               ].whereType<String>().where((s) => s.isNotEmpty).join('  |  '),
-              value: _display[n]?.formatted ?? n,
+              value: ltrNumber(contact.shownNumbers[i]),
               tag: contact.numbers.length > 1 && i == contact.primaryIndex ? context.l10n.defaultNumber : null,
               onTap: () => _call(n, _numberKeys[n]!),
               onLongPress: () => _numberMenu(contact, n, _numberKeys[n]!),

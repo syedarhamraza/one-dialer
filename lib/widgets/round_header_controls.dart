@@ -36,6 +36,31 @@ class RoundIconButton extends StatelessWidget {
   }
 }
 
+/// A header's text button (Cancel, Done) as a plain call-glass pill; dimmed without [onTap].
+class HeaderTextPill extends StatelessWidget {
+  const HeaderTextPill({super.key, required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => CallGlass(
+    radius: 24,
+    child: TextButton(
+      onPressed: onTap,
+      style: TextButton.styleFrom(
+        foregroundColor: context.palette.textPrimary,
+        disabledForegroundColor: context.palette.textTertiary,
+        minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        shape: const StadiumBorder(),
+      ),
+      child: Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+    ),
+  );
+}
+
 /// Segmented tabs in a grey pill (All | Missed), the selected one on a lighter thumb that
 /// moves like ColorOS 17's (see [thumbAt]).
 class FilterTabs extends StatefulWidget {

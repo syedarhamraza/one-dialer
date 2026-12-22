@@ -25,6 +25,19 @@ class Changelog {
 
   static const List<ChangelogEntry> entries = [
     ChangelogEntry(
+      version: '1.3.2',
+      date: 'Dec 2026',
+      changes: [
+        'Video calls: drag your camera to any corner; screen stays on',
+        'Call screen: cleaner caller info, smoother keypad fade, clearer hold card',
+        'Light mode: better frosted glass buttons and readable Support card',
+        'Keypad: keeps digits during calls; supports OEM dialer codes',
+        'realme: answered calls can stay in Live Alerts',
+        'Unified popup style for call notes & updated feedback email',
+        'Fixes: lock-screen incoming calls on more phones; Send message on ColorOS/realme',
+      ],
+    ),
+    ChangelogEntry(
       version: '1.3.1',
       date: 'Dec 2026',
       changes: [

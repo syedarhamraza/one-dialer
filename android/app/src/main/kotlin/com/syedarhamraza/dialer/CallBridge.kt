@@ -88,7 +88,7 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
     var roleRequester: ((String, MethodChannel.Result) -> Unit)? = null
 
     /** Set by [MainActivity]: opens the photo picker; the result is JPEG bytes or null. */
-    var photoPicker: ((Int, MethodChannel.Result) -> Unit)? = null
+    var photoPicker: ((MethodChannel.Result) -> Unit)? = null
     var photoTaker: ((MethodChannel.Result) -> Unit)? = null
 
     /** Set by [MainActivity]: picks a .vcf file; the result is its text or null. */
@@ -273,6 +273,7 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
                 ContactExtras.ringtoneTitle(context, call.argument<String>("contactId")!!)
             }
             "describeNumbers" -> inBackground(result) {
+                NumberDisplay.refresh(context)
                 call.argument<List<String>>("numbers").orEmpty().map { n ->
                     NumberDisplay.of(context, n).let { mapOf("formatted" to it?.formatted, "location" to it?.location) }
                 }
@@ -281,6 +282,7 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
                 com.syedarhamraza.dialer.telecom.NumberKey.home()?.let { mapOf("code" to it.code, "trunk" to it.trunk) },
             )
             "newClipboardText" -> result.success(newClipboardText())
+            "peekClipboard" -> result.success(peekClipboard())
             "formatAsYouType" -> result.success(NumberDisplay.asYouType(context, call.argument<String>("number").orEmpty()))
             "setRingtone" -> inBackground(result) {
                 ContactExtras.setRingtone(context, call.argument<String>("contactId")!!, call.argument<String>("uri"))
@@ -318,10 +320,18 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
                 AutoBackup.runIfDue(context)
                 result.success(AutoBackup.status(context))
             }
-            "pickPhoto" -> photoPicker?.invoke(call.argument<Int>("max") ?: 720, result)
+            "pickPhoto" -> photoPicker?.invoke(result)
                 ?: result.error("NO_ACTIVITY", "Photos can only be picked from the main screen", null)
             "takePhoto" -> photoTaker?.invoke(result)
                 ?: result.error("NO_ACTIVITY", "Photos can only be picked from the main screen", null)
+            "cropPhoto" -> inBackground(result) {
+                PhotoCrop.crop(
+                    call.argument<ByteArray>("photo")!!,
+                    call.argument<Double>("left")!!, call.argument<Double>("top")!!,
+                    call.argument<Double>("right")!!, call.argument<Double>("bottom")!!,
+                    call.argument<Int>("turns")!!, call.argument<Int>("width")!!, call.argument<Int>("height")!!,
+                )
+            }
             "getQuickReplies" -> result.success(com.syedarhamraza.dialer.telecom.QuickReplies.read(context))
             "setQuickReplies" -> {
                 com.syedarhamraza.dialer.telecom.QuickReplies.write(context, call.argument<List<String>>("replies").orEmpty())
@@ -801,16 +811,45 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
     /**
      * The clipboard's text, only the first time each copy is seen (by its timestamp, kept across
      * launches), so Android 12+'s "pasted" toast shows once per copy. Null otherwise, or without focus.
+     * Android refusing is left to Dart, which reports it.
      */
-    private fun newClipboardText(): String? = runCatching {
+    private fun newClipboardText(): String? {
         val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
         val description = clipboard.primaryClipDescription ?: return null
         if (!description.hasMimeType("text/*")) return null
         val prefs = context.getSharedPreferences("keypad_clipboard", Context.MODE_PRIVATE)
         if (prefs.getLong("seen", 0) == description.timestamp) return null
         prefs.edit().putLong("seen", description.timestamp).apply()
-        clipboard.primaryClip?.getItemAt(0)?.text?.toString()
-    }.getOrNull()
+        return clipboard.primaryClip?.getItemAt(0)?.text?.toString()
+    }
+
+    /**
+     * What's on the clipboard without reading it, so Android shows no "pasted" toast: when it was
+     * copied (`at`), whether [newClipboardText] already read it (`used`), and whether Android found
+     * a phone number in it (`phone`; null when it can't say, as before Android 12). Null for
+     * anything not worth offering: no text, marked sensitive, or copied over an hour ago.
+     */
+    private fun peekClipboard(): Map<String, Any?>? {
+        val description = context.getSystemService(android.content.ClipboardManager::class.java)
+            .primaryClipDescription ?: return null
+        if (!description.hasMimeType("text/*")) return null
+        // ClipDescription.EXTRA_IS_SENSITIVE, a constant only since Android 13; apps set it on older ones too.
+        if (description.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true) return null
+        // Android 13+ clears the clipboard itself after about as long.
+        if (System.currentTimeMillis() - description.timestamp > 60 * 60 * 1000L) return null
+        val seen = context.getSharedPreferences("keypad_clipboard", Context.MODE_PRIVATE).getLong("seen", 0)
+        val labelled = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S &&
+            description.classificationStatus == android.content.ClipDescription.CLASSIFICATION_COMPLETE
+        return mapOf(
+            "at" to description.timestamp,
+            "used" to (seen == description.timestamp),
+            "phone" to if (labelled) {
+                description.getConfidenceScore(android.view.textclassifier.TextClassifier.TYPE_PHONE) > 0f
+            } else {
+                null
+            },
+        )
+    }
 
     /**
      * `*#*#<digits>#*#*` and `*#<digits>#` go to the app that registered those digits as a secret

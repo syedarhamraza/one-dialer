@@ -248,6 +248,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get keypadDeleteHint => 'Delete, long-press to clear';
 
   @override
+  String get keypadPasteHint => 'Delete, long-press to paste';
+
+  @override
   String get addPause => 'Add 2-sec pause';
 
   @override
@@ -303,10 +306,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get couldNotDeleteContacts => 'Couldn\'t delete contacts. Try again.';
 
   @override
-  String get showAllCalls => 'Show all calls';
+  String get hideAppCalls => 'Hide calls from other apps';
 
   @override
-  String get showAppCallsOnly => 'Show app calls only';
+  String get showAppCalls => 'Show calls from other apps';
 
   @override
   String get showBlockedCalls => 'Show blocked calls';
@@ -350,9 +353,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setAsDefault => 'Set as default';
-
-  @override
-  String get recentsNoAppCalls => 'No app calls';
 
   @override
   String get recentsNoRecentCalls => 'No recent calls';
@@ -859,6 +859,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get couldNotOpenCamera => 'Couldn\'t open the camera';
 
   @override
+  String get photoMoveScale => 'Move and scale';
+
+  @override
+  String get photoRotate => 'Rotate';
+
+  @override
+  String get photoReset => 'Reset';
+
+  @override
+  String get photoUseFailed => 'Couldn\'t use this photo. Try again.';
+
+  @override
   String get couldNotOpenApp => 'Couldn\'t open the app';
 
   @override
@@ -1124,9 +1136,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get switchCall => 'Switch';
-
-  @override
   String get declineWithSms => 'SMS reply';
 
   @override
@@ -1191,6 +1200,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get answerInBannerSubtitle =>
       'Keep the call small at the top of the screen';
+
+  @override
+  String get answerInBannerRealme =>
+      'Works only if your phone\'s Live Alerts allow other apps and are on for One Dialer';
 
   @override
   String get fullScreen => 'Full screen';
@@ -1559,6 +1572,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splashIconSubtitle => 'Off: a blank screen while the app opens';
+
+  @override
+  String get pageSlide => 'Page slide (experimental)';
+
+  @override
+  String get pageSlideSubtitle =>
+      'Pages slide in from the right over the last one. May stutter on some phones';
 
   @override
   String get liquidGlassOn => 'Liquid glass on';
@@ -2361,6 +2381,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get keypadStyleSimple => 'Simple';
+
+  @override
+  String get copiedNumbers => 'Copied numbers';
+
+  @override
+  String get pasteAuto => 'Auto-paste';
+
+  @override
+  String get pasteChip => 'Chip';
+
+  @override
+  String get pasteKey => 'Paste key';
+
+  @override
+  String get copiedNumbersNote =>
+      'Chip and Paste key offer a number you just copied, and paste it only when you tap. Auto-paste fills the empty keypad by itself. Hold Delete on an empty keypad to paste any copied number.';
+
+  @override
+  String get pasteHideAfter => 'Hide after';
+
+  @override
+  String get pasteHideAfterNote => 'Comes back when you open the keypad again';
+
+  @override
+  String get pasteCopiedNumber => 'Paste copied number';
+
+  @override
+  String get noCopiedNumber => 'No phone number in the copied text';
 
   @override
   String get keypadSettings => 'Keypad';

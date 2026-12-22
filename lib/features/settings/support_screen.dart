@@ -106,8 +106,9 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    // On the artwork (dimmed dark in both themes), so always light text.
-    const promise = TextStyle(fontSize: 14.5, height: 1.4, color: Colors.white70);
+    // The artwork is washed white in light mode and dimmed dark in dark mode.
+    final ink = context.palette.isLight ? Colors.black : Colors.white;
+    final promise = TextStyle(fontSize: 14.5, height: 1.4, color: ink.withValues(alpha: .7));
     return ClipRSuperellipse(
       borderRadius: BorderRadius.circular(28),
       child: Stack(
@@ -124,7 +125,7 @@ class _Hero extends StatelessWidget {
                   blur: false,
                   child: SizedBox.square(
                     dimension: 72,
-                    child: Icon(Icons.favorite_rounded, size: 34, color: tipped ? context.palette.green : Colors.white),
+                    child: Icon(Icons.favorite_rounded, size: 34, color: tipped ? context.palette.green : ink),
                   ),
                 ),
                 const SizedBox(height: 18),
@@ -132,11 +133,11 @@ class _Hero extends StatelessWidget {
                   Text(
                     l10n.supportThanksTitle,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w600,
                       letterSpacing: -0.3,
-                      color: Colors.white,
+                      color: ink,
                     ),
                   ),
                   const SizedBox(height: 10),

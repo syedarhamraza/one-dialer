@@ -536,6 +536,12 @@ abstract class AppLocalizations {
   /// **'Delete, long-press to clear'**
   String get keypadDeleteHint;
 
+  /// No description provided for @keypadPasteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete, long-press to paste'**
+  String get keypadPasteHint;
+
   /// No description provided for @addPause.
   ///
   /// In en, this message translates to:
@@ -620,17 +626,17 @@ abstract class AppLocalizations {
   /// **'Couldn\'t delete contacts. Try again.'**
   String get couldNotDeleteContacts;
 
-  /// No description provided for @showAllCalls.
+  /// No description provided for @hideAppCalls.
   ///
   /// In en, this message translates to:
-  /// **'Show all calls'**
-  String get showAllCalls;
+  /// **'Hide calls from other apps'**
+  String get hideAppCalls;
 
-  /// No description provided for @showAppCallsOnly.
+  /// No description provided for @showAppCalls.
   ///
   /// In en, this message translates to:
-  /// **'Show app calls only'**
-  String get showAppCallsOnly;
+  /// **'Show calls from other apps'**
+  String get showAppCalls;
 
   /// No description provided for @showBlockedCalls.
   ///
@@ -679,12 +685,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Set as default'**
   String get setAsDefault;
-
-  /// No description provided for @recentsNoAppCalls.
-  ///
-  /// In en, this message translates to:
-  /// **'No app calls'**
-  String get recentsNoAppCalls;
 
   /// No description provided for @recentsNoRecentCalls.
   ///
@@ -1460,6 +1460,30 @@ abstract class AppLocalizations {
   /// **'Couldn\'t open the camera'**
   String get couldNotOpenCamera;
 
+  /// No description provided for @photoMoveScale.
+  ///
+  /// In en, this message translates to:
+  /// **'Move and scale'**
+  String get photoMoveScale;
+
+  /// No description provided for @photoRotate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate'**
+  String get photoRotate;
+
+  /// No description provided for @photoReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get photoReset;
+
+  /// No description provided for @photoUseFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t use this photo. Try again.'**
+  String get photoUseFailed;
+
   /// No description provided for @couldNotOpenApp.
   ///
   /// In en, this message translates to:
@@ -1982,12 +2006,6 @@ abstract class AppLocalizations {
   /// **'Switch to {name}, on hold'**
   String switchToOnHold(String name);
 
-  /// No description provided for @switchCall.
-  ///
-  /// In en, this message translates to:
-  /// **'Switch'**
-  String get switchCall;
-
   /// No description provided for @declineWithSms.
   ///
   /// In en, this message translates to:
@@ -2107,6 +2125,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keep the call small at the top of the screen'**
   String get answerInBannerSubtitle;
+
+  /// No description provided for @answerInBannerRealme.
+  ///
+  /// In en, this message translates to:
+  /// **'Works only if your phone\'s Live Alerts allow other apps and are on for One Dialer'**
+  String get answerInBannerRealme;
 
   /// No description provided for @fullScreen.
   ///
@@ -2791,6 +2815,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Off: a blank screen while the app opens'**
   String get splashIconSubtitle;
+
+  /// No description provided for @pageSlide.
+  ///
+  /// In en, this message translates to:
+  /// **'Page slide (experimental)'**
+  String get pageSlide;
+
+  /// No description provided for @pageSlideSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages slide in from the right over the last one. May stutter on some phones'**
+  String get pageSlideSubtitle;
 
   /// No description provided for @liquidGlassOn.
   ///
@@ -4231,6 +4267,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Simple'**
   String get keypadStyleSimple;
+
+  /// No description provided for @copiedNumbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied numbers'**
+  String get copiedNumbers;
+
+  /// No description provided for @pasteAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-paste'**
+  String get pasteAuto;
+
+  /// No description provided for @pasteChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Chip'**
+  String get pasteChip;
+
+  /// No description provided for @pasteKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste key'**
+  String get pasteKey;
+
+  /// No description provided for @copiedNumbersNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Chip and Paste key offer a number you just copied, and paste it only when you tap. Auto-paste fills the empty keypad by itself. Hold Delete on an empty keypad to paste any copied number.'**
+  String get copiedNumbersNote;
+
+  /// No description provided for @pasteHideAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide after'**
+  String get pasteHideAfter;
+
+  /// No description provided for @pasteHideAfterNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Comes back when you open the keypad again'**
+  String get pasteHideAfterNote;
+
+  /// No description provided for @pasteCopiedNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste copied number'**
+  String get pasteCopiedNumber;
+
+  /// No description provided for @noCopiedNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'No phone number in the copied text'**
+  String get noCopiedNumber;
 
   /// No description provided for @keypadSettings.
   ///

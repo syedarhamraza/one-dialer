@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:convert';
 import 'dart:ui' show FrameTiming;
 
@@ -105,6 +106,22 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     final args = calls.singleWhere((c) => c.method == 'action').arguments;
     expect(args, {'name': 'contacts_load', 'elapsedMs': 12});
+    diagnostics.dispose();
+  });
+
+  test('the native side knows every action, or it would drop it', () async {
+    pending = false;
+    final diagnostics = LagDiagnostics(upload: (_) async {});
+    await diagnostics.start(engine: 'main', enabled: true);
+    DiagnosticAction.values.forEach(diagnostics.action);
+    await Future<void>.delayed(Duration.zero);
+    final names = [for (final c in calls.where((c) => c.method == 'action')) (c.arguments as Map)['name'] as String];
+    final native = File('android/app/src/main/kotlin/com/syedarhamraza/dialer/LagDiagnostics.kt').readAsStringSync();
+    expect(names, hasLength(DiagnosticAction.values.length));
+    for (final name in names) {
+      expect(native, contains('"$name"'));
+    }
+    diagnostics.closeActionWindows();
     diagnostics.dispose();
   });
 

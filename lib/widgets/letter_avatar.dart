@@ -92,11 +92,14 @@ class _Silhouette extends CustomPainter {
 /// A saved contact's [LetterAvatar]: initials until the photo loads, which happens the first
 /// time the row shows (contacts load without photos, so startup reads names and numbers only).
 class ContactAvatar extends StatelessWidget {
-  const ContactAvatar({super.key, required this.id, required this.name, this.size = 42});
+  const ContactAvatar({super.key, required this.id, required this.name, this.size = 42, this.fullRes = false});
 
   final String id;
   final String name;
   final double size;
+
+  /// Also loads the full-size photo, for a circle bigger than the 96 px thumbnail (it showed soft).
+  final bool fullRes;
 
   @override
   Widget build(BuildContext context) {
@@ -109,7 +112,12 @@ class ContactAvatar extends StatelessWidget {
           : FutureBuilder(
               future: repo.thumbnail(id),
               initialData: repo.cachedThumbnail(id),
-              builder: (context, photo) => LetterAvatar(name: name, photo: photo.data, size: size),
+              builder: (context, photo) => !fullRes
+                  ? LetterAvatar(name: name, photo: photo.data, size: size)
+                  : FutureBuilder(
+                      future: repo.fullPhoto(id),
+                      builder: (context, full) => LetterAvatar(name: name, photo: full.data ?? photo.data, size: size),
+                    ),
             ),
     );
   }
@@ -118,18 +126,28 @@ class ContactAvatar extends StatelessWidget {
 /// A call's avatar: the saved contact's (with their photo) when the number is one, else
 /// initials from [name] (a person icon for hidden callers).
 class CallerAvatar extends StatelessWidget {
-  const CallerAvatar({super.key, required this.number, required this.name, this.isPrivate = false, this.size = 42});
+  const CallerAvatar({
+    super.key,
+    required this.number,
+    required this.name,
+    this.isPrivate = false,
+    this.size = 42,
+    this.fullRes = false,
+  });
 
   final String number;
   final String name;
   final bool isPrivate;
   final double size;
 
+  /// See [ContactAvatar.fullRes].
+  final bool fullRes;
+
   @override
   Widget build(BuildContext context) {
     final contact = isPrivate ? null : ContactsRepository.instance.contactFor(number);
     return contact == null
         ? LetterAvatar(name: isPrivate ? '' : name, size: size)
-        : ContactAvatar(id: contact.id, name: contact.name, size: size);
+        : ContactAvatar(id: contact.id, name: contact.name, size: size, fullRes: fullRes);
   }
 }

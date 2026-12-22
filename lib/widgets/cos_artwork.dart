@@ -116,35 +116,50 @@ class _ArtworkPainter extends CustomPainter {
       ],
       const [0, .22, .56, .82, 1],
     );
-    for (var i = 0; i < count; i++) {
-      final u = i / (count - 1);
-      // Each point moves across the sheet at its own pace, so the threads cross along a soft
-      // fold instead of all meeting at one point.
-      double at(int k) => h * (y[k] + (y[k + 1] - y[k]) * math.pow(u, const [1, 1.7, .6, 1.25][k ~/ 2]));
-      final thread = Path()
-        ..moveTo(-w * .1, at(0))
-        ..cubicTo(w * .28, at(2), w * .58, at(4), w * 1.1, at(6));
-      final sheen = .5 + .5 * math.sin(u * math.pi * 5 + 1);
-      final alpha = strength * math.pow(math.sin(math.pi * u), .7) * (.12 + .88 * sheen * sheen);
-      // Every sixth thread also lays a soft wide glow, the body of the sheet.
-      if (i % 6 == 0) {
-        canvas.drawPath(
-          thread,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = h * .03
-            ..shader = shader(alpha * .16)
-            ..blendMode = light ? BlendMode.srcOver : BlendMode.plus
-            ..maskFilter = MaskFilter.blur(BlurStyle.normal, h * .018),
-        );
-      }
+    final threads = [
+      for (var i = 0; i < count; i++)
+        () {
+          final u = i / (count - 1);
+          // Each point moves across the sheet at its own pace, so the threads cross along a soft
+          // fold instead of all meeting at one point.
+          double at(int k) => h * (y[k] + (y[k + 1] - y[k]) * math.pow(u, const [1, 1.7, .6, 1.25][k ~/ 2]));
+          final sheen = .5 + .5 * math.sin(u * math.pi * 5 + 1);
+          return (
+            path: Path()
+              ..moveTo(-w * .1, at(0))
+              ..cubicTo(w * .28, at(2), w * .58, at(4), w * 1.1, at(6)),
+            alpha: strength * math.pow(math.sin(math.pi * u), .7) * (.12 + .88 * sheen * sheen),
+          );
+        }(),
+    ];
+    final blend = light ? BlendMode.srcOver : BlendMode.plus;
+    // Every sixth thread also lays a soft wide glow, the body of the sheet. Blurred together in
+    // one layer: one blur each took over a second to render on the Galaxy S25 (Adreno).
+    canvas.saveLayer(
+      null,
+      Paint()
+        ..blendMode = blend
+        ..imageFilter = ui.ImageFilter.blur(sigmaX: h * .018, sigmaY: h * .018),
+    );
+    for (var i = 0; i < count; i += 6) {
       canvas.drawPath(
-        thread,
+        threads[i].path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = h * .03
+          ..shader = shader(threads[i].alpha * .16)
+          ..blendMode = blend,
+      );
+    }
+    canvas.restore();
+    for (final thread in threads) {
+      canvas.drawPath(
+        thread.path,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.1
-          ..shader = shader(alpha * .42)
-          ..blendMode = light ? BlendMode.srcOver : BlendMode.plus,
+          ..shader = shader(thread.alpha * .42)
+          ..blendMode = blend,
       );
     }
   }

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 
 import '../../core/contacts/contacts_repository.dart';
+import '../../core/contacts/shown_number.dart';
 import '../../core/prefs/dialer_prefs.dart';
 import '../../core/telecom/telecom_bridge.dart';
 import '../../theme/one_ui_theme.dart';
@@ -272,7 +273,14 @@ class _SimContactsScreen extends StatefulWidget {
 }
 
 class _SimContactsScreenState extends State<_SimContactsScreen> {
-  late final Future<List<Contact>> _sim = FlutterContacts.sim.get();
+  late final Future<List<Contact>> _sim = () async {
+    final sim = await FlutterContacts.sim.get();
+    await spaceNumbers([
+      for (final c in sim)
+        for (final p in c.phones) p.number,
+    ]);
+    return sim;
+  }();
   bool _busy = false;
 
   Future<void> _import(List<Contact> missing) async {
@@ -324,8 +332,8 @@ class _SimContactsScreenState extends State<_SimContactsScreen> {
                   OneUIGroupItem(
                     title: (c.displayName?.trim().isNotEmpty ?? false)
                         ? c.displayName!.trim()
-                        : (c.phones.firstOrNull?.number ?? ''),
-                    subtitle: c.phones.map((p) => p.number).join(', '),
+                        : shownNumber(c.phones.firstOrNull?.number ?? ''),
+                    subtitle: c.phones.map((p) => shownNumber(p.number)).join(', '),
                   ),
               ],
             ),
@@ -402,7 +410,7 @@ class _DuplicatesScreen extends StatelessWidget {
                               if (c.numbers.isNotEmpty) ...[
                                 const SizedBox(height: 2),
                                 Text(
-                                  c.numbers.join(', '),
+                                  c.shownNumbers.map(ltrNumber).join(', '),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(fontSize: 15, color: context.palette.textSecondary),

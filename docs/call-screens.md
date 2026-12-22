@@ -46,9 +46,22 @@ is split across four files:
 `CallManager.serialize` adds four fields:
 
 - `formattedNumber` and `location`, from `NumberDisplay.kt`, which uses
-  libphonenumber. The location is the caller's country, for every number (domestic
-  too), since ColorOS shows a place for every caller.
+  libphonenumber. It only ever adds spacing, the number's own country's way: `0300…`
+  stays local and `+92…` stays international, and short codes, USSD and local numbers of
+  an unknown country stay as they came (`formattedNumber` is null). The location is the
+  caller's country, for every number (domestic too), since ColorOS shows a place for
+  every caller.
 - `disconnectCode` and `disconnectLabel`, from `DisconnectCause`.
+
+Every screen shows a number through `shownNumber` (`lib/core/contacts/shown_number.dart`):
+the form its contact was saved in, else the form it came in, spaced. Call-log and contact
+rows arrive already spaced (`formatted`), so nothing is formatted while scrolling. Call,
+copy, match and block with the raw number.
+
+`name` is the saved contact's, else the name the network sent (CNAP). `NetworkNames.kt`
+keeps the latest network name per number, so every Recents row, the keypad and the
+missed-call notification show it (`networkName` on each call-log row, `callerText` in Dart).
+Restricted names, hidden numbers and vault contacts are never kept.
 
 When the last call is removed, its final snapshot stays in `snapshot()` for 2 s
 (`isShowingCalls`). This keeps `InCallActivity` open long enough to show "Line
@@ -135,10 +148,14 @@ The header sits slightly above the centre of the space the controls leave.
 - **End call**: a squircle-ended tomato-red pill (`endPillBody`, sampled off a ColorOS 17 screenshot): solid and opaque, with no glass sheen over it, and shaped by light along its edge so it reads as a raised cushion: a thick soft glow hugs the bottom edge and curves up around the ends (six stacked strokes reaching 18% of the height in, not a blur), a thin highlight runs along the top, the top half is a shade deeper, and only a faint glow falls under it. The Answer flight lands in the same finish, its glass sheen fading out with the green. As on ColorOS 17 it is a little smaller than its row: 90% of the circles' height, centred on them, and 87.5% of the space between Speaker and Dial pad. Its press comes from a `GlassButton.custom` in `GlassButtonStyle.transparent` (the package's glow and stretch, no glass body). Once tapped it draws in to a circle and dims. If Telecom hasn't ended the call within 3 s, it becomes tappable again.
 - **Entrance**: when the connected or dialing controls appear, the action row and the bottom row fade and rise 16 px, staggered (520 ms total). Reduced motion skips it.
 - **Header** (ColorOS 17):
-  - Name 32 px bold, then the number and the city on lines of their own.
-  - The status line: small glyphs (HD call, Wi-Fi calling, and on dual-SIM phones a small white outlined SIM card with its slot number) followed by the timer or status as plain white text. No pill or live dot, and no chip row.
+  - Name 36 px semibold (28 compact), tracked tight (-0.8, -0.6 compact), then the number (17 px,
+    tabular digits) and the city (15 px), all white like the name, on lines of their own: 6 px under the name, 2 px
+    apart, 20 px (16 compact) above the status line.
+  - Every line has a soft shadow (black 40%, blur 16, 1 px down), so it reads over a picture
+    background, where the top fade is thin; on the aurora it doesn't show.
+  - The status line: small glyphs (HD call, Wi-Fi calling, and on dual-SIM phones a small white outlined SIM card with its slot number) followed by the timer or status as plain text: 20 px medium, white, tracked +0.4, tabular digits. No pill or live dot, and no chip row.
   - While dialing, "Calling" fills in its dots.
-- **Status chip**: "Muted" shows under the timer. An audio route change shows a 1.5 s chip ("Speaker on", "Bluetooth"). Hold dims the header and pulses "On hold".
+- **Status chip**: "Muted" shows under the timer. An audio route change shows a 1.5 s chip ("Speaker on", "Bluetooth"). On hold the header stays bright and "On hold" blinks (20% to full, 650 ms each way).
 
 The panel's height opens on the glass package's smooth spring (`GlassSpring.smooth`, 700 ms,
 no overshoot, 1% snap tolerance) and collapses over 450 ms, ease-in-out. The keys and the action row don't ride
@@ -147,8 +164,15 @@ per frame off a 120 fps ColorOS 17 recording (`Images/call.mp4`, local only). A 
 
 - **Action row**: opening, each button shrinks to half around a point just under its circle and fades out, both in a straight line over 105 ms. Closing, the row waits 200 ms for the keys to go, then each button grows back from half (170 ms) and fades in (250 ms), both decelerating.
 - **Keys**: squircle-ended keys (a superellipse, `bodyPath`, rather than true semicircle ends), three across (ColorOS 17). They only slide and fade: no scaling, no sideways motion. Opening, the keypad spreads up out of the bottom row: every key starts 36% of the way down toward the bottom row's top edge (so upper rows come further), reaches its place at 133 ms, goes 3% past it by 200 ms and eases back by 390 ms (`_spread`). Rows fade in bottom-up 29 ms apart (`* 0 #` first), each slower than the one below (110, 147, 184, 221 ms, decelerating); each row up trails the spread by 11 ms, and in each row the middle key leads its neighbours by 18 ms. Closing has no cascade: every key sinks back toward the bottom row at a steady rate (a third of the way by the end) and fades out together in 160 ms. Presses get the same `GlassButton` squeeze and glow.
-- **Header**: the avatar folds away. Typed digits replace the
-  caller name, and the name becomes the subtitle.
+- **Header**: nothing slides, and every fade is fast-out slow-in. Opening, the caller (name, number,
+  photo, timer) fades out in place over 180 ms; 215 ms after the tap a small centred timer fades in
+  at the top over 210 ms. Closing, that timer goes at once and the caller fades back in over 380 ms. Typed digits show
+  above the keys. When the call ends the caller comes back, even with the keypad still open.
+- **Held call**: its card takes the top of the screen (the gap above the caller closes), 24 px (16
+  compact) above the caller. It blurs what's behind it (σ 24, a light dark wash) under the call
+  glass, since a caller's photo is sharp up there; with Call screen effects off it's solid instead.
+  The contact's full-size photo (cached per call) keeps the small avatar sharp. Only its two round
+  buttons act: a call-glass Switch and a red End (the incoming screen's Decline, small).
 - **Spacing**: with the keypad open, the gap above the bottom row is a little more than the gap between key rows (10 px more; 6 compact). Labels sit in a 32 px box, enough for two lines, so the rows stay close when the keypad is closed.
 - **Bottom row**: Speaker, End call and Dial pad never move. Dial pad lights white while the keypad is open, as on ColorOS. Upper
   input is blocked while the panel animates in either direction.

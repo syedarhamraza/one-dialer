@@ -220,15 +220,11 @@ class OneUIPalette {
   final Color mask;
 
   /// Light mode's flat glass fills (dark mode keeps [OneUIEffectsController]'s).
-  static const lightFloating = Color(0xE6FFFFFF);
+  static const lightFloating = Color(0x99F6F6F6); // the call glass's light frost
   static const lightModal = Color(0xF2FFFFFF);
 
-  /// ColorOS 17's light glass shadow: a wide, faint haze a little below the item, plus a tight
-  /// one that defines its edge on a white page.
-  static const lightGlassShadow = [
-    BoxShadow(color: Color(0x12000000), blurRadius: 24, offset: Offset(0, 6)),
-    BoxShadow(color: Color(0x10000000), blurRadius: 6, offset: Offset(0, 1)),
-  ];
+  /// ColorOS 17's light glass shadow: a wide, faint halo all round, a little deeper below.
+  static const lightGlassShadow = [BoxShadow(color: Color(0x17000000), blurRadius: 28, offset: Offset(0, 3))];
 
   /// Deeper for menus, which open over white cards as often as over the grey page.
   static const lightMenuShadow = [

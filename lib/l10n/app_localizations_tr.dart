@@ -248,6 +248,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get keypadDeleteHint => 'Sil, tümünü silmek için basılı tutun';
 
   @override
+  String get keypadPasteHint => 'Sil, yapıştırmak için basılı tutun';
+
+  @override
   String get addPause => '2 sn duraklama ekle';
 
   @override
@@ -303,10 +306,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get couldNotDeleteContacts => 'Kişiler silinemedi. Tekrar deneyin.';
 
   @override
-  String get showAllCalls => 'Tüm aramaları göster';
+  String get hideAppCalls => 'Uygulama aramalarını gizle';
 
   @override
-  String get showAppCallsOnly => 'Yalnızca uygulama aramalarını göster';
+  String get showAppCalls => 'Uygulama aramalarını göster';
 
   @override
   String get showBlockedCalls => 'Engellenen aramaları göster';
@@ -349,9 +352,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get setAsDefault => 'Varsayılan yap';
-
-  @override
-  String get recentsNoAppCalls => 'Uygulama araması yok';
 
   @override
   String get recentsNoRecentCalls => 'Son arama yok';
@@ -859,6 +859,18 @@ class AppLocalizationsTr extends AppLocalizations {
   String get couldNotOpenCamera => 'Kamera açılamadı';
 
   @override
+  String get photoMoveScale => 'Taşı ve ölçekle';
+
+  @override
+  String get photoRotate => 'Döndür';
+
+  @override
+  String get photoReset => 'Sıfırla';
+
+  @override
+  String get photoUseFailed => 'Bu fotoğraf kullanılamadı. Tekrar deneyin.';
+
+  @override
   String get couldNotOpenApp => 'Uygulama açılamadı';
 
   @override
@@ -1125,9 +1137,6 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get switchCall => 'Geç';
-
-  @override
   String get declineWithSms => 'SMS ile yanıtla';
 
   @override
@@ -1191,6 +1200,10 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get answerInBannerSubtitle => 'Arama ekranın üstünde küçük kalır';
+
+  @override
+  String get answerInBannerRealme =>
+      'Yalnızca telefonunuzun Live Alerts özelliği diğer uygulamalara izin veriyorsa ve One Dialer için açıksa çalışır';
 
   @override
   String get fullScreen => 'Tam ekran';
@@ -1561,6 +1574,13 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get splashIconSubtitle => 'Kapalı: uygulama açılırken boş ekran';
+
+  @override
+  String get pageSlide => 'Sayfa kaydırma (deneysel)';
+
+  @override
+  String get pageSlideSubtitle =>
+      'Sayfalar sağdan bir öncekinin üzerine kayar. Bazı telefonlarda takılabilir';
 
   @override
   String get liquidGlassOn => 'Sıvı cam kullanan yerler';
@@ -2371,6 +2391,35 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get keypadStyleSimple => 'Sade';
+
+  @override
+  String get copiedNumbers => 'Kopyalanan numaralar';
+
+  @override
+  String get pasteAuto => 'Otomatik';
+
+  @override
+  String get pasteChip => 'Düğme';
+
+  @override
+  String get pasteKey => 'Yapıştır tuşu';
+
+  @override
+  String get copiedNumbersNote =>
+      'Düğme ve Yapıştır tuşu, az önce kopyaladığınız numarayı önerir ve yalnızca dokunduğunuzda yapıştırır. Otomatik, numarayı boş tuş takımına kendiliğinden yazar. Kopyalanan herhangi bir numarayı yapıştırmak için boş tuş takımında Sil tuşunu basılı tutun.';
+
+  @override
+  String get pasteHideAfter => 'Otomatik gizle';
+
+  @override
+  String get pasteHideAfterNote =>
+      'Tuş takımını yeniden açtığınızda geri gelir';
+
+  @override
+  String get pasteCopiedNumber => 'Kopyalanan numarayı yapıştır';
+
+  @override
+  String get noCopiedNumber => 'Kopyalanan metinde telefon numarası yok';
 
   @override
   String get keypadSettings => 'Tuş takımı';

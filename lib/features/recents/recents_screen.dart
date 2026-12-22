@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../../app/layout.dart';
 import '../../app/main_shell.dart' show navDock;
 import '../../core/contacts/contacts_repository.dart';
+import '../../core/contacts/shown_number.dart';
 import '../../core/prefs/dialer_prefs.dart';
 import '../../core/telecom/telecom_bridge.dart';
 import '../../theme/one_ui_theme.dart';
@@ -22,7 +23,6 @@ import '../../widgets/round_header_controls.dart';
 import '../../widgets/place_call.dart';
 import '../../widgets/swipe_action.dart';
 import '../in_call/call_controls.dart';
-import '../keypad/keypad_screen.dart';
 import '../recordings/recordings_screen.dart';
 import '../settings/settings_screen.dart';
 import 'call_details_screen.dart';
@@ -43,8 +43,7 @@ class RecentsScreen extends StatefulWidget {
   const RecentsScreen({super.key, this.dialInput, this.keypadOpen});
 
   /// The keypad's typed number and open state, from the shell. While a number is
-  /// typed the header's All | Missed pill morphs into Add to Contacts and the menu
-  /// shows the keypad's actions.
+  /// typed the header steps aside for it.
   final ValueNotifier<String>? dialInput;
   final ValueNotifier<bool>? keypadOpen;
 
@@ -58,9 +57,6 @@ class _RecentsScreenState extends State<RecentsScreen> {
   final _menuKey = GlobalKey();
   final _searchKey = GlobalKey();
   CallFilter _filter = CallFilter.all;
-
-  /// Only calls VoIP apps (WhatsApp...) shared with the call log; combines with All/Missed.
-  bool _appsOnly = false;
 
   /// One Recorder is installed and set up: ⋮ then offers Recordings.
   bool _hasRecordings = false;
@@ -130,19 +126,11 @@ class _RecentsScreenState extends State<RecentsScreen> {
   }
 
   List<OneUIFloatingMenuItem> _menuItems() => [
-    if (widget.dialInput case final input?)
-      OneUIFloatingMenuItem(
-        label: context.l10n.paste,
-        onTap: () async {
-          await pasteNumber(input);
-          if (input.value.isNotEmpty) widget.keypadOpen?.value = true;
-        },
-      ),
     // Only offered once an app has shared calls (Android 16.1+ with the app's call-log integration).
-    if (_appsOnly || _repo.calls.value.any((c) => c.isApp))
+    if (DialerPrefs.instance.hideAppCalls.value || _repo.calls.value.any((c) => c.isApp))
       OneUIFloatingMenuItem(
-        label: _appsOnly ? context.l10n.showAllCalls : context.l10n.showAppCallsOnly,
-        onTap: () => setState(() => _appsOnly = !_appsOnly),
+        label: DialerPrefs.instance.hideAppCalls.value ? context.l10n.showAppCalls : context.l10n.hideAppCalls,
+        onTap: () => DialerPrefs.instance.setHideAppCalls(!DialerPrefs.instance.hideAppCalls.value),
       ),
     OneUIFloatingMenuItem(
       label: DialerPrefs.instance.groupByContact.value ? context.l10n.dontGroupByContact : context.l10n.groupByContact,
@@ -248,7 +236,7 @@ class _RecentsScreenState extends State<RecentsScreen> {
     final ok = await showCosConfirm(
       context,
       title: numbers.length == 1
-          ? context.l10n.blockNumberTitle(numbers.single)
+          ? context.l10n.blockNumberTitle(shownNumber(numbers.single))
           : context.l10n.blockNumbersTitle(numbers.length),
       message: context.l10n.blockNumbersMessage,
       confirmLabel: context.l10n.block,
@@ -287,6 +275,7 @@ class _RecentsScreenState extends State<RecentsScreen> {
           DialerPrefs.instance.recentTap, // decides the info button
           DialerPrefs.instance.swipeToCall,
           DialerPrefs.instance.groupByContact,
+          DialerPrefs.instance.hideAppCalls,
           TelecomBridge.instance.sims, // SIM badges; re-read on every resume
         ]),
         builder: (context, _) => _buildList(context),
@@ -297,7 +286,7 @@ class _RecentsScreenState extends State<RecentsScreen> {
   List<CallLogEntry> get _visibleCalls => [
     for (final c in _repo.calls.value)
       if (_filter.matches(c, hideBlocked: _hideBlocked) &&
-          (!_appsOnly || c.isApp) &&
+          !(c.isApp && DialerPrefs.instance.hideAppCalls.value) &&
           !(_hideBlocked && !c.isPrivate && BlockingRepository.instance.isBlocked(c.number)))
         c,
   ];
@@ -312,7 +301,7 @@ class _RecentsScreenState extends State<RecentsScreen> {
       _filter,
       _hideBlocked,
       BlockingRepository.instance.numbers.value,
-      _appsOnly,
+      DialerPrefs.instance.hideAppCalls.value,
       ContactsRepository.instance.contacts.value, // rows group by contact
       DialerPrefs.instance.groupByContact.value,
     );
@@ -438,9 +427,7 @@ class _RecentsScreenState extends State<RecentsScreen> {
                       const SliverToBoxAdapter() // first read still on its way
                     else if (groups.isEmpty)
                       _Empty(
-                        text: _appsOnly
-                            ? context.l10n.recentsNoAppCalls
-                            : _filter == CallFilter.all
+                        text: _filter == CallFilter.all
                             ? context.l10n.recentsNoRecentCalls
                             : context.l10n.recentsNoMissedCalls, // the tabs offer only All and Missed
                       )
@@ -840,7 +827,8 @@ class _CallRow extends StatelessWidget {
     // With the call button, the time moves under the number (beside it when a note takes that line).
     final timeBelow = onCall != null;
     // A named caller's number stays hidden with "Hide contact phone numbers": the type shows instead.
-    final typeShown = name == call.number || call.isPrivate || DialerPrefs.instance.hideContactNumbers.value;
+    final number = shownNumber(call.number, call.formatted);
+    final typeShown = name == number || call.isPrivate || DialerPrefs.instance.hideContactNumbers.value;
     // Three lines fit the row's 61 dp only at a set line height, whatever the font's own.
     final lineHeight = timeBelow ? 1.2 : null;
     final secondary = TextStyle(fontSize: 14, height: lineHeight, color: context.palette.textSecondary);
@@ -895,7 +883,7 @@ class _CallRow extends StatelessWidget {
                               ? appCallLabel(context.l10n, call)
                               : typeShown
                               ? callTypeLabel(context.l10n, call.type)
-                              : call.number,
+                              : number,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: secondary,

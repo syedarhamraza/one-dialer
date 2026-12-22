@@ -248,6 +248,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get keypadDeleteHint => 'Supprimer, appui long pour tout effacer';
 
   @override
+  String get keypadPasteHint => 'Supprimer, appui long pour coller';
+
+  @override
   String get addPause => 'Ajouter une pause de 2 s';
 
   @override
@@ -305,10 +308,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Impossible de supprimer les contacts. Réessayez.';
 
   @override
-  String get showAllCalls => 'Afficher tous les appels';
+  String get hideAppCalls => 'Masquer les appels d\'apps';
 
   @override
-  String get showAppCallsOnly => 'Afficher seulement les appels d\'apps';
+  String get showAppCalls => 'Afficher les appels d\'apps';
 
   @override
   String get showBlockedCalls => 'Afficher les appels bloqués';
@@ -353,9 +356,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get setAsDefault => 'Définir par défaut';
-
-  @override
-  String get recentsNoAppCalls => 'Aucun appel d\'app';
 
   @override
   String get recentsNoRecentCalls => 'Aucun appel récent';
@@ -867,6 +867,18 @@ class AppLocalizationsFr extends AppLocalizations {
   String get couldNotOpenCamera => 'Impossible d\'ouvrir l\'appareil photo';
 
   @override
+  String get photoMoveScale => 'Déplacer et redimensionner';
+
+  @override
+  String get photoRotate => 'Pivoter';
+
+  @override
+  String get photoReset => 'Réinitialiser';
+
+  @override
+  String get photoUseFailed => 'Impossible d\'utiliser cette photo. Réessayez.';
+
+  @override
   String get couldNotOpenApp => 'Impossible d\'ouvrir l\'app';
 
   @override
@@ -1134,9 +1146,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get switchCall => 'Basculer';
-
-  @override
   String get declineWithSms => 'Réponse SMS';
 
   @override
@@ -1201,6 +1210,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get answerInBannerSubtitle =>
       'Garder l\'appel en petit en haut de l\'écran';
+
+  @override
+  String get answerInBannerRealme =>
+      'Fonctionne uniquement si les Live Alerts du téléphone acceptent d\'autres apps et sont activées pour One Dialer';
 
   @override
   String get fullScreen => 'Plein écran';
@@ -1577,6 +1590,13 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get splashIconSubtitle =>
       'Désactivé : un écran vide à l\'ouverture de l\'app';
+
+  @override
+  String get pageSlide => 'Glissement des pages (expérimental)';
+
+  @override
+  String get pageSlideSubtitle =>
+      'Les pages glissent depuis la droite par-dessus la précédente. Peut saccader sur certains téléphones';
 
   @override
   String get liquidGlassOn => 'Verre liquide sur';
@@ -2396,6 +2416,34 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get keypadStyleSimple => 'Simple';
+
+  @override
+  String get copiedNumbers => 'Numéros copiés';
+
+  @override
+  String get pasteAuto => 'Automatique';
+
+  @override
+  String get pasteChip => 'Bouton';
+
+  @override
+  String get pasteKey => 'Touche Coller';
+
+  @override
+  String get copiedNumbersNote =>
+      'Bouton et Touche Coller proposent le numéro que vous venez de copier et ne le collent que lorsque vous appuyez. Automatique l’inscrit de lui-même dans le clavier vide. Maintenez Supprimer sur le clavier vide pour coller n’importe quel numéro copié.';
+
+  @override
+  String get pasteHideAfter => 'Masquer après';
+
+  @override
+  String get pasteHideAfterNote => 'Réapparaît quand vous rouvrez le clavier';
+
+  @override
+  String get pasteCopiedNumber => 'Coller le numéro copié';
+
+  @override
+  String get noCopiedNumber => 'Aucun numéro de téléphone dans le texte copié';
 
   @override
   String get keypadSettings => 'Clavier';

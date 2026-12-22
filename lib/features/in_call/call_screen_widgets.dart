@@ -4,11 +4,14 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../../core/contacts/contacts_repository.dart';
+import '../../core/contacts/shown_number.dart';
 import '../../core/prefs/dialer_prefs.dart';
 import '../../core/telecom/call_info.dart';
 import '../../core/telecom/telecom_bridge.dart';
+import '../../theme/one_ui_theme.dart';
 import '../../widgets/letter_avatar.dart';
 import '../../widgets/sim_badge.dart';
 import 'call_controls.dart';
@@ -546,39 +549,51 @@ abstract final class CallerLookup {
   /// stream doesn't replay what this listener already got.
   static CallSnapshot? latest;
 
+  /// The phone had no calls left: the next call forgets the last callers first.
+  static bool _idle = false;
+
   static void start() {
-    // Only the callers, never the whole contact list: reading it (seconds on big lists) competed
-    // with the ringing screen. A failed lookup just shows the number.
+    // Read now, not when the first call shows: the engine starts as a call arrives.
+    CallBackgrounds.instance.load('all').catchError((Object _) {});
+    TelecomBridge.instance.callState.listen(onCallState, onError: (Object _) {});
+    ContactsRepository.instance.contacts.addListener(_prefetch);
+  }
+
+  // Only the callers, never the whole contact list: reading it (seconds on big lists) competed
+  // with the ringing screen. A failed lookup just shows the number.
+  static void _prefetch() {
     final repo = ContactsRepository.instance;
     final backgrounds = CallBackgrounds.instance;
-    // Read now, not when the first call shows: the engine starts as a call arrives.
-    backgrounds.load('all').catchError((Object _) {});
-    void prefetch() {
-      final calls = latest?.calls ?? const <CallInfo>[];
-      if (calls.isNotEmpty) backgrounds.load('all');
-      for (final call in calls) {
-        if (call.isPrivate || call.isConference) continue;
-        repo.lookUp(call.number ?? ''); // once per number; its answer calls prefetch again
-        if (repo.contactFor(call.number ?? '') case final contact?) {
-          repo.thumbnail(contact.id);
-          // The header loads the full photo anyway; the backdrop shares it.
-          backgrounds.load(contact.id);
-          backgrounds.loadPhoto(contact.id);
-          backgrounds.loadTones(contact.id);
-        }
+    final calls = latest?.calls ?? const <CallInfo>[];
+    if (calls.isNotEmpty) backgrounds.load('all');
+    for (final call in calls) {
+      if (call.isPrivate || call.isConference) continue;
+      repo.lookUp(call.number ?? ''); // once per number; its answer calls prefetch again
+      if (repo.contactFor(call.number ?? '') case final contact?) {
+        repo.thumbnail(contact.id);
+        // The header loads the full photo anyway; the backdrop shares it.
+        backgrounds.load(contact.id);
+        backgrounds.loadPhoto(contact.id);
+        backgrounds.loadTones(contact.id);
       }
     }
+  }
 
-    TelecomBridge.instance.callState.listen((s) {
-      latest = s;
-      if (s.calls.isEmpty) {
-        repo.forgetCallers();
-        repo.forgetPhotos();
-        backgrounds.forgetPhotos();
-      }
-      prefetch();
-    }, onError: (Object _) {});
-    repo.contacts.addListener(prefetch);
+  @visibleForTesting
+  static void onCallState(CallSnapshot s) {
+    latest = s;
+    if (s.calls.isEmpty) {
+      // Not yet: "Call ended" still shows this caller until the screen closes, and forgetting them
+      // here dropped their photo and centred the name for its last moment.
+      _idle = true;
+    } else if (_idle) {
+      _idle = false;
+      ContactsRepository.instance
+        ..forgetCallers()
+        ..forgetPhotos();
+      CallBackgrounds.instance.forgetPhotos();
+    }
+    _prefetch();
   }
 }
 
@@ -589,7 +604,7 @@ String callerName(AppLocalizations l10n, CallInfo call) {
   return ContactsRepository.instance.nameFor(number) ??
       ((call.name?.trim().isNotEmpty ?? false)
           ? call.name!.trim()
-          : (call.formattedNumber ?? (number.isEmpty ? l10n.unknown : number)));
+          : (number.isEmpty ? l10n.unknown : shownNumber(number, call.formattedNumber)));
 }
 
 /// The caller's name when there is one worth tinting by; null for private, conference and bare numbers.
@@ -602,13 +617,16 @@ String? backdropSeed(CallInfo call) {
   return LetterAvatar.initials(name).isEmpty ? null : name;
 }
 
+/// The caller header's soft shadow, so its lines read over a picture background.
+const callTextShadows = [Shadow(color: Color(0x66000000), blurRadius: 16, offset: Offset(0, 1))];
+
 class CallHeader extends StatelessWidget {
   const CallHeader({
     super.key,
     required this.call,
     required this.sims,
     required this.compact,
-    this.keypadProgress = 0,
+    this.keypadOpen = false,
     this.recording = false,
   });
   final CallInfo call;
@@ -617,7 +635,9 @@ class CallHeader extends StatelessWidget {
   final bool recording;
   final List<SimCard> sims;
   final bool compact;
-  final double keypadProgress;
+
+  /// As on ColorOS 17, the dial pad fades the caller out in place and a small centred timer in.
+  final bool keypadOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -642,34 +662,34 @@ class CallHeader extends StatelessWidget {
   Widget _header(BuildContext context, DialerContact? contact, Uint8List? photo) {
     final name = callerName(context.l10n, call);
     final number = call.number ?? '';
-    final shownNumber = call.formattedNumber ?? number;
+    final numberLine = shownNumber(number, call.formattedNumber);
     final sim = sims.where((s) => s.id == call.simId).firstOrNull;
-    final k = keypadProgress.clamp(0.0, 1.0);
-    final fade = 1 - Curves.easeOut.transform(k);
     // Stacked (Settings › Caller photo): a big round photo, the name, then the status, all centred.
     final stacked = photo != null && DialerPrefs.instance.callerLayout.value == 'stacked';
     final side = photo != null && !stacked;
     // ColorOS 17: a contact with a photo gets name, number and status on the left and the photo in
-    // a circle on the right; everyone else gets them centred with no circle. As the keypad opens
-    // the photo folds away, the lines glide to the centre and the number and city fold up, all
-    // with the keypad's progress.
-    final folded = k; // Already eased by the screen; easing it again made it lurch mid-way.
-    final line = AlignmentDirectional(side ? folded - 1 : 0, -1);
-    final textAlign = !side || folded == 1 ? TextAlign.center : TextAlign.start;
+    // a circle on the right; everyone else gets them centred with no circle.
+    final line = AlignmentDirectional(side ? -1 : 0, -1);
+    final textAlign = side ? TextAlign.start : TextAlign.center;
     // ColorOS puts the number and the city on lines of their own.
     final subtitles = [
-      if (name != shownNumber &&
-          shownNumber.isNotEmpty &&
+      if (name != numberLine &&
+          numberLine.isNotEmpty &&
           !call.isPrivate &&
           !call.isConference &&
           !(contact != null && DialerPrefs.instance.hideContactNumbers.value))
-        shownNumber,
+        numberLine,
       if (DialerPrefs.instance.callDetails.value) ?call.location,
     ];
-    // ColorOS: the number at 90%, the city at 60%.
-    final numberStyle = TextStyle(fontSize: 16, color: Colors.white.withValues(alpha: .9));
-    final locationStyle = TextStyle(fontSize: 16, color: Colors.white.withValues(alpha: .6));
-    final held = call.state == CallState.holding;
+    // All white, like the name: size alone steps them down.
+    // The number a step above the city, its digit groups lined up.
+    final numberStyle = TextStyle(
+      fontSize: 17,
+      letterSpacing: .2,
+      color: Colors.white,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final locationStyle = TextStyle(fontSize: 15, letterSpacing: .2, color: Colors.white);
     final ended = call.state == CallState.disconnected || call.state == CallState.disconnecting;
     // Just the photo, as on ColorOS: no ring and no ripple.
     Widget avatar(double size) => FutureBuilder(
@@ -685,71 +705,55 @@ class CallHeader extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: compact ? 28 : 36,
-          height: 1.15,
+          height: 1.1,
+          // Display type set tight, as big type should be (default tracking read blunt).
+          letterSpacing: compact ? -.6 : -.8,
           // Semibold, not bold: vivo's system font draws 700 very heavy.
           fontWeight: FontWeight.w600,
           color: Colors.white,
         ),
       ),
     );
-    final subtitleLines = ClipRect(
-      child: Align(
-        alignment: Alignment.topCenter,
-        heightFactor: 1 - folded,
-        child: Opacity(
-          opacity: fade,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final (i, subtitle) in subtitles.indexed) ...[
-                SizedBox(height: i == 0 ? 4 : 2),
-                Align(
-                  alignment: line,
-                  child: Text(
-                    subtitle,
-                    textAlign: textAlign,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: subtitle == call.location ? locationStyle : numberStyle,
-                  ),
-                ),
-              ],
-            ],
+    final subtitleLines = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, subtitle) in subtitles.indexed) ...[
+          SizedBox(height: i == 0 ? 6 : 2),
+          Align(
+            alignment: line,
+            child: Text(
+              subtitle,
+              textAlign: textAlign,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: subtitle == call.location ? locationStyle : numberStyle,
+            ),
           ),
-        ),
-      ),
+        ],
+      ],
     );
-    final status = CallStatus(
+    Widget statusAt(AlignmentGeometry alignment) => CallStatus(
       call: call,
       recording: recording,
       sim: sims.length > 1 ? sim : null,
       simSlot: sim == null ? 0 : sims.indexOf(sim) + 1,
-      alignment: line,
+      alignment: alignment,
     );
+    final status = statusAt(line);
     final Widget body;
     if (stacked) {
-      // The photo folds up into the status line as the keypad opens.
       body = Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ClipRect(
-            child: Align(
-              alignment: Alignment.topCenter,
-              heightFactor: 1 - folded,
-              child: Opacity(
-                opacity: fade,
-                child: Padding(
-                  padding: EdgeInsets.only(bottom: compact ? 16 : 24),
-                  child: Center(child: avatar(compact ? 96 : 120)),
-                ),
-              ),
-            ),
+          Padding(
+            padding: EdgeInsets.only(bottom: compact ? 16 : 24),
+            child: Center(child: avatar(compact ? 96 : 120)),
           ),
           nameText,
           subtitleLines,
           // Under the name, as in the side layout: the time reads with who it's with.
-          SizedBox(height: compact ? 16 : 24),
+          SizedBox(height: compact ? 16 : 20),
           status,
         ],
       );
@@ -764,35 +768,64 @@ class CallHeader extends StatelessWidget {
               children: [
                 nameText,
                 subtitleLines,
-                SizedBox(height: compact ? 16 : 24),
+                SizedBox(height: compact ? 16 : 20),
                 status,
               ],
             ),
           ),
-          // The photo folds away sideways as the keypad opens.
           if (side)
-            ClipRect(
-              child: Align(
-                alignment: AlignmentDirectional.centerEnd,
-                widthFactor: 1 - folded,
-                child: Opacity(
-                  opacity: fade,
-                  child: Padding(
-                    // Its top lines up with the top of the name's capitals.
-                    padding: const EdgeInsetsDirectional.only(start: 16, top: 8),
-                    child: avatar(compact ? 64 : 80),
-                  ),
-                ),
-              ),
+            Padding(
+              // Its top lines up with the top of the name's capitals.
+              padding: const EdgeInsetsDirectional.only(start: 16, top: 8),
+              child: avatar(compact ? 64 : 80),
             ),
         ],
       );
     }
+    // Measured per frame off the 120 fps ColorOS 17 recording (`Images/call.mp4`), all fast-out
+    // slow-in. Opening: the caller fades out over 180 ms; 215 ms in, the timer fades in over 210 ms.
+    // Closing: the timer goes in a frame (so it's simply removed) as the caller fades back in
+    // over 380 ms.
+    final still = MediaQuery.disableAnimationsOf(context);
+    Duration ms(int ms) => still ? Duration.zero : Duration(milliseconds: ms);
     return AnimatedOpacity(
-      opacity: ended ? .6 : (held ? .55 : 1),
+      // On hold the caller stays bright; "On hold" blinks instead.
+      opacity: ended ? .6 : 1,
       duration: const Duration(milliseconds: 250),
-      // ColorOS keeps the caller a little further from the edges than the controls.
-      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: body),
+      // A soft shadow under every line: it lifts them off a picture background, where the
+      // backdrop's top fade is thin, and doesn't show on the dark aurora.
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(shadows: callTextShadows),
+        child: Stack(
+          children: [
+            IgnorePointer(
+              ignoring: keypadOpen,
+              child: AnimatedOpacity(
+                key: const ValueKey('caller-header'),
+                opacity: keypadOpen ? 0 : 1,
+                duration: ms(keypadOpen ? 180 : 380),
+                curve: Curves.fastOutSlowIn,
+                // ColorOS keeps the caller a little further from the edges than the controls.
+                child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: body),
+              ),
+            ),
+            if (keypadOpen)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: TweenAnimationBuilder<double>(
+                  key: const ValueKey('keypad-timer'),
+                  tween: Tween(begin: still ? 1 : 0, end: 1),
+                  duration: ms(425),
+                  curve: const Interval(215 / 425, 1, curve: Curves.fastOutSlowIn),
+                  builder: (context, t, child) => Opacity(opacity: t, child: child),
+                  child: statusAt(Alignment.center),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -827,11 +860,11 @@ class _CallStatusState extends State<CallStatus> with SingleTickerProviderStateM
   DateTime? _endedAt;
   int _dots = 3;
 
-  /// Breathes the "On hold" text.
+  /// Blinks the "On hold" text, deep and quick enough to catch the eye.
   late final AnimationController _pulse = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1200),
-    lowerBound: .45,
+    duration: const Duration(milliseconds: 650),
+    lowerBound: .2,
     value: 1,
   );
 
@@ -931,10 +964,13 @@ class _CallStatusState extends State<CallStatus> with SingleTickerProviderStateM
             CallState.disconnecting || CallState.disconnected => _endedText(call),
             CallState.unknown => context.l10n.phoneCall,
           };
+    // Quieter than the name, still the live line.
     final style = TextStyle(
-      fontSize: 22,
+      fontSize: 20,
       height: 1.2,
-      color: call.state == CallState.active ? Colors.white : Colors.white.withValues(alpha: .9),
+      fontWeight: FontWeight.w500,
+      letterSpacing: .4,
+      color: Colors.white,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
     final Widget label = text == context.l10n.calling
@@ -1001,7 +1037,7 @@ class _CallStatusState extends State<CallStatus> with SingleTickerProviderStateM
                 // Keyed by phase, not by text, so the timer ticks in place.
                 child: KeyedSubtree(
                   key: ValueKey(_live ? 'timer' : call.state),
-                  // "On hold" breathes; the timer stays still, since a call can last an hour.
+                  // "On hold" blinks; the timer stays still, since a call can last an hour.
                   child: _live ? label : FadeTransition(opacity: _pulse, child: label),
                 ),
               ),
@@ -1044,7 +1080,7 @@ class _HdCallGlyph extends StatelessWidget {
 }
 
 /// The other call, on hold, as a frosted card above the caller: its avatar, name and "On hold",
-/// with a Switch pill and a red End button. Tapping anywhere but End switches to that call.
+/// with a round glass Switch button and a red End button. Only those two act.
 class HeldCallCard extends StatelessWidget {
   const HeldCallCard({super.key, required this.call, required this.onSwitch, required this.onEnd});
   final CallInfo call;
@@ -1056,61 +1092,48 @@ class HeldCallCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = callerName(context.l10n, call);
-    return CallBody(
+    // Its own blur under the call glass: over a caller's photo the header area is sharp, and the
+    // card read as see-through. Not with Call screen effects off, where the glass is solid grey.
+    final blur = !callFlat(context) || OneUIEffectsController.instance.callLevel != 'off';
+    // The whole card gives under the finger like the other glass, but only Switch and End act.
+    final card = CallBody(
       radius: 28,
       child: Padding(
         padding: const EdgeInsets.all(8),
         child: Row(
           children: [
+            // The saved contact's photo, sharp at this size: the full one, cached per call.
+            CallerAvatar(number: call.number ?? '', name: name, isPrivate: call.isPrivate, size: 40, fullRes: true),
+            const SizedBox(width: 12),
             Expanded(
-              child: Semantics(
-                button: true,
-                label: context.l10n.switchToOnHold(name),
-                excludeSemantics: true,
-                onTap: onSwitch,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: Colors.white),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(context.l10n.onHold, style: const TextStyle(fontSize: 13, color: Colors.white60)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            // A round call-glass button, the pair of the red End beside it.
+            Semantics(
+              button: true,
+              label: context.l10n.switchToOnHold(name),
+              excludeSemantics: true,
+              onTap: onSwitch,
+              // The tap inside the glass: [CallBody] only reads the press for its effect.
+              child: CallBody(
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: onSwitch,
-                  child: Row(
-                    children: [
-                      LetterAvatar(name: name, size: 40),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: Colors.white),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(context.l10n.onHold, style: const TextStyle(fontSize: 13, color: Colors.white60)),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      DecoratedBox(
-                        decoration: const ShapeDecoration(color: Color(0x29FFFFFF), shape: StadiumBorder()),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.swap_vert_rounded, size: 18, color: Colors.white),
-                              const SizedBox(width: 6),
-                              Text(
-                                context.l10n.switchCall,
-                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Colors.white),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                  child: const SizedBox.square(dimension: 40, child: Center(child: SwapGlyph(size: 19))),
                 ),
               ),
             ),
@@ -1120,14 +1143,33 @@ class HeldCallCard extends StatelessWidget {
               label: context.l10n.endHeldCall(name),
               excludeSemantics: true,
               onTap: onEnd,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onEnd,
-                child: const SizedBox.square(
-                  dimension: 40,
+              // The incoming screen's Decline, small: its red, raised finish, drop glow and glyph,
+              // with the End pill's press. The glow sits outside the press, whose clip would cut it.
+              child: DecoratedBox(
+                decoration: ShapeDecoration(
+                  shape: const CircleBorder(),
+                  shadows: solidBody(
+                    declineRed,
+                    const CircleBorder(),
+                    glow: .15,
+                    blur: 12,
+                    flat: callFlat(context),
+                  ).shadows,
+                ),
+                child: CallPress(
+                  shape: const LiquidOval(),
                   child: DecoratedBox(
-                    decoration: ShapeDecoration(color: endRed, shape: CircleBorder()),
-                    child: Icon(Icons.call_end_rounded, size: 20, color: Colors.white),
+                    decoration: raisedBody(declineRed, const CircleBorder(), flat: callFlat(context)),
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: onEnd,
+                      child: const SizedBox.square(
+                        dimension: 40,
+                        child: Center(
+                          child: CallGlyph(Icons.call_end_rounded, color: Colors.white, size: 40 * .52),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -1136,5 +1178,67 @@ class HeldCallCard extends StatelessWidget {
         ),
       ),
     );
+    if (!blur) return card;
+    return Stack(
+      children: [
+        // Behind the glass, not around it, so its press can still stretch past the edge.
+        Positioned.fill(
+          child: ClipRSuperellipse(
+            borderRadius: BorderRadius.circular(28),
+            child: BackdropFilter(
+              filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+              child: const ColoredBox(color: Color(0x33000000)),
+            ),
+          ),
+        ),
+        card,
+      ],
+    );
   }
+}
+
+/// Switch calls: two bold arrows with round ends, up on the left and down on the right, drawn
+/// rather than Material's thin swap icon.
+class SwapGlyph extends StatelessWidget {
+  const SwapGlyph({super.key, this.size = 24, this.color = Colors.white});
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: _SwapPainter(color));
+}
+
+class _SwapPainter extends CustomPainter {
+  const _SwapPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width;
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = s * .11
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    // A shaft from [from] to [to], with its head at [to].
+    void arrow(Offset from, Offset to) {
+      final head = (to.dy < from.dy ? 1 : -1) * s * .2;
+      canvas.drawPath(
+        Path()
+          ..moveTo(from.dx, from.dy)
+          ..lineTo(to.dx, to.dy)
+          ..moveTo(to.dx - s * .17, to.dy + head)
+          ..lineTo(to.dx, to.dy)
+          ..lineTo(to.dx + s * .17, to.dy + head),
+        paint,
+      );
+    }
+
+    arrow(Offset(s * .3, s * .86), Offset(s * .3, s * .14));
+    arrow(Offset(s * .7, s * .14), Offset(s * .7, s * .86));
+  }
+
+  @override
+  bool shouldRepaint(_SwapPainter old) => old.color != color;
 }

@@ -27,6 +27,26 @@ class CallBody extends StatelessWidget {
   final bool pill;
   final Widget child;
 
+  @override
+  Widget build(BuildContext context) => CallPress(
+    shape: pill
+        ? const LiquidRoundedRectangle(borderRadius: 999)
+        : radius == null
+        ? const LiquidOval()
+        : LiquidRoundedSuperellipse(borderRadius: radius!),
+    // No live backdrop blur: the call backdrop behind is already blurred, so a per-control blur
+    // looked the same but re-read the backdrop for every key on every frame of the keypad morph.
+    child: CallFrost(radius: pill ? double.infinity : radius, child: child),
+  );
+}
+
+/// The call screen's press, for any body: the glass package's squeeze, stretch and glow, with no
+/// glass surface of its own. Taps still belong to [child]; this only reads the raw pointer.
+class CallPress extends StatelessWidget {
+  const CallPress({super.key, required this.shape, required this.child});
+  final LiquidShape shape;
+  final Widget child;
+
   static void _taps() {}
 
   @override
@@ -38,14 +58,8 @@ class CallBody extends StatelessWidget {
     // Below full call screen effects: no glass lighting on press, just the squeeze.
     glowColor: callFlat(context) ? Colors.transparent : null,
     ambientBaseLight: callFlat(context) ? 0 : null,
-    shape: pill
-        ? const LiquidRoundedRectangle(borderRadius: 999)
-        : radius == null
-        ? const LiquidOval()
-        : LiquidRoundedSuperellipse(borderRadius: radius!),
-    // No live backdrop blur: the call backdrop behind is already blurred, so a per-control blur
-    // looked the same but re-read the backdrop for every key on every frame of the keypad morph.
-    child: CallFrost(radius: pill ? double.infinity : radius, child: child),
+    shape: shape,
+    child: child,
   );
 }
 
@@ -323,8 +337,7 @@ class TintedCallBody extends CustomPainter {
   /// a rounded ball (stock ColorOS's call buttons) rather than a flat disc.
   final bool shine;
 
-  /// Light mode: a translucent white wash with a top sheen, a bright rim and a shaded bottom
-  /// edge (the press draws its shadow).
+  /// Light mode: ColorOS 17's frosted white, translucent over the blur (the press draws its shadow).
   final bool light;
 
   /// Strength of the edge glow and the brighter border glow (1 = the call screen's).
@@ -350,6 +363,29 @@ class TintedCallBody extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     final shape = bodyPath(rect, radius);
+    // ColorOS 17 light: frosted white over the blur; no glow or lips (the press draws its soft shadow).
+    if (light) {
+      canvas
+        // A grey-white frost, a shade darker than a white page and a touch brighter toward the bottom.
+        ..drawPath(
+          shape,
+          Paint()
+            ..shader = const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0x99F4F4F4), Color(0x99F8F8F8)],
+            ).createShader(rect),
+        )
+        // A faint rim where the frosted edge catches the light.
+        ..drawPath(
+          bodyPath(rect.deflate(.35), radius == null ? null : radius! - .35),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = .7
+            ..color = const Color(0x8CFFFFFF),
+        );
+      return;
+    }
     // An even milky wash over the blur, a little lighter toward the bottom.
     canvas.drawPath(
       shape,
@@ -357,9 +393,7 @@ class TintedCallBody extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: light
-              ? const [Color(0x99FFFFFF), Color(0x6BFFFFFF), Color(0x85FFFFFF)]
-              : tint != null
+          colors: tint != null
               // ColorOS 17: the glass itself in a rich shade of the wallpaper's colour, not white.
               ? [
                   for (final a in const [.25, .23, .28]) _milk(tint!).withValues(alpha: a),
@@ -370,7 +404,7 @@ class TintedCallBody extends CustomPainter {
           stops: const [0, .5, 1],
         ).createShader(rect),
     );
-    if (shine && !light) {
+    if (shine) {
       canvas
         // ColorOS 17's inner glow: a soft haze from the rim in toward the centre, even all round, in
         // the glass's own rich colour (white until the wallpaper's is known).
@@ -405,20 +439,6 @@ class TintedCallBody extends CustomPainter {
               stops: [0, .55, 1],
             ).createShader(rect),
         );
-    }
-    if (light) {
-      // A sheen over the top half: light glass catches the light from above, while the
-      // translucent wash keeps the blur behind it showing through.
-      canvas.drawPath(
-        shape,
-        Paint()
-          ..shader = const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0x80FFFFFF), Color(0x00FFFFFF)],
-            stops: [0, .5],
-          ).createShader(rect),
-      );
     }
     // The ColorOS glow: a soft light hugging every edge, shallow so the centre stays clear, and
     // weaker along the top. A blurred stroke clipped to the shape keeps it inside.
@@ -458,33 +478,7 @@ class TintedCallBody extends CustomPainter {
           ).createShader(rect),
       )
       ..restore();
-    if (light) {
-      final inner = bodyPath(rect.deflate(.5), radius == null ? null : radius! - .5);
-      canvas
-        // A bright rim, as light glass's edge catches the light.
-        ..drawPath(
-          inner,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1
-            ..color = const Color(0xF2FFFFFF),
-        )
-        // White alone vanishes on a light page: a hairline shade deepening toward the bottom
-        // gives the edge its thickness.
-        ..drawPath(
-          inner,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = .8
-            ..shader = const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0x00000000), Color(0x00000000), Color(0x1A000000)],
-              stops: [0, .5, 1],
-            ).createShader(rect),
-        );
-    }
-    paintGlassLips(canvas, rect, radius, edges, light: light, glint: _glint);
+    paintGlassLips(canvas, rect, radius, edges, glint: _glint);
   }
 
   @override
@@ -832,8 +826,12 @@ class _CallNoteCardState extends State<_CallNoteCard> {
         spacing: 12,
         children: [
           if (widget.initial.isNotEmpty)
-            Expanded(child: CosPill(label: context.l10n.delete, destructive: true, onTap: _delete)),
-          Expanded(child: CosPill(label: context.l10n.done, onTap: _done)),
+            Expanded(
+              child: CosPill(label: context.l10n.delete, destructive: true, onTap: _delete),
+            ),
+          Expanded(
+            child: CosPill(label: context.l10n.done, onTap: _done),
+          ),
         ],
       ),
     ],

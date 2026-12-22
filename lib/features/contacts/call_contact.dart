@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/contacts/contacts_repository.dart';
+import '../../core/contacts/shown_number.dart';
 import '../../theme/one_ui_theme.dart';
 import '../../widgets/one_ui_floating_modal.dart';
 import '../../widgets/one_ui_radio.dart';
@@ -29,7 +30,7 @@ Future<String?> chooseNumber(BuildContext context, DialerContact contact) async 
         children: [
           Text(contact.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
           const SizedBox(height: 12),
-          for (final (i, n) in contact.numbers.indexed)
+          for (final (i, n) in contact.shownNumbers.indexed)
             InkWell(
               customBorder: SquircleBorder(borderRadius: BorderRadius.circular(16)),
               onTap: () => setModal(() => selected = i),
@@ -47,7 +48,7 @@ Future<String?> chooseNumber(BuildContext context, DialerContact contact) async 
                             labelDisplay(context.l10n, contact.labels[i]),
                             style: TextStyle(fontSize: 14, color: context.palette.textSecondary),
                           ),
-                          Text(n, style: const TextStyle(fontSize: 20)),
+                          Text(ltrNumber(n), style: const TextStyle(fontSize: 20)),
                         ],
                       ),
                     ),

@@ -239,14 +239,29 @@ class DialerPrefs {
   /// Simple dial pad); the Call button keeps its own.
   final simpleKeypad = ValueNotifier(false);
 
+  /// Settings › Keypad › Copied numbers: what the empty keypad does with one of [keypadPastes].
+  /// Null until loaded, so a keypad shown before that doesn't paste by itself for someone who chose not to.
+  final keypadPaste = ValueNotifier<String?>(null);
+  static const keypadPastes = ['chip', 'key', 'auto'];
+
+  /// How many seconds the chip or Paste key stays before hiding, one of [pasteHides].
+  final pasteHide = ValueNotifier('10');
+  static const pasteHides = ['3', '5', '10', '30', 'never'];
+
   // Settings › Keypad & recents, quick calling (all off by default): a call button on Calls and
   // Contacts rows, swipe right to call / left to message.
   final rowCallButton = ValueNotifier(false);
   final swipeToCall = ValueNotifier(false);
 
+  /// The experimental ColorOS page slide in place of Android's own page transition.
+  final pageSlide = ValueNotifier(false);
+
   /// Calls ⋮ › Group by contact: one row per contact a day (all their numbers, any calls in
   /// between), else only back-to-back calls from one number of one kind share a row.
   final groupByContact = ValueNotifier(true);
+
+  /// Calls ⋮ › Hide calls from other apps: leaves out calls that VoIP apps (WhatsApp...) shared with the call log.
+  final hideAppCalls = ValueNotifier(false);
 
   /// Beta: the look of the swipe ([swipeStyles]) and of the row call button ([callButtonStyles]),
   /// to compare on the phone before one is kept (`docs/beta-only.md`).
@@ -275,6 +290,11 @@ class DialerPrefs {
   final favouriteOrder = ValueNotifier<List<String>>(const []);
 
   Future<void> loadChoices() async {
+    // First: the open keypad waits for it.
+    final hide = await _prefs.getString('paste_hide');
+    if (pasteHides.contains(hide)) pasteHide.value = hide!;
+    final paste = await _prefs.getString('keypad_paste');
+    keypadPaste.value = keypadPastes.contains(paste) ? paste : keypadPastes.first;
     await loadCallEffects();
     showPhotos.value = await _prefs.getBool('contacts_show_photos') ?? true;
     onlyWithNumbers.value = await _prefs.getBool('contacts_only_numbers') ?? true;
@@ -297,7 +317,9 @@ class DialerPrefs {
     }
     rowCallButton.value = await _prefs.getBool('row_call_button') ?? false;
     swipeToCall.value = await _prefs.getBool('swipe_to_call') ?? false;
+    pageSlide.value = await _prefs.getBool('page_slide') ?? false;
     groupByContact.value = await _prefs.getBool('group_by_contact') ?? true;
+    hideAppCalls.value = await _prefs.getBool('hide_app_calls') ?? false;
     if (await _prefs.getString('swipe_style') case final v? when swipeStyles.contains(v)) swipeStyle.value = v;
     // A style since removed (Pill, Glass) goes back to the default.
     final buttonStyle = await _prefs.getString('call_button_style');
@@ -607,6 +629,16 @@ class DialerPrefs {
     await _prefs.setBool('group_by_contact', value);
   }
 
+  Future<void> setHideAppCalls(bool value) async {
+    hideAppCalls.value = value;
+    await _prefs.setBool('hide_app_calls', value);
+  }
+
+  Future<void> setPageSlide(bool value) async {
+    pageSlide.value = value;
+    await _prefs.setBool('page_slide', value);
+  }
+
   Future<void> setSwipeToCall(bool value) async {
     swipeToCall.value = value;
     await _prefs.setBool('swipe_to_call', value);
@@ -680,6 +712,16 @@ class DialerPrefs {
   Future<void> setSimpleKeypad(bool value) async {
     simpleKeypad.value = value;
     await _prefs.setBool('simple_keypad', value);
+  }
+
+  Future<void> setKeypadPaste(String value) async {
+    keypadPaste.value = value;
+    await _prefs.setString('keypad_paste', value);
+  }
+
+  Future<void> setPasteHide(String value) async {
+    pasteHide.value = value;
+    await _prefs.setString('paste_hide', value);
   }
 
   /// Settings › Software update › Auto download (an `AutoUpdateCheck` name); null = never.

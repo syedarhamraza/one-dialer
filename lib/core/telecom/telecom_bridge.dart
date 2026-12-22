@@ -68,8 +68,28 @@ class TelecomBridge {
   Future<Map<Object?, Object?>?> consumeContactAction() =>
       _methods.invokeMapMethod<Object?, Object?>('consumeContactAction');
 
-  /// Android's photo picker; returns the picked photo as JPEG bytes ([max] px on the long side), or null.
-  Future<Uint8List?> pickPhoto({int max = 720}) => _methods.invokeMethod<Uint8List>('pickPhoto', {'max': max});
+  /// Android's photo picker; returns the picked photo as upright JPEG bytes, or null. Large, to crop from:
+  /// pass it through `cropPhoto` (Move and scale) before saving it.
+  Future<Uint8List?> pickPhoto() => _methods.invokeMethod<Uint8List>('pickPhoto');
+
+  /// Cuts [crop] (as fractions of the sides) out of the JPEG [photo], turned [turns] quarter turns clockwise
+  /// and scaled to [width] x [height] px; JPEG bytes.
+  Future<Uint8List?> cropPhoto(
+    Uint8List photo, {
+    required Rect crop,
+    required int turns,
+    required int width,
+    required int height,
+  }) => _methods.invokeMethod<Uint8List>('cropPhoto', {
+    'photo': photo,
+    'left': crop.left,
+    'top': crop.top,
+    'right': crop.right,
+    'bottom': crop.bottom,
+    'turns': turns,
+    'width': width,
+    'height': height,
+  });
 
   /// The camera's quick capture (a small photo); null when cancelled.
   Future<Uint8List?> takePhoto() => _methods.invokeMethod<Uint8List>('takePhoto');
@@ -212,6 +232,14 @@ class TelecomBridge {
 
   /// The clipboard's text the first time this copy is seen, else null (`CallBridge.newClipboardText`).
   Future<String?> newClipboardText() => _methods.invokeMethod<String>('newClipboardText');
+
+  /// What's on the clipboard without reading it (`CallBridge.peekClipboard`): when it was copied,
+  /// whether [newClipboardText] already returned it, and whether Android found a phone number in it
+  /// (null when it can't say). Null when there's nothing to offer.
+  Future<({int at, bool used, bool? phone})?> peekClipboard() async {
+    final clip = await _methods.invokeMapMethod<String, Object?>('peekClipboard');
+    return clip == null ? null : (at: clip['at']! as int, used: clip['used']! as bool, phone: clip['phone'] as bool?);
+  }
 
   Future<void> setRingtone(String contactId, String? uri) =>
       _methods.invokeMethod('setRingtone', {'contactId': contactId, 'uri': uri});
