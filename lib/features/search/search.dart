@@ -1,7 +1,7 @@
 import '../../core/contacts/contacts_repository.dart';
 
-/// A contact found by name or number; [number] is the one to show (the matching one when
-/// the query was digits), [nameRange] the part of the name to highlight.
+/// A contact found by name or number; [number] is the one to show, spaced (the matching one
+/// when the query was digits), [nameRange] the part of the name to highlight.
 typedef ContactHit = ({DialerContact contact, String number, (int, int)? nameRange, (int, int)? numberRange});
 
 final _nonDigit = RegExp(r'\D');
@@ -70,7 +70,8 @@ List<ContactHit> searchContacts(List<DialerContact> contacts, String query) {
     final at = index.names[i].indexOf(lower);
     if (at >= 0) {
       final range = (at, at + q.length);
-      hits.add((contact: c, number: c.callNumber ?? c.numbers.firstOrNull ?? '', nameRange: range, numberRange: null));
+      final number = c.shownNumbers.elementAtOrNull(c.primaryIndex >= 0 ? c.primaryIndex : 0) ?? '';
+      hits.add((contact: c, number: number, nameRange: range, numberRange: null));
       continue;
     }
     if (digits == null) continue;
@@ -78,7 +79,7 @@ List<ContactHit> searchContacts(List<DialerContact> contacts, String query) {
     for (var k = 0; k < numbers.length; k++) {
       // Positions in the formatted number only for a hit.
       if (numbers[k].contains(digits)) {
-        final n = c.numbers[k];
+        final n = c.shownNumbers[k];
         hits.add((contact: c, number: n, nameRange: null, numberRange: numberRange(n, q)));
         break;
       }

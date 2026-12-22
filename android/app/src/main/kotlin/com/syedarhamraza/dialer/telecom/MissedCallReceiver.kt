@@ -47,8 +47,8 @@ object MissedCallNotifier {
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL, res.getString(R.string.channel_missed), NotificationManager.IMPORTANCE_DEFAULT)
         )
-        val (number, name, date) = missed.first()
-        val caller = name?.takeIf { it.isNotBlank() } ?: number.ifBlank { res.getString(R.string.unknown) }
+        val (number, shown, date) = missed.first()
+        val caller = shown.ifBlank { res.getString(R.string.unknown) }
         val open = PendingIntent.getActivity(
             context, 0, MainActivity.openRecentsIntent(context),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,

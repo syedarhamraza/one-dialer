@@ -273,6 +273,7 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
                 ContactExtras.ringtoneTitle(context, call.argument<String>("contactId")!!)
             }
             "describeNumbers" -> inBackground(result) {
+                NumberDisplay.refresh(context)
                 call.argument<List<String>>("numbers").orEmpty().map { n ->
                     NumberDisplay.of(context, n).let { mapOf("formatted" to it?.formatted, "location" to it?.location) }
                 }

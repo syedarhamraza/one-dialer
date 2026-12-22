@@ -380,7 +380,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(TextButton, 'Done'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('5550100 is already saved as Alice'), findsOneWidget);
+    expect(find.textContaining('555 0100 is already saved as Alice'), findsOneWidget);
     await tester.tap(find.text('Cancel').last); // the dialog's, over the editor's
     await tester.pumpAndSettle();
     expect(writes, isEmpty);

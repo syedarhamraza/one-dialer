@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/contacts/contacts_repository.dart';
+import '../../core/contacts/shown_number.dart';
 import '../../core/diagnostics/lag_diagnostics.dart';
 import '../../core/prefs/dialer_prefs.dart';
 import '../../core/telecom/telecom_bridge.dart';
@@ -53,12 +54,18 @@ class CallLogRepository {
     try {
       final rows = (jsonDecode(await (await _cacheFile()).readAsString()) as List).cast<Map<Object?, Object?>>();
       if (revision != _revision || loaded.value) return; // the real read already answered
-      _saved = rows.map(CallLogEntry.fromMap).toList();
+      _saved = rows.map(_entry).toList();
       calls.value = _saved.where((c) => !_pendingDeletes.contains(c.id)).toList();
       loaded.value = true;
     } catch (_) {
       // No cache yet, or unreadable: wait for the real read.
     }
+  }
+
+  static CallLogEntry _entry(Map<Object?, Object?> row) {
+    final call = CallLogEntry.fromMap(row);
+    rememberSpacing(call.number, call.formatted);
+    return call;
   }
 
   /// What the cache file holds.
@@ -91,7 +98,7 @@ class CallLogRepository {
     try {
       final rows = await TelecomBridge.instance.getCallLog();
       if (revision != _revision) return;
-      final loaded = rows.map(CallLogEntry.fromMap).where((c) => !_pendingDeletes.contains(c.id)).toList();
+      final loaded = rows.map(_entry).where((c) => !_pendingDeletes.contains(c.id)).toList();
       // Unchanged rows (a change elsewhere in the log) rebuild nothing.
       if (!sameCalls(loaded, calls.value)) calls.value = loaded;
       // Against the saved copy, not [calls]: a deletion already took its rows out of [calls].
@@ -122,7 +129,9 @@ class CallLogRepository {
       final x = a[i], y = b[i];
       if (x.id != y.id ||
           x.number != y.number ||
+          x.formatted != y.formatted ||
           x.name != y.name ||
+          x.networkName != y.networkName ||
           x.type != y.type ||
           x.date != y.date ||
           x.duration != y.duration ||
@@ -205,12 +214,21 @@ class CallLogRepository {
   }
 }
 
-/// What Recents shows for a call: live contact name, else Telecom's cached name, else the number.
-String callerName(AppLocalizations l10n, CallLogEntry call) {
-  if (call.isPrivate || call.number.isEmpty) return l10n.privateNumber;
-  final cached = call.name?.trim();
-  return ContactsRepository.instance.nameFor(call.number) ??
-      (cached != null && cached.isNotEmpty ? cached : call.number);
+/// What Recents shows for a call: [callerText], or Private number.
+String callerName(AppLocalizations l10n, CallLogEntry call) =>
+    call.isPrivate || call.number.isEmpty ? l10n.privateNumber : callerText(call);
+
+/// Who [call] was with: the saved contact, else the network's name for the number, else the name
+/// Android kept with the call, else the number.
+String callerText(CallLogEntry call) {
+  final contacts = ContactsRepository.instance;
+  String? named(String? name) => name == null || name.trim().isEmpty ? null : name.trim();
+  // Android's kept name is the contact's when the call was logged. It leads only while the contacts
+  // can't be asked; after that it's a contact since deleted. An app's calls keep the app's own name.
+  final keptFirst = call.isApp || !contacts.loaded;
+  return contacts.nameFor(call.number) ??
+      (keptFirst ? named(call.name) ?? named(call.networkName) : named(call.networkName) ?? named(call.name)) ??
+      shownNumber(call.number, call.formatted);
 }
 
 /// Who a call is with, for grouping: the saved contact (all their numbers), else the number;

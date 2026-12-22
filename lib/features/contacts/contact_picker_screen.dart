@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/contacts/contacts_repository.dart';
+import '../../core/contacts/shown_number.dart';
 import '../../theme/one_ui_scroll.dart';
 import '../../theme/one_ui_theme.dart';
 import '../../widgets/one_ui_status_bar_scrim.dart';
@@ -50,7 +51,7 @@ Future<(DialerContact, String)?> pickContactNumber(BuildContext context, {String
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(n, style: const TextStyle(fontSize: 19)),
+                        Text(ltrNumber(contact.shownNumbers[i]), style: const TextStyle(fontSize: 19)),
                         const SizedBox(height: 2),
                         Text(
                           labelDisplay(context.l10n, contact.labels[i]),
@@ -236,7 +237,8 @@ class _NumberPickerScreenState extends State<NumberPickerScreen> {
       final key = numberKey(c.number);
       if (key.isEmpty || !seen.add(key)) continue;
       final contact =
-          repo.contactFor(c.number) ?? DialerContact(id: '', name: c.number, numbers: [c.number], labels: const ['']);
+          repo.contactFor(c.number) ??
+          DialerContact(id: '', name: callerText(c), numbers: [c.number], labels: const ['']);
       if (_matches(contact.name, c.number)) out.add((contact, c.number));
     }
     return out;
@@ -259,7 +261,7 @@ class _NumberPickerScreenState extends State<NumberPickerScreen> {
     final key = numberKey(number);
     return ContactRow(
       contact: contact,
-      subtitle: number,
+      subtitle: contact.id.isEmpty ? shownNumber(number) : ltrNumber(contact.shownFor(number) ?? number),
       isLast: isLast,
       selectMark: ValueListenableBuilder(
         valueListenable: _selected,

@@ -13,7 +13,9 @@ class CallLogEntry {
     required this.number,
     required this.type,
     required this.date,
+    this.formatted,
     this.name,
+    this.networkName,
     this.duration = Duration.zero,
     this.simId,
     this.isPrivate = false,
@@ -32,7 +34,9 @@ class CallLogEntry {
     return CallLogEntry(
       id: map['id']! as int,
       number: map['number'] as String? ?? '',
+      formatted: map['formatted'] as String?,
       name: map['name'] as String?,
+      networkName: map['networkName'] as String?,
       type: CallType.values.firstWhere((t) => t.name == map['type'], orElse: () => CallType.unknown),
       date: DateTime.fromMillisecondsSinceEpoch(map['date']! as int),
       duration: Duration(seconds: map['duration'] as int? ?? 0),
@@ -52,11 +56,17 @@ class CallLogEntry {
   final int id;
   final String number;
 
+  /// [number] spaced its country's way; null when it stays as it came. Show it through `shownNumber`.
+  final String? formatted;
+
   /// HD voice, and carried over VoLTE or 5G voice (VoNR) (the history row's badges).
   final bool isHd, isVolte, isVonr;
 
   /// The name Telecom cached when the call was logged; prefer the live contact name.
   final String? name;
+
+  /// The latest name the network sent for this number (CNAP), on every call with it.
+  final String? networkName;
   final CallType type;
   final DateTime date;
   final Duration duration;

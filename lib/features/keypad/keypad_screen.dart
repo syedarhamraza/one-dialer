@@ -12,6 +12,7 @@ import '../../app/layout.dart';
 import '../../core/crash_reporting.dart';
 import '../../core/diagnostics/lag_diagnostics.dart';
 import '../../core/contacts/contacts_repository.dart';
+import '../../core/contacts/shown_number.dart';
 import '../../core/telecom/call_info.dart';
 import '../../widgets/cos_dialog.dart';
 import '../../core/telecom/telecom_bridge.dart';
@@ -949,7 +950,7 @@ class _ResultTile extends StatelessWidget {
                   // their latest call under it, so it's clear why the number is listed.
                   if (match.entry case RecentNumber(:final call)) ...[
                     // The range is the number's: a name from the call log (caller ID) has none.
-                    _highlighted(name, name == match.number ? match.numberRange : null, nameStyle, highlight),
+                    _highlighted(name, name == match.shown ? match.numberRange : null, nameStyle, highlight),
                     const SizedBox(height: 2),
                     Text(
                       '${callTypeLabel(context.l10n, call.type)} · '
@@ -958,13 +959,13 @@ class _ResultTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 14, color: context.palette.textSecondary),
                     ),
-                  ] else if (name == match.number)
-                    _highlighted(name, match.numberRange, nameStyle, highlight)
+                  ] else if (name == match.shown)
+                    _highlighted(name, match.nameRange ?? match.numberRange, nameStyle, highlight)
                   else ...[
                     _highlighted(name, match.nameRange, nameStyle, highlight),
                     const SizedBox(height: 2),
                     _highlighted(
-                      match.number,
+                      match.shown,
                       match.numberRange,
                       TextStyle(fontSize: 14, color: context.palette.textSecondary),
                       highlight,
@@ -1932,11 +1933,11 @@ class _Frosted extends StatelessWidget {
   }
 }
 
-/// An unsaved number from Recents, searchable on the keypad like a contact. Named by the
-/// carrier's caller name when the call had one, else by the number.
+/// An unsaved number from Recents, searchable on the keypad like a contact. Named as its Recents
+/// row is: by the network's caller name when there's one, else by the number.
 class RecentNumber extends T9Entry {
   RecentNumber(this.call)
-    : super(name: call.name?.trim().isNotEmpty == true ? call.name!.trim() : call.number, numbers: [call.number]);
+    : super(name: callerText(call), numbers: [call.number], shownNumbers: [shownNumber(call.number, call.formatted)]);
 
   /// Its newest call, whose details page the (i) opens.
   final CallLogEntry call;

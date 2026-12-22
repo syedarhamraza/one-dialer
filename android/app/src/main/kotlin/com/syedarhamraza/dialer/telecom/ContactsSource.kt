@@ -52,7 +52,7 @@ object ContactsSource {
     }
 
     /**
-     * `[id, displayName, first, middle, last, starred, [[number, label, customLabel, isPrimary]], ["type|name"]]`,
+     * `[id, displayName, first, middle, last, starred, [[number, label, customLabel, isPrimary, formatted]], ["type|name"]]`,
      * by name; only [ids] when given.
      */
     fun query(context: Context, ids: List<Long>? = null): List<List<Any?>> {
@@ -79,6 +79,7 @@ object ContactsSource {
             }
         }
         if (rows.isEmpty()) return emptyList()
+        if (ids == null) NumberDisplay.refresh(context) // not for one ringing caller: the phone service is busy then
 
         resolver.query(
             Data.CONTENT_URI,
@@ -98,7 +99,10 @@ object ContactsSource {
                     val label = phoneLabel(type)
                     // Like flutter_contacts: the label text counts only for a custom type.
                     if (c.getInt(9) != 0) row.superPrimary = row.phones.size
-                    row.phones += listOf(number, label, if (label == "custom") c.getString(4) else null, c.getInt(5) != 0)
+                    row.phones += listOf(
+                        number, label, if (label == "custom") c.getString(4) else null, c.getInt(5) != 0,
+                        NumberDisplay.of(context, number)?.formatted,
+                    )
                 } else if (row.first == null && row.middle == null && row.last == null) {
                     // Both kinds share the dataN columns; each is read by its own projection index.
                     row.first = c.getString(6)
@@ -122,7 +126,7 @@ object ContactsSource {
 
         return rows.values.map {
             // A contact joined from several accounts can have a default in each; the contact-wide one wins.
-            val phones = if (it.superPrimary < 0) it.phones else it.phones.mapIndexed { i, p -> p.take(3) + (i == it.superPrimary) }
+            val phones = if (it.superPrimary < 0) it.phones else it.phones.mapIndexed { i, p -> p.take(3) + (i == it.superPrimary) + p.drop(4) }
             listOf(it.id, it.name, it.first, it.middle, it.last, it.starred, phones, it.accounts.toList(), it.photoId, it.updated)
         }
     }
