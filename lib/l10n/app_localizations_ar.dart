@@ -879,6 +879,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get couldNotOpenCamera => 'تعذّر فتح الكاميرا';
 
   @override
+  String get photoMoveScale => 'تحريك وتغيير الحجم';
+
+  @override
+  String get photoRotate => 'تدوير';
+
+  @override
+  String get photoReset => 'إعادة ضبط';
+
+  @override
+  String get photoUseFailed => 'تعذّر استخدام هذه الصورة. حاول مرة أخرى.';
+
+  @override
   String get couldNotOpenApp => 'تعذّر فتح التطبيق';
 
   @override

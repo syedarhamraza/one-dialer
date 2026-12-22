@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -10,6 +11,7 @@ import 'package:dialer/features/contacts/manage_contacts_screen.dart';
 import 'package:dialer/features/in_call/in_call_screen.dart';
 import 'package:dialer/features/keypad/keypad_screen.dart';
 import 'package:dialer/features/keypad/speed_dial_screen.dart';
+import 'package:dialer/features/photo_crop/photo_crop_screen.dart';
 import 'package:dialer/features/recents/recents_screen.dart';
 import 'package:dialer/features/recordings/recordings_screen.dart';
 import 'package:dialer/features/settings/about_screen.dart';
@@ -35,6 +37,9 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import 'real_font.dart';
+
+/// A 1x1 PNG.
+const _pixel = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
 /// Every page in every language on a tall (360×780) and a short (320×640) phone, laid out as the
 /// app is at 420 dp and scaled, in a real
@@ -106,6 +111,7 @@ void main() {
     'answer-buttons': () => const AnswerButtonsScreen(),
     'answer-end': () => const AnswerEndCallsScreen(),
     'call-background': () => const CallBackgroundScreen(scope: 'all'),
+    'photo-crop': () => PhotoCropScreen(photo: base64Decode(_pixel), aspect: 9 / 20, max: 2400, guide: CropGuide.call),
     'quick-replies': () => const QuickRepliesScreen(),
     'vip': () => const VipCallsScreen(),
     'blocking': () => const BlockingScreen(),

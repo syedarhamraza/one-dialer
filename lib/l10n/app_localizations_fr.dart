@@ -867,6 +867,18 @@ class AppLocalizationsFr extends AppLocalizations {
   String get couldNotOpenCamera => 'Impossible d\'ouvrir l\'appareil photo';
 
   @override
+  String get photoMoveScale => 'Déplacer et redimensionner';
+
+  @override
+  String get photoRotate => 'Pivoter';
+
+  @override
+  String get photoReset => 'Réinitialiser';
+
+  @override
+  String get photoUseFailed => 'Impossible d\'utiliser cette photo. Réessayez.';
+
+  @override
   String get couldNotOpenApp => 'Impossible d\'ouvrir l\'app';
 
   @override

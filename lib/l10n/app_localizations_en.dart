@@ -859,6 +859,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get couldNotOpenCamera => 'Couldn\'t open the camera';
 
   @override
+  String get photoMoveScale => 'Move and scale';
+
+  @override
+  String get photoRotate => 'Rotate';
+
+  @override
+  String get photoReset => 'Reset';
+
+  @override
+  String get photoUseFailed => 'Couldn\'t use this photo. Try again.';
+
+  @override
   String get couldNotOpenApp => 'Couldn\'t open the app';
 
   @override

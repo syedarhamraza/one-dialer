@@ -36,7 +36,6 @@ class MainActivity : FlutterActivity() {
     private var bridge: CallBridge? = null
     private var pendingRoleResult: MethodChannel.Result? = null
     private var pendingPhotoResult: MethodChannel.Result? = null
-    private var pendingPhotoMax = 720
     private var pendingRingtoneResult: MethodChannel.Result? = null
     private var pendingVcfResult: MethodChannel.Result? = null
     private var pendingBackupResult: MethodChannel.Result? = null
@@ -208,10 +207,9 @@ class MainActivity : FlutterActivity() {
     }
 
     /** Android's photo picker (no storage permission needed); falls back to "get content". */
-    private fun pickPhoto(max: Int, result: MethodChannel.Result) {
+    private fun pickPhoto(result: MethodChannel.Result) {
         pendingPhotoResult?.success(null)
         pendingPhotoResult = result
-        pendingPhotoMax = max
         val intent = if (android.os.Build.VERSION.SDK_INT >= 33) {
             Intent(android.provider.MediaStore.ACTION_PICK_IMAGES)
         } else {
@@ -376,7 +374,7 @@ class MainActivity : FlutterActivity() {
             pendingPhotoResult = null
             val uri = data?.data.takeIf { resultCode == RESULT_OK } ?: return result.success(null)
             Thread {
-                val bytes = runCatching { scaledJpeg(uri, pendingPhotoMax) }.getOrNull()
+                val bytes = runCatching { PhotoCrop.source(this, uri) }.getOrNull()
                 runOnUiThread { result.success(bytes) }
             }.start()
             return
@@ -387,34 +385,12 @@ class MainActivity : FlutterActivity() {
             @Suppress("DEPRECATION")
             val bitmap = data?.extras?.get("data") as? android.graphics.Bitmap
             if (resultCode != RESULT_OK || bitmap == null) return result.success(null)
-            result.success(
-                java.io.ByteArrayOutputStream().use {
-                    bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 95, it)
-                    it.toByteArray()
-                },
-            )
+            result.success(PhotoCrop.jpeg(bitmap, 95))
             return
         }
         if (requestCode == REQUEST_ROLE) {
             pendingRoleResult?.success(resultCode == RESULT_OK)
             pendingRoleResult = null
-        }
-    }
-
-    /** Decodes [uri] at most [max] px on its long side (contacts store small photos anyway). */
-    private fun scaledJpeg(uri: android.net.Uri, max: Int): ByteArray {
-        val source = android.graphics.ImageDecoder.createSource(contentResolver, uri)
-        val bitmap = android.graphics.ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-            val longSide = maxOf(info.size.width, info.size.height)
-            if (longSide > max) {
-                val scale = max.toFloat() / longSide
-                decoder.setTargetSize((info.size.width * scale).toInt(), (info.size.height * scale).toInt())
-            }
-            decoder.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE
-        }
-        return java.io.ByteArrayOutputStream().use {
-            bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it)
-            it.toByteArray()
         }
     }
 

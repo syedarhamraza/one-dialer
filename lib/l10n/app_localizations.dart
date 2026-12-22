@@ -1460,6 +1460,30 @@ abstract class AppLocalizations {
   /// **'Couldn\'t open the camera'**
   String get couldNotOpenCamera;
 
+  /// No description provided for @photoMoveScale.
+  ///
+  /// In en, this message translates to:
+  /// **'Move and scale'**
+  String get photoMoveScale;
+
+  /// No description provided for @photoRotate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate'**
+  String get photoRotate;
+
+  /// No description provided for @photoReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get photoReset;
+
+  /// No description provided for @photoUseFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t use this photo. Try again.'**
+  String get photoUseFailed;
+
   /// No description provided for @couldNotOpenApp.
   ///
   /// In en, this message translates to:
