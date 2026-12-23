@@ -1,5 +1,6 @@
 
 import 'package:dialer/core/diagnostics/lag_diagnostics.dart';
+import 'package:dialer/core/telecom/telecom_bridge.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
@@ -13,6 +14,7 @@ void main() {
   testWidgets('real diagnostics channel captures and queues incidents', (tester) async {
     expect(kReleaseMode, false);
     expect(const bool.fromEnvironment('LAG_DIAGNOSTICS_TEST_HOOKS'), true);
+    await TelecomBridge.instance.startReporting(); // registers Firebase's plugins
     await Firebase.initializeApp();
     await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(true);
     final incidents = <Map<String, dynamic>>[];

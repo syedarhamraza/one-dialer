@@ -163,8 +163,8 @@
             </intent-filter>
         </receiver>
 
-        <!-- Firebase starts in DialerApplication, off the main thread: its provider held up the
-             banner of a call that started the app's process. -->
+        <!-- Firebase starts only after launch (DialerApplication.awaitFirebase): its provider held up
+             the first screen, and the banner of a call that started the app's process. -->
         <provider
             android:name="com.google.firebase.provider.FirebaseInitProvider"
             android:authorities="${applicationId}.firebaseinitprovider"

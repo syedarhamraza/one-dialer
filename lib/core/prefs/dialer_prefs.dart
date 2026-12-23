@@ -44,7 +44,10 @@ class DialerPrefs {
   Future<void> setSplashIcon(bool value) => _prefs.setBool('splash_icon', value);
 
   /// Recents › "Hide blocked calls" (on by default; they're always in Block numbers).
-  Future<bool> hideBlockedCalls() async => await _prefs.getBool('hide_blocked_calls') ?? true;
+  Future<bool> hideBlockedCalls() async => hideBlocked = await _prefs.getBool('hide_blocked_calls') ?? true;
+
+  /// [hideBlockedCalls]' last answer, for Recents' first frame ([loadChoices] reads it at startup).
+  bool hideBlocked = true;
 
   Future<void> setHideBlockedCalls(bool value) async {
     await _prefs.setBool('hide_blocked_calls', value);
@@ -158,7 +161,7 @@ class DialerPrefs {
   Future<Map<String, List<(DateTime, String)>>> noteIndex() async {
     const prefix = 'call_note_';
     final keys = (await _prefs.getKeys()).where((k) => k.startsWith(prefix)).toSet();
-    if (keys.isEmpty) return const {};
+    if (keys.isEmpty) return notes = const {};
     final index = <String, List<(DateTime, String)>>{};
     for (final MapEntry(:key, :value) in (await _prefs.getAll(allowList: keys)).entries) {
       final split = key.lastIndexOf('_');
@@ -166,8 +169,11 @@ class DialerPrefs {
       if (millis == null || split < prefix.length || value is! String) continue;
       (index[key.substring(prefix.length, split)] ??= []).add((DateTime.fromMillisecondsSinceEpoch(millis), value));
     }
-    return index;
+    return notes = index;
   }
+
+  /// [noteIndex]'s last answer, for Recents' first frame.
+  Map<String, List<(DateTime, String)>> notes = const {};
 
   /// The SIM id (see `SimCard.id`) calls to this contact should use; null = ask / Android default.
   Future<String?> contactSim(String contactId) => _prefs.getString('contact_sim_$contactId');
@@ -289,52 +295,66 @@ class DialerPrefs {
   /// Contact ids in the order the favourites are shown; favourites not in it follow by name.
   final favouriteOrder = ValueNotifier<List<String>>(const []);
 
+  /// Awaited before the first frame, so rows don't change just after they show.
   Future<void> loadChoices() async {
-    // First: the open keypad waits for it.
-    final hide = await _prefs.getString('paste_hide');
+    // One read for every key: one at a time they landed after the first frame.
+    final saved = await _prefs.getAll(
+      allowList: {
+        'paste_hide', 'keypad_paste', 'hide_contact_numbers', 'hide_blocked_calls', 'contacts_show_photos', //
+        'contacts_only_numbers', 'contacts_sort', 'contacts_name_order', 'contacts_hidden_accounts',
+        'contacts_save_account', 'contacts_favourite_order', 'recent_tap', 'tap_sim', 'swipe_sim', 'row_call_button',
+        'swipe_to_call', 'page_slide', 'group_by_contact', 'hide_app_calls', 'swipe_style', 'call_button_style',
+        'sim_call', 'sim_choice', 'keypad_sim_buttons', 'simple_keypad',
+      },
+    );
+    T? read<T>(String key) => switch (saved[key]) {
+      final T value => value,
+      _ => null,
+    };
+    List<String>? readList(String key) => read<List<Object?>>(key)?.cast<String>();
+    final hide = read<String>('paste_hide');
     if (pasteHides.contains(hide)) pasteHide.value = hide!;
-    final paste = await _prefs.getString('keypad_paste');
+    final paste = read<String>('keypad_paste');
     keypadPaste.value = keypadPastes.contains(paste) ? paste : keypadPastes.first;
-    await loadCallEffects();
-    showPhotos.value = await _prefs.getBool('contacts_show_photos') ?? true;
-    onlyWithNumbers.value = await _prefs.getBool('contacts_only_numbers') ?? true;
-    if (await _prefs.getString('contacts_sort') case final v? when v == 'first' || v == 'last') sortBy.value = v;
-    if (await _prefs.getString('contacts_name_order') case final v? when v == 'first' || v == 'last') {
-      nameOrder.value = v;
-    }
-    hiddenAccounts.value = {...?await _prefs.getStringList('contacts_hidden_accounts')};
-    saveAccount.value = await _prefs.getString('contacts_save_account');
-    favouriteOrder.value = await _prefs.getStringList('contacts_favourite_order') ?? const [];
+    hideContactNumbers.value = read<bool>('hide_contact_numbers') ?? false; // rows follow it too
+    hideBlocked = read<bool>('hide_blocked_calls') ?? true;
+    showPhotos.value = read<bool>('contacts_show_photos') ?? true;
+    onlyWithNumbers.value = read<bool>('contacts_only_numbers') ?? true;
+    if (read<String>('contacts_sort') case final v? when v == 'first' || v == 'last') sortBy.value = v;
+    if (read<String>('contacts_name_order') case final v? when v == 'first' || v == 'last') nameOrder.value = v;
+    hiddenAccounts.value = {...?readList('contacts_hidden_accounts')};
+    saveAccount.value = read<String>('contacts_save_account');
+    favouriteOrder.value = readList('contacts_favourite_order') ?? const [];
     // Ignores values from earlier test builds that no longer exist.
-    final tap = await _prefs.getString('recent_tap');
+    final tap = read<String>('recent_tap');
     if (tap == 'details' || tap == 'dial' || tap == 'call') recentTap.value = tap!;
-    if (await _prefs.getString('tap_sim') case final v? when _isSimRule(v)) tapSim.value = v;
-    if (await _prefs.getString('swipe_sim') case final v? when _isSimRule(v)) swipeSim.value = v;
+    if (read<String>('tap_sim') case final v? when _isSimRule(v)) tapSim.value = v;
+    if (read<String>('swipe_sim') case final v? when _isSimRule(v)) swipeSim.value = v;
+    rowCallButton.value = read<bool>('row_call_button') ?? false;
+    swipeToCall.value = read<bool>('swipe_to_call') ?? false;
+    pageSlide.value = read<bool>('page_slide') ?? false;
+    groupByContact.value = read<bool>('group_by_contact') ?? true;
+    hideAppCalls.value = read<bool>('hide_app_calls') ?? false;
+    if (read<String>('swipe_style') case final v? when swipeStyles.contains(v)) swipeStyle.value = v;
+    // A style since removed (Pill, Glass) goes back to the default.
+    final buttonStyle = read<String>('call_button_style');
+    callButtonStyle.value = callButtonStyles.contains(buttonStyle) ? buttonStyle! : callButtonStyles.first;
+    final sim = read<String>('sim_call');
+    if (sim == 'phone' || sim == 'menu' || sim == 'recent' || (sim?.startsWith('sim:') ?? false)) {
+      simChoice.value = sim!;
+    } else {
+      // Before SIM cards had one rule, `sim_choice` was only how to ask when Android has no default.
+      final old = read<String>('sim_choice');
+      if (old == 'recent') simChoice.value = 'recent';
+      if (old == 'menu') keypadSimButtons.value = false;
+    }
+    keypadSimButtons.value = read<bool>('keypad_sim_buttons') ?? keypadSimButtons.value;
+    simpleKeypad.value = read<bool>('simple_keypad') ?? false;
     // "Choose SIM and call" was a Tap option before each way of calling had its SIM row.
     if (tap == 'sim') {
       await setRecentTap('call');
       await setTapSim('menu');
     }
-    rowCallButton.value = await _prefs.getBool('row_call_button') ?? false;
-    swipeToCall.value = await _prefs.getBool('swipe_to_call') ?? false;
-    pageSlide.value = await _prefs.getBool('page_slide') ?? false;
-    groupByContact.value = await _prefs.getBool('group_by_contact') ?? true;
-    hideAppCalls.value = await _prefs.getBool('hide_app_calls') ?? false;
-    if (await _prefs.getString('swipe_style') case final v? when swipeStyles.contains(v)) swipeStyle.value = v;
-    // A style since removed (Pill, Glass) goes back to the default.
-    final buttonStyle = await _prefs.getString('call_button_style');
-    callButtonStyle.value = callButtonStyles.contains(buttonStyle) ? buttonStyle! : callButtonStyles.first;
-    final sim = await _prefs.getString('sim_call');
-    if (sim == 'phone' || sim == 'menu' || sim == 'recent' || (sim?.startsWith('sim:') ?? false)) {
-      simChoice.value = sim!;
-    } else {
-      // Before SIM cards had one rule, `sim_choice` was only how to ask when Android has no default.
-      final old = await _prefs.getString('sim_choice');
-      if (old == 'recent') simChoice.value = 'recent';
-      if (old == 'menu') keypadSimButtons.value = false;
-    }
-    keypadSimButtons.value = await _prefs.getBool('keypad_sim_buttons') ?? keypadSimButtons.value;
-    simpleKeypad.value = await _prefs.getBool('simple_keypad') ?? false;
   }
 
   /// Settings › "Appearance": `system`, `light` or `dark`.

@@ -60,7 +60,7 @@ class _RecentsScreenState extends State<RecentsScreen> {
 
   /// One Recorder is installed and set up: ⋮ then offers Recordings.
   bool _hasRecordings = false;
-  bool _hideBlocked = true;
+  bool _hideBlocked = DialerPrefs.instance.hideBlocked;
   Set<int>? _selected; // call ids; null when not selecting
 
   /// Bumped when the selection changes but selection mode doesn't, so only the
@@ -72,7 +72,7 @@ class _RecentsScreenState extends State<RecentsScreen> {
   final _collapse = TitleCollapse(titleTop: 0);
 
   /// Saved call notes by number key, shown under the rows' numbers.
-  Map<String, List<(DateTime, String)>> _notes = const {};
+  Map<String, List<(DateTime, String)>> _notes = DialerPrefs.instance.notes;
 
   @override
   void initState() {

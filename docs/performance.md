@@ -48,11 +48,40 @@ Add `--dart-define=PERF_ONLY=<scenario>` (say `search`) to measure one scenario 
 
 ### What the test can't cover
 
-- **Cold start:** `adb shell am force-stop com.syedarhamraza.onedialer` (only with every SIM idle, gated like above), then `adb shell am start -W -n com.syedarhamraza.onedialer/com.syedarhamraza.dialer.MainActivity` and read `TotalTime`. Repeat 5 times.
+- **Cold start:** `adb shell am force-stop com.syedarhamraza.onedialer` (only with every SIM idle, gated like above), then `adb shell am start -W -n com.syedarhamraza.onedialer/com.syedarhamraza.dialer.MainActivity` and read `TotalTime`. Repeat 5 times. Compare two builds back to back: the same build drifts by about 30 ms between batches.
 - **Call screen** (a separate engine): with a debug build's fake Test line (see AGENTS.md), or a profile build and a real call, open DevTools (`flutter attach --profile`, pick the in-call isolate) and record the timeline while ringing, answering and opening the in-call keypad.
 - **Memory:** DevTools › Memory on the profile build after scrolling Contacts and Calls a few times; compare levels (Off allocates no blur textures).
 - **Throttling:** `adb shell dumpsys thermalservice` before and after a run; a run that starts hot isn't comparable.
 - **Quick look:** a local, never committed `showPerformanceOverlay: true` on `DialerApp`'s `MaterialApp` in a profile build shows the UI and raster graphs live.
+
+## What a cold start does before its first frame
+
+Keep this short; everything else waits until the first frame is on screen.
+
+- **Settings, in one read** (`DialerPrefs.loadChoices`): one at a time, about 30 reads landed after the first frame and changed rows already drawn.
+- **Small copies of the last run**, in the cache folder: the newest 200 or so calls (`call_log.json`) and those callers' names, photos and the block list (`callers.json`, `ContactsRepository.saveCallers`). The whole call log and all contacts follow after the frame. Losing contacts access deletes the copies of contacts.
+- **Not Firebase**: it starts 5 seconds after the first frame (`initCrashReporting`), or when a call's own report needs it, never in the process's first 5 seconds (`DialerApplication.awaitFirebase`). Its plugins register then too (`Engines.registerRest`). Dart errors before that wait for it; a native crash in those seconds shows only in Play's Android vitals. A new plugin that Dart uses in its first frame goes in `Engines.registerFirst`.
+- **Not the Contacts tab**: `MainShell` builds it once contacts are read, or when it's opened.
+- **Contacts are read and sorted off the UI thread** once there are more than a few hundred.
+
+Tried and dropped: compiling the whole app ahead of time (no gain), and drawing the glass once early so its GPU pipelines exist (60 ms slower: it competes with Android setting up the window).
+
+vivo V2413, 120 Hz, Android 17, profile build, medians of 5 cold starts, before → after (December 2026):
+
+| | 312 contacts | 5,000 contacts |
+|---|---|---|
+| `TotalTime` | 559 → 491 ms | 591 → 456 ms |
+| First frame on screen | 462 → 403 ms | 510 → 354 ms |
+| Splash gone | 536 → 474 ms | 563 → 431 ms |
+| Changes to rows already drawn | 17 → 0 | not counted |
+
+The same phone held to slow cores, as a stand-in for weaker ones (medians of 5, 312 contacts). Neither run has Firebase fully out of launch yet, and the 1-core one was also before the Contacts tab waited, so both are due again. It can't imitate an old GPU or slow storage: in users' slowdown reports (December 2026), budget phones took a median 3.5 s to the first screen, 0.75 s of it the first draw.
+
+| | 4 slow cores, Reduced effects | 1 slow core, effects Off |
+|---|---|---|
+| `TotalTime` | 816 → 647 ms | 1,292 → 1,262 ms |
+| First frame on screen | 709 → 546 ms | 1,171 → 1,155 ms |
+| Splash gone | 875 → 622 ms | 1,633 → 1,361 ms |
 
 ## Results
 

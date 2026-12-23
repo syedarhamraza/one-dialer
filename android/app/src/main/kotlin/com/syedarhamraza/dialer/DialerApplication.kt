@@ -1,6 +1,7 @@
 package com.syedarhamraza.dialer
 
 import android.app.Application
+import android.os.Process
 import android.os.SystemClock
 import com.google.firebase.FirebaseApp
 import io.flutter.FlutterInjector
@@ -9,10 +10,7 @@ class DialerApplication : Application() {
     override fun onCreate() {
         createdAt = SystemClock.uptimeMillis()
         super.onCreate()
-        // Firebase used to start in its own content provider, on the main thread before any of our
-        // code: on a cold start for a ringing call, that held up the call's banner. It starts beside
-        // it now (its provider is removed in the manifest).
-        firebase = Thread { runCatching { FirebaseApp.initializeApp(this) } }.apply { start() }
+        app = this
         // Loads Flutter's native library and snapshot in the background while Android creates the
         // first activity or service, so the engine they start waits less (as DialerInCallService
         // does for calls). A failure here (a sideload missing libflutter.so) surfaces later, where
@@ -24,11 +22,23 @@ class DialerApplication : Application() {
         /** When this process's [onCreate] ran (uptime ms), for [com.syedarhamraza.dialer.telecom.CallOpenTrace]. */
         var createdAt = 0L
             private set
-        private var firebase: Thread? = null
+        private lateinit var app: DialerApplication
 
-        /** Engines wait for Firebase before Dart runs: Dart's `Firebase.initializeApp` would race it and fail. */
-        fun awaitFirebase() {
-            runCatching { firebase?.join(2_000) }
+        private val firebase by lazy {
+            Thread {
+                Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+                // Whoever asks: a call's own report can come while the call that started the app still rings.
+                SystemClock.sleep((createdAt + 5_000 - SystemClock.uptimeMillis()).coerceAtLeast(0))
+                runCatching { FirebaseApp.initializeApp(app) }
+            }.apply { start() }
         }
+
+        /**
+         * Starts Firebase the first time something reports, and waits for it; never on the main thread.
+         * Nothing starts it while the app opens or a call comes in (its own provider is removed in the
+         * manifest): on slow phones it took the processor from both. Dart asks a few seconds after its
+         * first frame (`startReporting`).
+         */
+        fun awaitFirebase() = firebase.join()
     }
 }

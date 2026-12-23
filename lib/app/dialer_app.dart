@@ -214,7 +214,10 @@ class _SetupGateState extends State<_SetupGate> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused) AppLock.instance.left().ignore();
+    if (state == AppLifecycleState.paused) {
+      AppLock.instance.left().ignore();
+      ContactsRepository.instance.saveCallers().ignore();
+    }
     if (state == AppLifecycleState.resumed) {
       AppLock.instance.returned();
       _check(); // the role can be changed in Settings

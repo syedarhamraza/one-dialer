@@ -8,6 +8,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterEngineCache
 import io.flutter.embedding.engine.FlutterEngineGroup
 import io.flutter.embedding.engine.dart.DartExecutor
+import io.flutter.plugins.GeneratedPluginRegistrant
 
 /**
  * The group both engines are spawned from: the second one shares the first one's Dart snapshot,
@@ -18,7 +19,6 @@ object Engines {
 
     /** Runs [entrypoint] (`main` when null) in a new engine of the shared group, passing it [args]. */
     fun spawn(context: Context, entrypoint: String? = null, args: List<String>? = null): FlutterEngine {
-        DialerApplication.awaitFirebase()
         val app = context.applicationContext
         val group = group ?: FlutterEngineGroup(app).also { group = it }
         // Built only after the group exists: its constructor initializes the Flutter loader, which a
@@ -28,8 +28,40 @@ object Engines {
         } else {
             DartExecutor.DartEntrypoint(FlutterInjector.instance().flutterLoader().findAppBundlePath(), entrypoint)
         }
-        return group.createAndRunEngine(FlutterEngineGroup.Options(app).setDartEntrypoint(dart).setDartEntrypointArgs(args))
+        val engine = group.createAndRunEngine(
+            FlutterEngineGroup.Options(app).setDartEntrypoint(dart).setDartEntrypointArgs(args)
+                .setAutomaticallyRegisterPlugins(false),
+        )
+        registerFirst(engine)
+        return engine
     }
+
+    /**
+     * The plugins Dart may use from its first frame. Firebase's wait for [registerRest]: Crashlytics'
+     * alone took 60 ms of the main thread, before the first frame and while a call rang.
+     */
+    private fun registerFirst(engine: FlutterEngine) = listOf(
+        com.github.dart_lang.jni.JniPlugin(),
+        com.github.dart_lang.jni_flutter.JniFlutterPlugin(),
+        io.flutter.plugins.sharedpreferences.SharedPreferencesPlugin(),
+        co.quis.flutter_contacts.FlutterContactsPlugin(),
+        com.baseflow.permissionhandler.PermissionHandlerPlugin(),
+        dev.fluttercommunity.plus.connectivity.ConnectivityPlugin(),
+        dev.fluttercommunity.plus.device_info.DeviceInfoPlusPlugin(),
+        dev.fluttercommunity.plus.packageinfo.PackageInfoPlugin(),
+        dev.fluttercommunity.plus.share.SharePlusPlugin(),
+        io.flutter.plugins.inapppurchase.InAppPurchasePlugin(),
+        de.ffuf.in_app_update.InAppUpdatePlugin(),
+    ).forEach { plugin ->
+        // One that fails to start leaves the others working, as in Flutter's own list.
+        runCatching { engine.plugins.add(plugin) }.onFailure { android.util.Log.e("Engines", "${plugin.javaClass.name} didn't register", it) }
+    }
+
+    /**
+     * Every plugin not in [registerFirst], so one missing there still works, only later. Called when
+     * Dart starts crash reporting, a few seconds after its first frame.
+     */
+    fun registerRest(engine: FlutterEngine) = GeneratedPluginRegistrant.registerWith(engine)
 }
 
 /**

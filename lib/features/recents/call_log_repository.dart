@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show DateUtils;
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -43,7 +45,22 @@ class CallLogRepository {
 
   /// The last read, kept so a cold start shows Recents at once while the provider (seconds on a
   /// cold boot) answers, as AOSP Dialer's AnnotatedCallLog does. In the cache folder: never backed up.
-  Future<File> _cacheFile() async => File('${(await getApplicationCacheDirectory()).path}/call_log.json');
+  @visibleForTesting
+  static Future<File> Function() cacheFile = () async =>
+      File('${(await getApplicationCacheDirectory()).path}/call_log.json');
+
+  /// About how many of the newest calls the cache keeps: it's read before the first frame, and a whole
+  /// log (thousands of calls) took longer than everything else there. The real read brings the rest.
+  static const startupCalls = 200;
+
+  /// [startupCalls], then to the end of that day: a row counts its day's calls ([groupByDay]).
+  static int _startupLength(List<CallLogEntry> calls) {
+    var n = math.min(startupCalls, calls.length);
+    while (n > 0 && n < calls.length && DateUtils.isSameDay(calls[n].date, calls[n - 1].date)) {
+      n++;
+    }
+    return n;
+  }
 
   /// Before the first frame, so a cold start opens on a full Recents rather than filling it a few
   /// frames later. Capped: a slow disk never holds the launch screen up.
@@ -52,7 +69,7 @@ class CallLogRepository {
   Future<void> _showCached() async {
     final revision = _revision;
     try {
-      final rows = (jsonDecode(await (await _cacheFile()).readAsString()) as List).cast<Map<Object?, Object?>>();
+      final rows = (jsonDecode(await (await cacheFile()).readAsString()) as List).cast<Map<Object?, Object?>>();
       if (revision != _revision || loaded.value) return; // the real read already answered
       _saved = rows.map(_entry).toList();
       calls.value = _saved.where((c) => !_pendingDeletes.contains(c.id)).toList();
@@ -73,7 +90,7 @@ class CallLogRepository {
 
   Future<void> _saveCache(List<Map<Object?, Object?>>? rows) async {
     try {
-      final file = await _cacheFile();
+      final file = await cacheFile();
       rows == null ? await file.delete() : await file.writeAsString(jsonEncode(rows));
     } catch (_) {
       // Best effort: the next read writes it again.
@@ -102,9 +119,10 @@ class CallLogRepository {
       // Unchanged rows (a change elsewhere in the log) rebuild nothing.
       if (!sameCalls(loaded, calls.value)) calls.value = loaded;
       // Against the saved copy, not [calls]: a deletion already took its rows out of [calls].
-      if (!sameCalls(loaded, _saved)) {
-        _saved = loaded;
-        _saveCache(rows).ignore();
+      final newest = loaded.take(_startupLength(loaded)).toList();
+      if (!sameCalls(newest, _saved)) {
+        _saved = newest;
+        _saveCache(rows.take(newest.length).toList()).ignore();
       }
       hasAccess.value = true;
       this.loaded.value = true;
