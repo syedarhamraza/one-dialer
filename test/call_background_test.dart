@@ -154,6 +154,30 @@ void main() {
     expect(grey.map((c) => HSLColor.fromColor(c).saturation), everyElement(lessThan(.01)));
   });
 
+  test("a photo tints the call as far as it has colour", () {
+    const grey = [140, 138, 136], black = [6, 5, 5], orange = [240, 120, 30];
+
+    /// How saturated the tint of a photo is that's [rest] but for [share] of [orange].
+    double tint(double share, {List<int> rest = grey, PhotoStyle style = PhotoStyle.original}) {
+      final rgba = Uint8List(20 * 20 * 4);
+      for (var i = 0; i < 400; i++) {
+        rgba.setAll(i * 4, [...i < 400 * share ? orange : rest, 255]);
+      }
+      return HSLColor.fromColor(PhotoMood.of(rgba, 20, 20, style).shade!).saturation;
+    }
+
+    final full = HSLColor.fromColor(callShade(const Color.fromARGB(255, 240, 120, 30))).saturation;
+    expect(tint(1), closeTo(full, .06));
+    expect(tint(.25), closeTo(tint(1), .001), reason: 'a quarter is enough');
+    expect(tint(.15), inExclusiveRange(.2, tint(.25) - .1));
+    // A face in a grey street, or none.
+    expect(tint(.05), lessThan(.03));
+    expect(tint(0), lessThan(.03));
+    // Something bright at night is what the photo is about; in black and white nothing has a colour.
+    expect(tint(.05, rest: black), closeTo(tint(1), .001));
+    expect(tint(1, style: PhotoStyle.mono), lessThan(.03));
+  });
+
   group('saving', () {
     const scope = 'keep';
     final whole = Uint8List.fromList([9, 9, 9]);

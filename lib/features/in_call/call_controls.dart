@@ -535,17 +535,20 @@ void paintGlassLips(
     ..restore();
 }
 
+/// [tint]'s saturation and up to [more], but none for a grey: its hue is only chance.
+double _richer(HSLColor tint, double more) => tint.saturation + more * math.min(1, tint.saturation / .12);
+
 /// A pale shade of [tint] for the edge glow and lips: light, but still clearly its hue.
 Color _pale(Color tint) {
   final hsl = HSLColor.fromColor(tint);
-  return hsl.withSaturation(math.min(hsl.saturation + .1, .6)).withLightness(.8).toColor();
+  return hsl.withSaturation(math.min(_richer(hsl, .1), .6)).withLightness(.8).toColor();
 }
 
 /// A rich, mid-light shade of [tint] for the glass wash: over the deep backdrop it lands near
-/// ColorOS 17's (saturation ~.5, lightness ~.16). A grey wallpaper stays nearly grey.
+/// ColorOS 17's (saturation ~.5, lightness ~.16). A grey wallpaper stays grey.
 Color _milk(Color tint) {
   final hsl = HSLColor.fromColor(tint);
-  return hsl.withSaturation(math.min(hsl.saturation + .15, .75)).withLightness(.45).toColor();
+  return hsl.withSaturation(math.min(_richer(hsl, .15), .75)).withLightness(.45).toColor();
 }
 
 /// The background under the call controls, as they need to know it.

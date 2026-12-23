@@ -40,11 +40,17 @@ class CallLook {
 }
 
 /// A wallpaper's deep colour for the call screen's lower fades: [tone]'s hue, dark enough under
-/// white labels and kept a little saturated so it reads as the wallpaper's colour.
-Color callShade(Color tone) {
+/// white labels and kept a little saturated so it reads as the wallpaper's colour. [strength] 0 is grey.
+Color callShade(Color tone, {double strength = 1}) {
   final hsl = HSLColor.fromColor(tone);
-  return HSLColor.fromAHSL(1, hsl.hue, math.min(hsl.saturation, .6), .08).toColor();
+  return HSLColor.fromAHSL(1, hsl.hue, math.min(hsl.saturation, .6) * strength, .08).toColor();
 }
+
+/// Too grey to have a hue worth taking.
+const _greyish = .15;
+
+/// Too dark for one.
+const _blackish = .08;
 
 /// A photo's main colours ([rgba], [width] x [height]), one to four, the strongest first: not an
 /// average (orange petals on green leaves would average to brown). Pixels are grouped by hue, each
@@ -61,7 +67,7 @@ List<Color> photoTones(Uint8List rgba, int width, int height) {
     b += rgba[i + 2];
     final hsl = HSLColor.fromColor(Color.fromARGB(255, rgba[i], rgba[i + 1], rgba[i + 2]));
     // Near grey, near black or near white: no hue worth taking.
-    if (hsl.saturation < .15 || hsl.lightness < .08 || hsl.lightness > .95) continue;
+    if (hsl.saturation < _greyish || hsl.lightness < _blackish || hsl.lightness > .95) continue;
     final group = (hsl.hue / 360 * groups).floor() % groups;
     final w = hsl.saturation;
     weight[group] += w;
@@ -104,7 +110,8 @@ class PhotoMood {
   /// The brightest grey (sRGB) under text a little short of white, as the buttons' labels are.
   static const _grey = .41;
 
-  /// Its deep colour ([callShade]).
+  /// Its deep colour ([callShade]), as strong as the part of the photo that has any: a face in a grey
+  /// street doesn't turn it all brown.
   final Color? shade;
 
   /// The black needed behind the caller's lines, behind the call's controls, and anywhere at all.
@@ -113,19 +120,26 @@ class PhotoMood {
   /// From a small copy of the photo as it shows on the screen: [rgba], [width] x [height].
   factory PhotoMood.of(Uint8List rgba, int width, int height, PhotoStyle style) {
     var (top, low, any) = (0.0, 0.0, 0.0);
+    var (coloured, grey) = (0, 0);
     for (var y = 0; y < height; y++) {
       final at = (y + .5) / height;
       for (var x = 0; x < width; x++) {
         final i = (y * width + x) * 4;
-        final grey = _greyOf(style.apply(rgba[i] / 255, rgba[i + 1] / 255, rgba[i + 2] / 255, (x + .5) / width, at));
-        any = math.max(any, grey);
-        if (at <= .42) top = math.max(top, grey);
-        if (at >= .5) low = math.max(low, grey);
+        final shown = style.apply(rgba[i] / 255, rgba[i + 1] / 255, rgba[i + 2] / 255, (x + .5) / width, at);
+        final light = _greyOf(shown);
+        any = math.max(any, light);
+        if (at <= .42) top = math.max(top, light);
+        if (at >= .5) low = math.max(low, light);
+        final hsl = HSLColor.fromColor(Color.from(alpha: 1, red: shown.$1, green: shown.$2, blue: shown.$3));
+        if (hsl.lightness < _blackish) continue; // night around something bright has no say
+        hsl.saturation < _greyish || hsl.lightness > .95 ? grey++ : coloured++;
       }
     }
+    // None at a twentieth, all of it from a quarter on.
+    final strength = ((coloured / math.max(1, coloured + grey) - .05) / .2).clamp(0.0, 1.0);
     double black(double grey) => math.max(0, 1 - _grey / math.max(grey, .01));
     return PhotoMood(
-      shade: callShade(photoTones(rgba, width, height).first),
+      shade: callShade(photoTones(rgba, width, height).first, strength: strength),
       top: black(top),
       low: black(low),
       any: black(any),
