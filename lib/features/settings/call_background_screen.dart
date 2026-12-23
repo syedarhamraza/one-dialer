@@ -79,7 +79,7 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
 
   /// The picked photo being made smaller to keep: Apply waits for it.
   Future<void>? _reducing;
-  bool _picking = false, _applying = false, _moving = false, _sheet = false;
+  bool _picking = false, _applying = false;
 
   /// Names the answer style for a moment after Buttons is tapped.
   bool _naming = false;
@@ -87,12 +87,11 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
 
   PageController? _pages;
 
-  /// Per card: its caller's lines, for what goes under them, and whether it's the middle one at rest,
-  /// with the thin frame around them.
-  final _links = [for (final _ in BackgroundKind.values) LayerLink()];
-  final _resting = [for (final _ in BackgroundKind.values) ValueNotifier(false)];
+  /// The caller's lines on Contact photo, for the note under them.
+  final _link = LayerLink();
 
-  /// Each card's call screen, and what it shows.
+  /// Each card's call screen, and what it shows: building one takes longer than a frame, so a swipe
+  /// must not.
   final _scenes = <int, (Object, Widget)>{};
 
   bool get _all => widget.scope == CallBackgroundScreen.all;
@@ -141,7 +140,6 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
       _follows = !_all && _backgrounds.stored(widget.scope) == null;
       _show(_backgrounds.stored(widget.scope) ?? _backgrounds.stored(CallBackgroundScreen.all));
     });
-    _rest();
   }
 
   /// Puts [background] in the middle, the other cards as they'd be picked.
@@ -164,9 +162,6 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
   void dispose() {
     _named?.cancel();
     _pages?.dispose();
-    for (final resting in _resting) {
-      resting.dispose();
-    }
     // Up to a screen each; the app draws them again when needed.
     CallPictures.instance.clear();
     super.dispose();
@@ -202,14 +197,6 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
     }
   });
 
-  /// Not through [setState]: building the cards, a whole call screen each, as a swipe started, passed
-  /// a card and ended made it stutter.
-  void _rest() {
-    for (final (index, resting) in _resting.indexed) {
-      resting.value = index == _index && !_moving && !_sheet;
-    }
-  }
-
   bool get _onTop => mounted && (ModalRoute.of(context)?.isCurrent ?? true);
 
   // --- Tools -------------------------------------------------------------------
@@ -234,7 +221,6 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
       if (_follows) _show(_backgrounds.stored(CallBackgroundScreen.all));
     });
     _pages?.jumpToPage(_index);
-    _rest();
   }
 
   /// Says what's missing when the middle card has no photo to work on.
@@ -254,12 +240,7 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
   Future<void> _effects() async {
     if (_caller == null || !_onTop || !_hasPhoto(contact: true)) return;
     Haptics.tap();
-    _sheet = true;
-    _rest();
     await showCallEffects(context, background: _chosen!, lookOf: _lookOf, onChanged: _change);
-    if (!mounted) return;
-    _sheet = false;
-    _rest();
   }
 
   void _preview() {
@@ -278,6 +259,7 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
   Future<void> _pick() async {
     if (_picking || _applying || !_onTop) return;
     _picking = true;
+    Haptics.tap();
     try {
       reportStep('call_bg_pick');
       final picked = await TelecomBridge.instance.pickPhoto();
@@ -495,8 +477,21 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
         on: _follows,
         onTap: _toggleFollows,
       ),
-    if (_kind == BackgroundKind.photo && _photo != null)
-      EditorTool(icon: const Icon(Icons.open_in_full_rounded), label: l10n.callBackgroundResize, onTap: _resize),
+    EditorTool(
+      icon: _PhotoGlyph(switch (_photo) {
+        final photo? => _lookOf(photo).photo,
+        null => null,
+      }),
+      label: _photo == null ? l10n.callBackgroundAddPhoto : l10n.callBackgroundChangePhoto,
+      shown: _kind == BackgroundKind.photo,
+      onTap: _pick,
+    ),
+    EditorTool(
+      icon: const Icon(Icons.open_in_full_rounded),
+      label: l10n.callBackgroundResize,
+      shown: _kind == BackgroundKind.photo && _photo != null,
+      onTap: _resize,
+    ),
     if (_all)
       EditorTool(
         icon: AnswerButtonsGlyph(one: _answerStyle == 'one'),
@@ -521,38 +516,23 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
     final share = ((width + _gap) / room.width).clamp(.05, 1.0);
     return Positioned.fromRect(
       rect: room,
-      child: NotificationListener<ScrollNotification>(
-        onNotification: (notification) {
-          final moving = switch (notification) {
-            ScrollStartNotification() => true,
-            ScrollEndNotification() => false,
-            _ => _moving,
-          };
-          if (moving != _moving && notification.depth == 0) {
-            _moving = moving;
-            _rest();
-          }
-          return false;
+      child: PageView.builder(
+        key: ValueKey(share),
+        controller: _pager(share),
+        clipBehavior: Clip.none,
+        allowImplicitScrolling: true,
+        physics: _applying ? const NeverScrollableScrollPhysics() : null,
+        itemCount: BackgroundKind.values.length,
+        onPageChanged: (index) {
+          if (index == _index) return;
+          Haptics.select();
+          setState(() {
+            _index = index;
+            _follows = false;
+          });
         },
-        child: PageView.builder(
-          key: ValueKey(share),
-          controller: _pager(share),
-          clipBehavior: Clip.none,
-          allowImplicitScrolling: true,
-          physics: _applying ? const NeverScrollableScrollPhysics() : null,
-          itemCount: BackgroundKind.values.length,
-          onPageChanged: (index) {
-            if (index == _index) return;
-            Haptics.select();
-            setState(() {
-              _index = index;
-              _follows = false;
-            });
-            _rest();
-          },
-          itemBuilder: (context, index) => Center(
-            child: SizedBox(width: width, height: width / aspect, child: _card(context, index, aspect, width)),
-          ),
+        itemBuilder: (context, index) => Center(
+          child: SizedBox(width: width, height: width / aspect, child: _card(context, index, aspect, width)),
         ),
       ),
     );
@@ -590,16 +570,8 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
       clipBehavior: Clip.none,
       children: [
         Positioned.fill(child: scene),
-        if (_underCaller(l10n, index, width) case final under?)
-          Positioned(
-            left: 0,
-            top: 0,
-            child: ValueListenableBuilder(
-              valueListenable: _resting[index],
-              builder: (_, resting, child) => resting ? child! : const SizedBox.shrink(),
-              child: under,
-            ),
-          ),
+        if (kind == BackgroundKind.contactPhoto && _caller?.photo == null)
+          Positioned(left: 0, top: 0, child: _noPhotoNote(l10n)),
         if (middle && _naming)
           Positioned(
             left: 8,
@@ -642,92 +614,123 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
         photoFills: fills,
         answerStyle: _answerStyle,
         still: true,
-        framed: _resting[index],
-        link: _links[index],
+        link: index == BackgroundKind.contactPhoto.index ? _link : null,
       ),
     );
     _scenes[index] = (shows, scene);
     return scene;
   }
 
-  /// Under the caller's lines, wherever they end: Add or Change photo, or why there's no contact
-  /// photo to see.
-  Widget? _underCaller(AppLocalizations l10n, int index, double width) {
-    final kind = BackgroundKind.values[index];
-    final screen = CallMiniature.screenOf(context).width;
-    final scale = width / screen;
-    final note = kind == BackgroundKind.contactPhoto && _caller?.photo == null;
-    if (kind != BackgroundKind.photo && !note) return null;
-    final label = note
-        ? l10n.callBackgroundNoContactPhoto
-        : _photo == null
-        ? l10n.callBackgroundAddPhoto
-        : l10n.callBackgroundChangePhoto;
-    final box = SizedBox(
-      // As wide as the frame. In the call screen's own measure: the box is drawn as small as the card, but never under 48 dp to touch.
-      width: screen - 2 * 12,
-      height: math.max(82, 48 / scale),
-      child: DecoratedBox(
-        decoration: ShapeDecoration(
-          color: const Color(0x1FFFFFFF),
-          shape: SquircleBorder(
-            side: const BorderSide(color: Color(0x59FFFFFF)),
-            borderRadius: BorderRadius.circular(26),
+  /// Why there's no contact photo to see, under the caller's lines wherever they end. In the call
+  /// screen's own measure: it's drawn as small as the card.
+  Widget _noPhotoNote(AppLocalizations l10n) => CompositedTransformFollower(
+    link: _link,
+    showWhenUnlinked: false,
+    targetAnchor: Alignment.bottomCenter,
+    followerAnchor: Alignment.topCenter,
+    offset: const Offset(0, 20),
+    child: IgnorePointer(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: CallMiniature.screenOf(context).width - 2 * 24),
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            color: const Color(0x1FFFFFFF),
+            shape: SquircleBorder(borderRadius: BorderRadius.circular(22)),
           ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (!note) ...[
-                  const Icon(Icons.add_circle_rounded, size: 24, color: Colors.white),
-                  const SizedBox(width: 10),
-                ],
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 340),
-                  child: Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    style: TextStyle(
-                      fontSize: note ? 16 : 19,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                      shadows: const [Shadow(color: Color(0x99000000), blurRadius: 8)],
-                    ),
-                  ),
-                ),
-              ],
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            child: Text(
+              l10n.callBackgroundNoContactPhoto,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+                shadows: [Shadow(color: Color(0x99000000), blurRadius: 8)],
+              ),
             ),
           ),
         ),
       ),
-    );
-    return CompositedTransformFollower(
-      link: _links[index],
-      showWhenUnlinked: false,
-      targetAnchor: Alignment.bottomCenter,
-      followerAnchor: Alignment.topCenter,
-      // Past the frame around the lines.
-      offset: const Offset(0, 24),
-      child: note
-          ? IgnorePointer(child: box)
-          : Semantics(
-              container: true,
-              button: true,
-              label: label,
-              excludeSemantics: true,
-              onTap: _pick,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                excludeFromSemantics: true,
-                onTap: _pick,
-                child: box,
+    ),
+  );
+}
+
+/// Add or Change photo: the [photo] small under a +, in a white ring that draws itself around it.
+class _PhotoGlyph extends StatelessWidget {
+  const _PhotoGlyph(this.photo);
+  final ImageProvider? photo;
+
+  @override
+  Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
+    final small = (EditorTool.size * MediaQuery.devicePixelRatioOf(context)).ceil();
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: still ? Duration.zero : const Duration(milliseconds: 550),
+      curve: Curves.fastOutSlowIn,
+      builder: (context, drawn, child) => CustomPaint(painter: _RingPainter(drawn), child: child),
+      child: Padding(
+        padding: const EdgeInsets.all(_RingPainter.width * 2),
+        child: ClipOval(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              AnimatedSwitcher(
+                duration: still ? Duration.zero : const Duration(milliseconds: 380),
+                child: switch (photo) {
+                  final photo? => SizedBox.expand(
+                    key: ValueKey(photo),
+                    child: DecoratedBox(
+                      position: DecorationPosition.foreground,
+                      // Darker behind the +, so it shows on a white photo.
+                      decoration: const BoxDecoration(
+                        gradient: RadialGradient(
+                          colors: [Color(0x8C000000), Color(0x80000000), Color(0x00000000)],
+                          stops: [0, .4, 1],
+                        ),
+                      ),
+                      child: Image(
+                        image: ResizeImage(photo, width: small),
+                        fit: BoxFit.cover,
+                        excludeFromSemantics: true,
+                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                      ),
+                    ),
+                  ),
+                  null => null,
+                },
               ),
-            ),
+              const Icon(Icons.add_rounded, size: 26, color: Colors.white),
+            ],
+          ),
+        ),
+      ),
     );
   }
+}
+
+class _RingPainter extends CustomPainter {
+  const _RingPainter(this.drawn);
+
+  /// How far round it is, from the top.
+  final double drawn;
+
+  static const width = 2.6;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawArc(
+    (Offset.zero & size).deflate(width / 2),
+    -math.pi / 2,
+    2 * math.pi * drawn,
+    false,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width
+      ..strokeCap = StrokeCap.round
+      ..color = Colors.white,
+  );
+
+  @override
+  bool shouldRepaint(_RingPainter old) => old.drawn != drawn;
 }

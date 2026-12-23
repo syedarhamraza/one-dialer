@@ -8,6 +8,7 @@ import 'package:dialer/features/in_call/call_sample.dart';
 import 'package:dialer/features/photo_crop/photo_crop_screen.dart';
 import 'package:dialer/features/settings/call_background_screen.dart';
 import 'package:dialer/features/settings/call_preview_screen.dart';
+import 'package:dialer/widgets/editor_chrome.dart';
 import 'package:dialer/widgets/round_header_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -161,24 +162,39 @@ void main() {
     expect(File('${app.dir.path}/call_bg_full/${again.file}').readAsBytesSync(), photo);
   });
 
-  testWidgets('a swipe builds no card again, and only the card at rest is framed', (tester) async {
+  testWidgets('the photo button is there on Your photo only, and shows the photo once there is one', (tester) async {
+    await open(tester, await start(tester));
+    final add = find.widgetWithText(EditorTool, 'Add photo');
+    final change = find.widgetWithText(EditorTool, 'Change photo');
+    expect(add, findsNothing);
+    await goTo(tester, 'Your photo');
+    expect(find.descendant(of: add, matching: find.byIcon(Icons.add_rounded)), findsOneWidget);
+    expect(find.descendant(of: add, matching: find.byType(Image)), findsNothing);
+    await addPhoto(tester);
+    await BackgroundApp.settle(tester);
+    expect(add, findsNothing);
+    expect(find.descendant(of: change, matching: find.byType(Image)), findsOneWidget);
+    await goTo(tester, 'Gradient');
+    expect(change, findsNothing);
+    expect(find.text('Resize'), findsNothing);
+  });
+
+  testWidgets('a swipe builds no card again', (tester) async {
     await open(tester, await start(tester));
     await goTo(tester, 'Contact photo');
     final cards = find.byType(CallScene, skipOffstage: false);
     List<CallScene> scenes() => tester.widgetList<CallScene>(cards).toList();
-    List<bool> framed() => [for (final scene in scenes()) scene.framed!.value];
     final before = scenes();
-    expect(framed(), [false, true, false]);
+    expect(before, hasLength(3));
 
     final swipe = await tester.startGesture(tester.getCenter(find.byType(PageView)));
     for (var i = 0; i < 12; i++) {
       await swipe.moveBy(const Offset(-25, 0));
       await tester.pump(const Duration(milliseconds: 8));
     }
-    expect(framed(), [false, false, false]);
     await swipe.up();
     await BackgroundApp.settle(tester);
-    expect(framed(), [false, false, true]);
+    expect(find.text('Your photo'), findsOneWidget);
     // Each is a whole call screen: building them as a swipe started, passed a card and ended made it stutter.
     final after = scenes();
     expect([for (final (i, scene) in after.indexed) identical(scene, before[i])], [true, true, true]);

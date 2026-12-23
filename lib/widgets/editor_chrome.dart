@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../app/layout.dart';
@@ -31,7 +33,7 @@ class EditorChrome extends StatelessWidget {
 
   /// A tool with its name on two lines, as the longest languages need.
   static double _toolsHeight(BuildContext context) =>
-      64 + MediaQuery.textScalerOf(context).clamp(maxScaleFactor: _maxText).scale(13) * 1.2 * 2;
+      64 + MediaQuery.textScalerOf(context).clamp(maxScaleFactor: _maxText).scale(EditorTool._text) * 1.2 * 2;
 
   /// Large text grows the controls this far, so the title and Apply still fit side by side.
   static const _maxText = 1.3;
@@ -87,33 +89,70 @@ class EditorChrome extends StatelessWidget {
                 child: SingleChildScrollView(
                   child: Column(
                     children: [
-                      for (final tool in tools) Padding(padding: const EdgeInsets.only(bottom: 10), child: tool),
+                      for (final tool in tools)
+                        if (tool.shown) Padding(padding: const EdgeInsets.only(bottom: 10), child: tool),
                     ],
                   ),
                 ),
               )
             else
               Positioned(
-                left: padding.left + 4,
-                right: padding.right + 4,
+                left: padding.left,
+                right: padding.right,
                 bottom: padding.bottom,
                 height: _toolsHeight(context),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (final tool in tools)
-                      Flexible(
-                        child: SizedBox(width: _toolWidth, child: tool),
-                      ),
-                  ],
-                ),
+                child: _row(context, box.maxWidth - padding.horizontal),
               ),
           ],
         );
       },
     ),
   );
+
+  /// The [tools] with the same gap between their circles as at the sides, in [width]. As one comes or
+  /// goes, the others move over.
+  Widget _row(BuildContext context, double width) {
+    final time = MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 380);
+    final count = tools.where((tool) => tool.shown).length;
+    final room = math.min(width, 480.0); // no further apart than on a phone
+    final gap = (room - EditorTool.size * count) / (count + 1);
+    var start = (width - room + gap) / 2;
+    final children = <Widget>[];
+    for (final tool in tools) {
+      children.add(
+        AnimatedPositionedDirectional(
+          duration: time,
+          curve: Curves.easeOutCubic,
+          start: start,
+          top: 0,
+          bottom: 0,
+          width: EditorTool.size + gap,
+          child: IgnorePointer(
+            ignoring: !tool.shown,
+            child: AnimatedSwitcher(
+              duration: time,
+              // Gone before the others slide over it.
+              reverseDuration: time * .4,
+              switchInCurve: Curves.easeOutBack,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (child, shown) => FadeTransition(
+                opacity: shown.drive(_visible),
+                child: ScaleTransition(scale: shown.drive(_grown), alignment: Alignment.topCenter, child: child),
+              ),
+              layoutBuilder: (child, leaving) => Stack(fit: StackFit.passthrough, children: [...leaving, ?child]),
+              child: tool.shown ? tool : const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      );
+      if (tool.shown) start += EditorTool.size + gap;
+    }
+    return Stack(clipBehavior: Clip.none, children: children);
+  }
+
+  /// The curve overshoots 1, which an opacity can't.
+  static final _visible = Animatable<double>.fromCallback((t) => t.clamp(0, 1));
+  static final _grown = Tween(begin: .6, end: 1.0);
 }
 
 /// The title between an [EditorChrome]'s buttons: one line, shrunk to fit, and a grey one under it.
@@ -146,14 +185,26 @@ class EditorTitle extends StatelessWidget {
   );
 }
 
-/// A round glass button with its name under it. [on] makes it a switch, lit while true.
+/// A round glass button with its name under it. [on] makes it a switch, lit while true. One that's
+/// not always there stays in [EditorChrome.tools] with [shown] false, so it comes and goes smoothly.
 class EditorTool extends StatelessWidget {
-  const EditorTool({super.key, required this.icon, required this.label, required this.onTap, this.on});
+  const EditorTool({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.on,
+    this.shown = true,
+  });
+
+  static const size = 56.0;
+  static const _text = 12.0;
 
   final Widget icon;
   final String label;
   final VoidCallback onTap;
   final bool? on;
+  final bool shown;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -182,7 +233,7 @@ class EditorTool extends StatelessWidget {
                 behavior: HitTestBehavior.opaque,
                 onTap: onTap,
                 child: SizedBox.square(
-                  dimension: 56,
+                  dimension: size,
                   child: IconTheme(
                     data: IconThemeData(size: 24, color: on ?? false ? Colors.black : Colors.white),
                     child: Center(child: icon),
@@ -192,12 +243,24 @@ class EditorTool extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          Text(
-            label,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, height: 1.2, color: context.palette.textPrimary),
+          // Two lines of its own width, drawn smaller where the buttons are closer: no name is cut, and
+          // none is laid out again as they move.
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: MediaQuery.textScalerOf(context).scale(100)),
+                child: Text(
+                  label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  textWidthBasis: TextWidthBasis.longestLine,
+                  style: TextStyle(fontSize: _text, height: 1.2, color: context.palette.textPrimary),
+                ),
+              ),
+            ),
           ),
         ],
       ),

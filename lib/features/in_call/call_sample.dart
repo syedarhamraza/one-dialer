@@ -1,4 +1,3 @@
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -36,14 +35,7 @@ class SampleCaller {
 /// Above a made-up call: what the call screen's widgets otherwise read from the caller's contact
 /// and the saved settings. Nothing under it may reach a real call (`test/call_background_screen_test.dart`).
 class CallSample extends InheritedWidget {
-  const CallSample({
-    super.key,
-    required this.photo,
-    required this.answerStyle,
-    this.framed,
-    this.link,
-    required super.child,
-  });
+  const CallSample({super.key, required this.photo, required this.answerStyle, this.link, required super.child});
 
   /// The caller's small photo, unless it fills the screen.
   final Uint8List? photo;
@@ -51,17 +43,13 @@ class CallSample extends InheritedWidget {
   /// `one` or `two` buttons, saved or not.
   final String answerStyle;
 
-  /// While true, the editor's thin frame is around the caller's lines: decoration, it does nothing.
-  final ValueListenable<bool>? framed;
-
   /// Follows the caller's lines, for what the editor puts under them.
   final LayerLink? link;
 
   static CallSample? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<CallSample>();
 
   @override
-  bool updateShouldNotify(CallSample old) =>
-      old.photo != photo || old.answerStyle != answerStyle || old.framed != framed || old.link != link;
+  bool updateShouldNotify(CallSample old) => old.photo != photo || old.answerStyle != answerStyle || old.link != link;
 }
 
 /// The real call screen's background, caller and controls for a call that isn't one: it can't be
@@ -75,7 +63,6 @@ class CallScene extends StatefulWidget {
     this.photoFills = false,
     this.onCall = false,
     this.still = false,
-    this.framed,
     this.link,
     this.empty = const BoxDecoration(
       gradient: LinearGradient(
@@ -101,7 +88,6 @@ class CallScene extends StatefulWidget {
 
   /// Nothing moves, for the small cards.
   final bool still;
-  final ValueListenable<bool>? framed;
   final LayerLink? link;
 
   @override
@@ -168,7 +154,6 @@ class _CallSceneState extends State<CallScene> {
                     child: CallSample(
                       photo: widget.photoFills ? null : caller.photo,
                       answerStyle: widget.answerStyle,
-                      framed: widget.framed,
                       link: widget.link,
                       child: switch (widget.look) {
                         final look? => CallBackdrop(look: look, connected: widget.onCall, dim: _keypad, child: session),
@@ -184,38 +169,6 @@ class _CallSceneState extends State<CallScene> {
       ),
     );
   }
-}
-
-/// [CallSample.framed]'s thin frame with an arc at its lower corner.
-class CallerFrame extends CustomPainter {
-  const CallerFrame(this.shown) : super(repaint: shown);
-  final ValueListenable<bool> shown;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (!shown.value) return;
-    final frame = RRect.fromRectAndRadius(
-      Rect.fromLTRB(-9, -12, size.width + 9, size.height + 12),
-      const Radius.circular(26),
-    );
-    final line = Paint()
-      ..style = PaintingStyle.stroke
-      ..color = const Color(0x99FFFFFF);
-    canvas.drawRRect(frame, line);
-    canvas.drawArc(
-      Rect.fromCircle(center: Offset(frame.right - 26, frame.bottom - 26), radius: 31),
-      .25,
-      1.07,
-      false,
-      line
-        ..strokeWidth = 5
-        ..strokeCap = StrokeCap.round
-        ..color = Colors.white,
-    );
-  }
-
-  @override
-  bool shouldRepaint(CallerFrame old) => old.shown != shown;
 }
 
 /// A whole call screen drawn small: [child] is laid out as on this phone held upright, then shrunk

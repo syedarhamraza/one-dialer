@@ -310,23 +310,7 @@ class CallHeader extends StatelessWidget {
                 // ColorOS keeps the caller a little further from the edges than the controls.
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: sample?.link == null
-                      ? body
-                      : CompositedTransformTarget(
-                          link: sample!.link!,
-                          child: Stack(
-                            fit: StackFit.passthrough,
-                            clipBehavior: Clip.none,
-                            children: [
-                              body,
-                              if (sample.framed case final framed?)
-                                // On its own layer: it comes and goes without drawing the card again.
-                                Positioned.fill(
-                                  child: RepaintBoundary(child: CustomPaint(painter: CallerFrame(framed))),
-                                ),
-                            ],
-                          ),
-                        ),
+                  child: sample?.link == null ? body : CompositedTransformTarget(link: sample!.link!, child: body),
                 ),
               ),
             ),

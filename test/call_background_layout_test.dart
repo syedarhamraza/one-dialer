@@ -1,9 +1,11 @@
 import 'package:dialer/features/photo_crop/photo_crop_screen.dart';
 import 'package:dialer/features/settings/call_background_screen.dart';
 import 'package:dialer/l10n/app_localizations.dart';
+import 'package:dialer/widgets/call_glass.dart';
 import 'package:dialer/widgets/editor_chrome.dart';
 import 'package:dialer/widgets/round_header_controls.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'call_background_harness.dart';
@@ -51,6 +53,25 @@ void main() {
         // Short windows scroll the tools.
         if (size.height > 520 && size.width < size.height) {
           expect(rect.bottom <= size.height, isTrue, reason: '$page, $where: $rect');
+        }
+        final label = tester.renderObject<RenderParagraph>(
+          find.descendant(of: find.byWidget(tool.widget), matching: find.byType(RichText)).last,
+        );
+        expect(label.didExceedMaxLines, isFalse, reason: '$page, $where: ${label.text.toPlainText()}');
+      }
+      // The buttons have the same gap between them as at the sides (on a tablet, at the sides of a phone's width).
+      if (size.height > 520 && size.width < 500) {
+        final circles = [
+          for (final tool in find.byType(EditorTool).evaluate())
+            tester.getRect(find.descendant(of: find.byWidget(tool.widget), matching: find.byType(CallGlass))),
+        ]..sort((a, b) => a.left.compareTo(b.left));
+        final gaps = [
+          circles.first.left,
+          for (var i = 1; i < circles.length; i++) circles[i].left - circles[i - 1].right,
+          size.width - circles.last.right,
+        ];
+        for (final gap in gaps) {
+          expect(gap, closeTo(gaps.first, .5), reason: '$page, $where: $gaps');
         }
       }
     }
