@@ -6,15 +6,15 @@ import '../widgets/cos_dialog.dart';
 
 bool _asked = false;
 
-/// Once per app start, while One Dialer is the default phone app but incoming calls can't pop up,
-/// asks to allow it: Xiaomi's lock screen and pop-up window permissions first (with them the call
-/// screen opens by itself), then full-screen notifications, which vivo and HyperOS leave off for a
-/// new default phone app. Without them a call can ring with nothing on screen.
+/// While One Dialer is the default phone app but incoming calls can't pop up, asks to allow it, once
+/// per app start: Xiaomi's lock screen and pop-up window permissions first (with them the call screen
+/// opens by itself), then full-screen notifications, which vivo and HyperOS leave off for a new
+/// default phone app. Without them a call can ring with nothing on screen. Checked again when the app
+/// comes back to the front, since a missed call may be what just showed it.
 Future<void> askForFullScreen(BuildContext context) async {
   if (_asked) return;
-  _asked = true;
   final health = await TelecomBridge.instance.getCallHealth();
-  if (health['isDefaultDialer'] != true || !context.mounted) return;
+  if (_asked || health['isDefaultDialer'] != true || !context.mounted) return;
   final l10n = context.l10n;
   final ask = switch (health) {
     {'xiaomiPopupsAllowed': false} => (l10n.xiaomiPopupsOff, l10n.xiaomiPopupsAsk, 'xiaomiPermissions'),
@@ -22,6 +22,7 @@ Future<void> askForFullScreen(BuildContext context) async {
     _ => null,
   };
   if (ask == null) return;
+  _asked = true;
   final (title, message, page) = ask;
   final allow = await showCosConfirm(
     context,

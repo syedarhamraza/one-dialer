@@ -137,6 +137,10 @@ class InCallActivity : FlutterActivity() {
                 !it.isFinishing && !it.isDestroyed && !it.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
             } == true
 
+        /** Created and not closing, whatever is in front of it. */
+        val isOpen: Boolean
+            get() = current.get()?.let { !it.isFinishing && !it.isDestroyed } == true
+
         fun intent(context: Context): Intent =
             Intent(context, InCallActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)
