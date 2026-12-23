@@ -91,6 +91,19 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  // Android can start the app before its window has a size.
+  testWidgets('opening in a window with no size yet throws nothing, and the header is there once it has one', (
+    tester,
+  ) async {
+    addTearDown(tester.view.reset);
+    tester.view.physicalSize = Size.zero;
+    await open(tester);
+    expect(tester.takeException(), isNull);
+    tester.view.reset();
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.more_vert_rounded).hitTestable(), findsOneWidget);
+  });
+
   testWidgets('scrolling Calls by hand drops the keypad', (tester) async {
     await open(tester);
     final open_ = tester.widget<KeypadScreen>(find.byType(KeypadScreen)).open;
