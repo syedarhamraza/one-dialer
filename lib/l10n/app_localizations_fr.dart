@@ -2170,13 +2170,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Pour chaque appel, sauf les contacts qui ont le leur';
 
   @override
-  String get callBackgroundDefault => 'Par défaut';
-
-  @override
   String get callBackgroundColour => 'Couleur';
-
-  @override
-  String get callBackgroundPhoto => 'Photo';
 
   @override
   String get callBackgroundAurora => 'Aurore';
@@ -2185,45 +2179,158 @@ class AppLocalizationsFr extends AppLocalizations {
   String get callBackgroundAuto => 'Automatique';
 
   @override
-  String get callBackgroundAutoNote =>
-      'Automatique : chaque appelant a ses propres couleurs, tirées de la photo du contact ou du nom.';
-
-  @override
-  String get callBackgroundColourNote => 'Chaque appel utilise cette couleur.';
-
-  @override
   String get callBackgroundChangePhoto => 'Changer de photo';
-
-  @override
-  String get callBackgroundPhotoBackupNote =>
-      'Les photos ne sont enregistrées que sur ce téléphone. Pour les garder après une réinstallation de One Dialer ou sur un nouveau téléphone,';
-
-  @override
-  String get callBackgroundPhotoBackupLink => 'sauvegardez vos paramètres';
-
-  @override
-  String get callBackgroundSoft => 'Flouter et assombrir';
-
-  @override
-  String get callBackgroundSoftSubtitle => 'Adoucit la photo derrière l\'appel';
 
   @override
   String get callBackgroundContactPhoto => 'Photo du contact';
 
   @override
-  String get callBackgroundContactPhotoSubtitle =>
-      'Android garde les photos des contacts en petit ; choisissez une photo pour une image plus nette';
-
-  @override
   String get callBackgroundSameAsAll => 'Comme tous les appels';
 
   @override
-  String get callBackgroundAllNote =>
-      'Un contact qui a son propre fond, défini sur sa fiche, utilise celui-ci.';
+  String get callBackgroundBloom => 'Floraison';
 
   @override
-  String get callBackgroundContactNote =>
-      'Utilisé pour ce contact à la place du fond de tous les appels.';
+  String get callBackgroundHaze => 'Brume';
+
+  @override
+  String get callBackgroundGradient => 'Dégradé';
+
+  @override
+  String get callBackgroundYourPhoto => 'Votre photo';
+
+  @override
+  String callBackgroundPosition(int index, int total) {
+    return '$index sur $total';
+  }
+
+  @override
+  String get callBackgroundNext => 'Afficher le fond suivant';
+
+  @override
+  String get callBackgroundAddPhoto => 'Ajouter une photo';
+
+  @override
+  String get callBackgroundAddPhotoFirst => 'Ajoutez d\'abord une photo';
+
+  @override
+  String get callBackgroundNoContactPhoto =>
+      'Ce contact n\'a pas de photo : Automatique s\'affiche';
+
+  @override
+  String get callBackgroundSaveFailed =>
+      'Impossible d\'enregistrer le fond. Réessayez.';
+
+  @override
+  String get callBackgroundApply => 'Appliquer';
+
+  @override
+  String get callBackgroundResize => 'Recadrer';
+
+  @override
+  String get callBackgroundButtons => 'Boutons';
+
+  @override
+  String get callBackgroundEffects => 'Effets';
+
+  @override
+  String get callBackgroundPreview => 'Aperçu';
+
+  @override
+  String get callBackgroundBlur => 'Flou';
+
+  @override
+  String get photoStyleOriginal => 'Original';
+
+  @override
+  String get photoStyleGlow => 'Éclat';
+
+  @override
+  String get photoStyleMono => 'Mono';
+
+  @override
+  String get colourLagoon => 'Lagon';
+
+  @override
+  String get colourDusk => 'Crépuscule';
+
+  @override
+  String get colourEmber => 'Braise';
+
+  @override
+  String get colourOrchid => 'Orchidée';
+
+  @override
+  String get colourForest => 'Forêt';
+
+  @override
+  String get colourMidnight => 'Minuit';
+
+  @override
+  String get colourRose => 'Rose';
+
+  @override
+  String get colourGraphite => 'Graphite';
+
+  @override
+  String get colourGarnet => 'Grenat';
+
+  @override
+  String get colourPrism => 'Prisme';
+
+  @override
+  String get colourOcean => 'Océan';
+
+  @override
+  String get colourSunset => 'Couchant';
+
+  @override
+  String get colourMint => 'Menthe';
+
+  @override
+  String get colourSand => 'Sable';
+
+  @override
+  String get colourCherry => 'Cerise';
+
+  @override
+  String get colourGlacier => 'Glacier';
+
+  @override
+  String get colourIris => 'Iris';
+
+  @override
+  String get colourYours => 'Votre couleur';
+
+  @override
+  String get photoMoveHint => 'Glissez pour déplacer · pincez pour zoomer';
+
+  @override
+  String get previewOnCall => 'En appel';
+
+  @override
+  String get previewClose => 'Fermer l\'aperçu';
+
+  @override
+  String get previewControls => 'Afficher ou masquer les commandes';
+
+  @override
+  String get callEffectsSavedNow => 'Pour tous les appels, enregistré aussitôt';
+
+  @override
+  String get effectsFullNote => 'Boutons en verre avec halo';
+
+  @override
+  String get effectsReducedNote => 'Boutons plats et translucides';
+
+  @override
+  String get effectsOffNote => 'Boutons pleins, le plus léger';
+
+  @override
+  String get sampleCallerName => 'Sana Malik';
+
+  @override
+  String get sampleCallerPlace => 'Pakistan';
 
   @override
   String get backUpRestore => 'Sauvegarde et restauration';

@@ -112,7 +112,7 @@ void main() {
     'answer-buttons': () => const AnswerButtonsScreen(),
     'answer-end': () => const AnswerEndCallsScreen(),
     'call-background': () => const CallBackgroundScreen(scope: 'all'),
-    'photo-crop': () => PhotoCropScreen(photo: base64Decode(_pixel), aspect: 9 / 20, max: 2400, guide: CropGuide.call),
+    'photo-crop': () => PhotoCropScreen(photo: base64Decode(_pixel), aspect: 9 / 20, max: 2400, over: const SizedBox()),
     'quick-replies': () => const QuickRepliesScreen(),
     'vip': () => const VipCallsScreen(),
     'blocking': () => const BlockingScreen(),

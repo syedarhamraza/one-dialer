@@ -26,6 +26,7 @@ import com.syedarhamraza.dialer.telecom.BlockingPrefs
 import com.syedarhamraza.dialer.telecom.CallNotifications
 import com.syedarhamraza.dialer.telecom.CallLogSource
 import com.syedarhamraza.dialer.telecom.CallManager
+import com.syedarhamraza.dialer.telecom.CallOpenTrace
 import com.syedarhamraza.dialer.telecom.ContactsSource
 import com.syedarhamraza.dialer.telecom.MissedCallNotifier
 import com.syedarhamraza.dialer.telecom.NumberDisplay
@@ -420,6 +421,10 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
             "getCallSettings" -> result.success(com.syedarhamraza.dialer.telecom.CallPrefs.read(context))
             "setCallSetting" -> {
                 com.syedarhamraza.dialer.telecom.CallPrefs.write(context, call.argument<String>("key")!!, call.argument<Any>("value"))
+                result.success(null)
+            }
+            "callBackgroundReady" -> {
+                CallOpenTrace.backgroundReady()
                 result.success(null)
             }
             "openDialer" -> {

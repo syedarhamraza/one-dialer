@@ -692,12 +692,14 @@ class _ContactEditorScreenState extends State<ContactEditorScreen> {
     final Uint8List? picked;
     try {
       picked = choice == 'camera' ? await TelecomBridge.instance.takePhoto() : await TelecomBridge.instance.pickPhoto();
-    } on PlatformException {
-      if (mounted) OneUIToast.show(context, context.l10n.couldNotOpenCamera);
+    } on PlatformException catch (e) {
+      if (mounted) {
+        OneUIToast.show(context, e.code == 'PHOTO' ? context.l10n.photoUseFailed : context.l10n.couldNotOpenCamera);
+      }
       return;
     }
     if (picked == null || !mounted) return;
-    final photo = await cropPhoto(context, picked, aspect: 1, max: 720, guide: CropGuide.avatar);
+    final photo = await cropPhoto(context, picked, aspect: 1, max: 720);
     if (photo != null && _active) {
       setState(
         () => _form!

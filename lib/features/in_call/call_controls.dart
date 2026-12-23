@@ -548,16 +548,24 @@ Color _milk(Color tint) {
   return hsl.withSaturation(math.min(hsl.saturation + .15, .75)).withLightness(.45).toColor();
 }
 
-/// The wallpaper's colour under the call controls ([callShade]), for the round buttons' wash;
-/// null below full call screen effects or before a photo's colour is measured.
+/// The background under the call controls, as they need to know it.
 class CallTone extends InheritedWidget {
-  const CallTone({super.key, required this.colour, required super.child});
+  const CallTone({super.key, required this.colour, required this.label, required super.child});
+
+  /// Its deep colour, for the round buttons' wash; null below full call screen effects.
   final Color? colour;
+
+  /// The words under the buttons: ColorOS's quiet grey on a dark background, near white on a
+  /// bright one.
+  final Color label;
+  static const dim = Color(0xB3FFFFFF), bright = Color(0xE0FFFFFF);
 
   static Color? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<CallTone>()?.colour;
 
+  static Color labelOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<CallTone>()?.label ?? dim;
+
   @override
-  bool updateShouldNotify(CallTone oldWidget) => colour != oldWidget.colour;
+  bool updateShouldNotify(CallTone oldWidget) => colour != oldWidget.colour || label != oldWidget.label;
 }
 
 Color _scaled(Color c, double by) => c.withValues(alpha: (c.a * by).clamp(0.0, 1.0));
@@ -702,7 +710,7 @@ class CallAction extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 12,
                         height: 1.1,
-                        color: enabled ? const Color(0x8AFFFFFF) : const Color(0x4DFFFFFF),
+                        color: enabled ? CallTone.labelOf(context) : const Color(0x4DFFFFFF),
                       ),
                     ),
                   ),

@@ -2,8 +2,11 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:dialer/app/layout.dart';
+import 'package:dialer/features/in_call/call_backdrop.dart';
 import 'package:dialer/features/in_call/call_background.dart';
 import 'package:dialer/features/in_call/call_control_panel.dart';
+import 'package:dialer/features/in_call/call_gradients.dart';
+import 'package:dialer/features/in_call/call_pictures.dart';
 import 'package:dialer/features/in_call/in_call_screen.dart';
 import 'package:dialer/features/in_call/incoming_controls.dart';
 import 'package:dialer/features/in_call/video_call_view.dart';
@@ -681,16 +684,58 @@ void main() {
       }),
     );
     expect(repo.contactFor('5550100'), isNull);
+    await tester.pump(CallBackgrounds.patience);
+  });
+
+  testWidgets('with no call left and the screen gone, the backgrounds go', (tester) async {
+    final backgrounds = CallBackgrounds.instance..newCall();
+    addTearDown(() => tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed));
+    Future<void> ring() async {
+      CallerLookup.onCallState(
+        CallSnapshot.fromMap({
+          'calls': [call('ringing', private: true)],
+        }),
+      );
+      await tester.pump(CallBackgrounds.patience);
+      expect(backgrounds.ready('call-1'), isTrue);
+    }
+
+    // In sight, "Call ended" keeps its background until the screen closes.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await ring();
+    CallerLookup.onCallState(const CallSnapshot());
+    expect(backgrounds.ready('call-1'), isTrue);
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    CallerLookup.rest();
+    expect(backgrounds.ready('call-1'), isFalse);
+
+    // Left with Home during the call, which then ends.
+    await ring();
+    CallerLookup.rest();
+    expect(backgrounds.ready('call-1'), isTrue, reason: 'the call goes on');
+    CallerLookup.onCallState(const CallSnapshot());
+    expect(backgrounds.ready('call-1'), isFalse);
   });
 
   testWidgets('the backdrop is a gradient aurora, never the wallpaper', (tester) async {
-    // As CallerLookup does: the backdrop stays black until the saved background is read.
-    await tester.runAsync(() => CallBackgrounds.instance.load('all').catchError((Object _) {}));
+    CallBackgrounds.instance.newCall();
+    CallLook? shown() => tester.widget<CallBackdrop>(find.byType(CallBackdrop)).look;
     await open(tester);
     await emit(tester, [call('active')]);
+    expect(shown(), isNull, reason: 'black until the saved background is read');
+    CallerLookup.onCallState(
+      CallSnapshot.fromMap({
+        'calls': [call('active')],
+      }),
+    );
+    await tester.pump(CallBackgrounds.patience);
+    await tester.pump();
+    expect(shown()?.gradient.pattern, GradientPattern.aurora);
+    expect(shown()?.photo, isNull);
     expect(nativeCalls.map((c) => c.method), isNot(contains('getWallpaperBackdrop')));
-    // The aurora's gradients are baked into one image (Impeller would draw each live every frame).
-    expect(find.byWidgetPredicate((w) => w is RawImage && w.image != null), findsWidgets);
+    CallerLookup.onCallState(const CallSnapshot());
     await tester.pumpWidget(const SizedBox());
   });
 

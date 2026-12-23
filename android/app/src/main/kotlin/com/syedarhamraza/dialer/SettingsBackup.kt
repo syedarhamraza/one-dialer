@@ -11,7 +11,8 @@ import java.util.zip.ZipOutputStream
 
 /**
  * Settings › Export / Import settings: a zip of the app's settings (Flutter's preferences, the
- * native ones the call screen and screening service read) and the call background photos.
+ * native ones the call screen and screening service read) and the call background photos, with the
+ * whole pictures behind them as far as they fit.
  */
 object SettingsBackup {
     private const val MARKER = "one-dialer-settings"
@@ -21,6 +22,9 @@ object SettingsBackup {
     private val PREFS = setOf("app_language", "call_settings", "blocking", "quick_replies")
     private const val DATASTORE = "datastore/FlutterSharedPreferences.preferences_pb"
     private const val BACKGROUNDS = "call_bg"
+
+    /** The whole pictures the backgrounds were cut from, for zooming back out; nothing breaks without one. */
+    private const val ORIGINALS = "call_bg_full"
     private const val MAX_BYTES = 64L shl 20
 
     fun export(context: Context, out: OutputStream) {
@@ -28,8 +32,7 @@ object SettingsBackup {
             zip.putNextEntry(ZipEntry(MARKER))
             zip.write(VERSION.toByteArray())
             zip.closeEntry()
-            for ((name, file) in sources(context)) {
-                if (!file.isFile) continue
+            for ((name, file) in withinLimit(sources(context).filter { it.second.isFile })) {
                 zip.putNextEntry(ZipEntry(name))
                 file.inputStream().use { it.copyTo(zip) }
                 zip.closeEntry()
@@ -70,7 +73,7 @@ object SettingsBackup {
             }
             if (!marker) return false
             for ((_, file) in sources(context)) file.delete()
-            File(context.filesDir, BACKGROUNDS).deleteRecursively()
+            for (folder in listOf(BACKGROUNDS, ORIGINALS)) File(context.filesDir, folder).deleteRecursively()
             stage.walkTopDown().filter { it.isFile }.forEach {
                 it.copyTo(destination(context, it.relativeTo(stage).invariantSeparatorsPath), overwrite = true)
             }
@@ -88,19 +91,32 @@ object SettingsBackup {
         if (name == DATASTORE) return "files/$DATASTORE"
         val pref = name.removePrefix("shared_prefs/").removeSuffix(".xml")
         if (name == "shared_prefs/$pref.xml" && pref in PREFS) return name
-        val photo = name.removePrefix("$BACKGROUNDS/")
-        if (name.startsWith("$BACKGROUNDS/") && photo.matches(Regex("[A-Za-z0-9_-]+(\\.[A-Za-z0-9]+)?"))) {
-            return "files/$BACKGROUNDS/$photo"
+        val (folder, photo) = name.split('/').takeIf { it.size == 2 } ?: return null
+        if (folder in setOf(BACKGROUNDS, ORIGINALS) && photo.matches(Regex("[A-Za-z0-9_-]+(\\.[A-Za-z0-9]+)?"))) {
+            return "files/$name"
         }
         return null
     }
 
+    /** [files] without the originals that would make the backup too large to read back ([MAX_BYTES]). */
+    internal fun withinLimit(files: List<Pair<String, File>>, limit: Long = MAX_BYTES): List<Pair<String, File>> {
+        val (originals, needed) = files.partition { it.first.startsWith("$ORIGINALS/") }
+        var left = limit - needed.sumOf { it.second.length() }
+        // The newest first: the photos in use now.
+        return needed + originals.sortedByDescending { it.second.lastModified() }.filter { (_, file) ->
+            val size = file.length()
+            (size <= left).also { if (it) left -= size }
+        }
+    }
+
     private fun sources(context: Context): List<Pair<String, File>> {
         val prefs = File(context.applicationInfo.dataDir, "shared_prefs")
-        val photos = File(context.filesDir, BACKGROUNDS).listFiles().orEmpty()
+        val photos = listOf(BACKGROUNDS, ORIGINALS).flatMap { folder ->
+            File(context.filesDir, folder).listFiles().orEmpty().map { "$folder/${it.name}" to it }
+        }
         return PREFS.map { "shared_prefs/$it.xml" to File(prefs, "$it.xml") } +
             (DATASTORE to File(context.filesDir, DATASTORE)) +
-            photos.map { "$BACKGROUNDS/${it.name}" to it }
+            photos
     }
 
     private fun destination(context: Context, target: String): File =

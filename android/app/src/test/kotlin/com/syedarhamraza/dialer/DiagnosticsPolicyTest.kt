@@ -26,6 +26,13 @@ class DiagnosticsPolicyTest {
         assertEquals("in_call", call["screen"])
     }
 
+    @Test fun theCallBackgroundScreensAreNamed() {
+        for (screen in listOf("call_background", "call_preview")) {
+            assertEquals(screen, DiagnosticsPolicy.context(mapOf("screen" to screen))["screen"])
+        }
+        assertNull(DiagnosticsPolicy.context(mapOf("screen" to "call_background/7"))["screen"])
+    }
+
     @Test fun stallRequiresForegroundGraceAndMissingHeartbeat() {
         assertFalse(DiagnosticsPolicy.stalled(8000, 0, 0, false, false))
         assertFalse(DiagnosticsPolicy.stalled(4999, 0, 0, true, false))

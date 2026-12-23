@@ -22,7 +22,8 @@ internal class DiagnosticsPolicy {
     companion object {
         fun context(values: Map<*, *>): Map<String, Any> {
             val result = mutableMapOf<String, Any>()
-            val screens = setOf("calls", "contacts", "keypad", "in_call", "subpage", "help_feedback", "setup")
+            val screens = setOf("calls", "contacts", "keypad", "in_call", "subpage", "help_feedback", "setup",
+                "call_background", "call_preview")
             (values["screen"] as? String)?.takeIf { it in screens }?.let { result["screen"] = it }
             val allowed = mapOf(
                 "visualEffects" to setOf("full", "reduced", "off"),

@@ -12,6 +12,7 @@ import '../../core/telecom/telecom_bridge.dart';
 import '../../widgets/one_ui_floating_menu.dart';
 import '../../widgets/place_video_call.dart';
 import 'call_controls.dart';
+import 'call_sample.dart';
 import '../../l10n/l10n.dart';
 import '../keypad/t9.dart';
 import '../../widgets/call_glyph.dart';
@@ -89,7 +90,8 @@ class _CallControlPanelState extends State<CallControlPanel> with TickerProvider
       duration: const Duration(milliseconds: 450),
       value: widget.keypadOpen ? 1 : 0,
     );
-    if (!widget.call.isPrivate && !widget.call.isConference) {
+    final sample = context.getInheritedWidgetOfExactType<CallSample>() != null;
+    if (!sample && !widget.call.isPrivate && !widget.call.isConference) {
       // The carrier option follows the call itself ([CallInfo.canVideo]), added when the menu opens.
       videoOptions(widget.call.number ?? '', carrier: false).then((o) {
         if (mounted) setState(() => _video = o);
@@ -576,7 +578,7 @@ class _CallControlPanelState extends State<CallControlPanel> with TickerProvider
                           child: ExcludeSemantics(
                             child: Text(
                               context.l10n.end,
-                              style: const TextStyle(fontSize: 12, height: 1.1, color: Color(0x8AFFFFFF)),
+                              style: TextStyle(fontSize: 12, height: 1.1, color: CallTone.labelOf(context)),
                             ),
                           ),
                         ),

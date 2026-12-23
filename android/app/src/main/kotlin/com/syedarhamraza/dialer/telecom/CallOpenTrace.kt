@@ -5,6 +5,8 @@ import android.app.NotificationManager
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.Process
 import android.os.SystemClock
 import android.util.Log
@@ -28,7 +30,7 @@ object CallOpenTrace {
     /** Every step, so a report never carries a stale key from an earlier call (-1 = didn't happen). */
     private val steps = listOf(
         "process_started", "app_created", "screened", "added", "notified", "start_requested", "engine_ready", "activity_created", "activity_started",
-        "activity_resumed", "first_frame", "fallback_banner", "locked_start", "ringing_ended",
+        "activity_resumed", "background_ready", "first_frame", "fallback_banner", "locked_start", "ringing_ended",
     )
 
     /** A total past this is slow: users notice from about 1 s. */
@@ -106,10 +108,19 @@ object CallOpenTrace {
      */
     fun last(): JSONObject? = runCatching { JSONObject(trace.toString()) }.getOrNull()
 
-    /** The call screen drew its first frame: the trace is complete. */
+    /** The call screen drew its first frame: the trace is complete once its background is there too. */
     fun shown() {
         mark("first_frame")
-        finish("shown")
+        val id = callId ?: return
+        if (trace.has("background_ready")) return finish("shown")
+        // It has 300 ms before Auto stands in; a second covers a busy phone.
+        Handler(Looper.getMainLooper()).postDelayed({ if (callId == id) finish("shown") }, 1_000)
+    }
+
+    /** What the ringing call shows behind the caller is ready to draw. */
+    fun backgroundReady() {
+        mark("background_ready")
+        if (trace.has("first_frame")) finish("shown")
     }
 
     /** [id] stopped ringing (answered from the notification, declined, missed) before the screen drew. */

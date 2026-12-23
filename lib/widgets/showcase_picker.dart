@@ -124,15 +124,13 @@ class ShowcasePicker extends StatelessWidget {
 }
 
 /// A small phone with a blue-to-teal screen (or [background]) and a caller's name and number as
-/// grey bars, with their [avatar] beside them when given; [child] draws the choice on top (a
-/// banner, the call buttons).
+/// grey bars; [child] draws the choice on top (a banner, the call buttons).
 class PhonePreview extends StatelessWidget {
-  const PhonePreview({super.key, required this.child, this.showCaller = true, this.background, this.avatar});
+  const PhonePreview({super.key, required this.child, this.showCaller = true, this.background});
 
   final Widget child;
   final bool showCaller;
   final Widget? background;
-  final Widget? avatar;
 
   static const width = 112.0, height = 232.0;
 
@@ -160,31 +158,7 @@ class PhonePreview extends StatelessWidget {
             child: Stack(
               children: [
                 if (background case final b?) Positioned.fill(child: b),
-                // The call screen's layout: the name on the left, the photo on the right.
-                if (showCaller && avatar != null)
-                  Positioned(
-                    top: 34,
-                    left: 10,
-                    right: 10,
-                    child: Row(
-                      children: [
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _Bar(40, 8, .6),
-                              SizedBox(height: 6),
-                              _Bar(54, 3, .4),
-                              SizedBox(height: 5),
-                              _Bar(22, 3, .4),
-                            ],
-                          ),
-                        ),
-                        SizedBox.square(dimension: 24, child: ClipOval(child: avatar)),
-                      ],
-                    ),
-                  )
-                else if (showCaller)
+                if (showCaller)
                   const Positioned(
                     top: 40,
                     left: 0,

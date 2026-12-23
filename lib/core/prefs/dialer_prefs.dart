@@ -187,9 +187,8 @@ class DialerPrefs {
     changes.value++;
   }
 
-  /// The call screen background for a contact id, or `all` for every call: `color:<argb hex>`,
-  /// `photo:<file name>`, `soft:<file name>`, `contact:`, `contact:soft` or `auto:` (see `CallBackground`);
-  /// null is the default.
+  /// The call screen background for a contact id, or `all` for every call, as `CallBackground.stored`
+  /// writes it (`CallBackground.parse` also reads what older versions saved); null is the default.
   Future<String?> callBackground(String scope) => _prefs.getString('call_bg_$scope');
 
   Future<void> setCallBackground(String scope, String? value) async {
@@ -201,9 +200,9 @@ class DialerPrefs {
     changes.value++;
   }
 
-  /// The photo picked for [scope]'s call background (`photo:<file name>` or `soft:<file name>`),
-  /// kept while another background is in use so choosing Photo again brings it back. Its file is
-  /// in the backgrounds folder, so Export settings carries it.
+  /// The photo picked for [scope]'s call background (`photo:<file name>,...`), kept while another
+  /// background is in use so choosing Your photo again brings it back. Its file is in the
+  /// backgrounds folder, so Export settings carries it.
   Future<String?> keptCallPhoto(String scope) => _prefs.getString('call_bg_photo_$scope');
 
   Future<void> setKeptCallPhoto(String scope, String? value) async {

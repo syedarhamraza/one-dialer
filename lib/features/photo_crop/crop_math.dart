@@ -25,6 +25,33 @@ class CropView {
   );
 }
 
+/// A [CropView] that can be saved: it means the same on any copy of the photo, whatever its size.
+@immutable
+class CropFraming {
+  const CropFraming(this.x, this.y, this.zoom, this.turns);
+
+  /// The photo point under the frame's centre, as shares of its width and height.
+  final double x, y;
+
+  /// How far zoomed in: 1 when the photo just covers the frame.
+  final double zoom;
+
+  /// Clockwise quarter turns, 0 to 3.
+  final int turns;
+
+  String get stored => [
+    for (final v in [x, y, zoom]) v.toStringAsFixed(5),
+    '$turns',
+  ].join(',');
+
+  /// Reads [stored]'s parts; null when any is missing or makes no sense.
+  static CropFraming? parse(Iterable<String> parts) {
+    final v = [for (final part in parts) double.tryParse(part)];
+    if (v.length < 4 || v.any((v) => v == null || !v.isFinite)) return null;
+    return CropFraming(v[0]!.clamp(0, 1), v[1]!.clamp(0, 1), math.max(1, v[2]!), v[3]!.round() % 4);
+  }
+}
+
 /// The crop's geometry: a [photo] (pixels) under a frame of [aspect] (width / height), saved at most
 /// [max] px on its long side.
 class CropGeometry {
@@ -55,6 +82,26 @@ class CropGeometry {
 
   /// The whole frame filled with as much of the photo as fits, centred.
   CropView get start => CropView(centre: photo.center(Offset.zero), scale: minScale(0));
+
+  /// [view], at a whole turn, as it can be saved.
+  CropFraming framing(CropView view) {
+    final turns = view.turns.round() % 4;
+    return CropFraming(
+      view.centre.dx / photo.width,
+      view.centre.dy / photo.height,
+      view.scale / minScale(turns.toDouble()),
+      turns,
+    );
+  }
+
+  /// Where a saved [framing] puts this photo.
+  CropView view(CropFraming framing) => clamp(
+    CropView(
+      centre: Offset(framing.x * photo.width, framing.y * photo.height),
+      scale: framing.zoom * minScale(framing.turns.toDouble()),
+      turns: framing.turns.toDouble(),
+    ),
+  );
 
   /// The nearest view with the frame filled and the zoom within its limits, at any angle.
   CropView clamp(CropView view) {

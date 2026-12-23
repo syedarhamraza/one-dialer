@@ -9,6 +9,7 @@ import '../features/in_call/call_controls.dart';
 import '../theme/one_ui_theme.dart';
 import 'call_glass.dart';
 import 'one_ui_status_bar_scrim.dart';
+import 'press_glow.dart';
 
 /// A header icon on its own round grey background (search, menu, cancel).
 class RoundIconButton extends StatelessWidget {
@@ -38,26 +39,42 @@ class RoundIconButton extends StatelessWidget {
 
 /// A header's text button (Cancel, Done) as a plain call-glass pill; dimmed without [onTap].
 class HeaderTextPill extends StatelessWidget {
-  const HeaderTextPill({super.key, required this.label, required this.onTap});
+  const HeaderTextPill({super.key, required this.label, required this.onTap, this.fill});
 
   final String label;
   final VoidCallback? onTap;
 
+  /// A solid pill in this colour instead, for the page's main action.
+  final Color? fill;
+
   @override
-  Widget build(BuildContext context) => CallGlass(
-    radius: 24,
-    child: TextButton(
-      onPressed: onTap,
-      style: TextButton.styleFrom(
-        foregroundColor: context.palette.textPrimary,
-        disabledForegroundColor: context.palette.textTertiary,
-        minimumSize: const Size(0, 48),
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        shape: const StadiumBorder(),
-      ),
-      child: Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+  Widget build(BuildContext context) {
+    final button = _button(context);
+    return fill == null
+        ? CallGlass(radius: 24, child: button)
+        : PressGlow(
+            radius: 999,
+            child: DecoratedBox(
+              decoration: ShapeDecoration(
+                color: onTap == null ? fill!.withValues(alpha: .4) : fill,
+                shape: const StadiumBorder(),
+              ),
+              child: button,
+            ),
+          );
+  }
+
+  Widget _button(BuildContext context) => TextButton(
+    onPressed: onTap,
+    style: TextButton.styleFrom(
+      foregroundColor: fill == null ? context.palette.textPrimary : Colors.white,
+      disabledForegroundColor: context.palette.textTertiary,
+      minimumSize: const Size(0, 48),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      shape: const StadiumBorder(),
     ),
+    child: Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
   );
 }
 
@@ -71,7 +88,16 @@ class FilterTabs extends StatefulWidget {
     required this.onChanged,
     this.bare = false,
     this.blur = true,
+    this.tabWidth,
+    this.thumb,
+    this.onThumb,
   });
+
+  /// Each tab's width, when the labels don't decide it.
+  final double? tabWidth;
+
+  /// The thumb's colour and its label's, instead of the theme's.
+  final Color? thumb, onThumb;
 
   final List<String> labels;
   final int index;
@@ -209,10 +235,11 @@ class _FilterTabsState extends State<FilterTabs> with SingleTickerProviderStateM
 
   @override
   Widget build(BuildContext context) {
-    final tabWidth = FilterTabs._tabWidthFor(context, widget.labels);
+    final tabWidth = widget.tabWidth ?? FilterTabs._tabWidthFor(context, widget.labels);
     final content = Container(
       height: _height,
-      padding: const EdgeInsets.all(_inset),
+      // Above and below the thumb instead, so each tab is touched at the full height.
+      padding: const EdgeInsets.symmetric(horizontal: _inset),
       child: SizedBox(
         width: tabWidth * widget.labels.length,
         child: Stack(
@@ -221,13 +248,15 @@ class _FilterTabsState extends State<FilterTabs> with SingleTickerProviderStateM
             // Painted on its own layer as it moves, so the move doesn't re-lay out the pill or
             // repaint the blur behind it each frame.
             Positioned.fill(
+              top: _inset,
+              bottom: _inset,
               child: RepaintBoundary(
                 child: CustomPaint(
                   painter: _ThumbPainter(
                     this,
                     _index,
                     tabWidth,
-                    context.palette.isLight ? const Color(0x14000000) : const Color(0x3DFFFFFF),
+                    widget.thumb ?? (context.palette.isLight ? const Color(0x14000000) : const Color(0x3DFFFFFF)),
                   ),
                 ),
               ),
@@ -251,7 +280,9 @@ class _FilterTabsState extends State<FilterTabs> with SingleTickerProviderStateM
                             // Replaces the inherited style, so it carries the theme's font itself.
                             style: FilterTabs._labelStyle(
                               context,
-                              color: i == _index ? context.palette.textPrimary : context.palette.textSecondary,
+                              color: i == _index
+                                  ? widget.onThumb ?? context.palette.textPrimary
+                                  : context.palette.textSecondary,
                             ),
                             // Past the widest tab, scales a label down instead of wrapping it.
                             child: FittedBox(fit: BoxFit.scaleDown, child: Text(widget.labels[i], maxLines: 1)),

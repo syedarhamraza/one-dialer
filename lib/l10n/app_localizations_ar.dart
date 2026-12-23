@@ -2165,13 +2165,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'لكل مكالمة، ما لم تكن لجهة الاتصال خلفية خاصة بها';
 
   @override
-  String get callBackgroundDefault => 'افتراضي';
-
-  @override
   String get callBackgroundColour => 'لون';
-
-  @override
-  String get callBackgroundPhoto => 'صورة';
 
   @override
   String get callBackgroundAurora => 'الشفق';
@@ -2180,45 +2174,157 @@ class AppLocalizationsAr extends AppLocalizations {
   String get callBackgroundAuto => 'تلقائي';
 
   @override
-  String get callBackgroundAutoNote =>
-      'تلقائي: يحصل كل متصل على ألوانه الخاصة، من صورة جهة الاتصال أو من اسمه.';
-
-  @override
-  String get callBackgroundColourNote => 'كل مكالمة تستخدم هذا اللون.';
-
-  @override
   String get callBackgroundChangePhoto => 'تغيير الصورة';
-
-  @override
-  String get callBackgroundPhotoBackupNote =>
-      'تُحفظ الصور على هذا الهاتف فقط. للاحتفاظ بها بعد إعادة تثبيت One Dialer أو على هاتف جديد،';
-
-  @override
-  String get callBackgroundPhotoBackupLink => 'انسخ إعداداتك احتياطياً';
-
-  @override
-  String get callBackgroundSoft => 'تمويه وتعتيم';
-
-  @override
-  String get callBackgroundSoftSubtitle => 'يُنعّم الصورة خلف المكالمة';
 
   @override
   String get callBackgroundContactPhoto => 'صورة جهة الاتصال';
 
   @override
-  String get callBackgroundContactPhotoSubtitle =>
-      'أندرويد يحتفظ بصور جهات الاتصال بحجم صغير؛ اختر صورة للحصول على صورة أوضح';
-
-  @override
   String get callBackgroundSameAsAll => 'نفس خلفية كل المكالمات';
 
   @override
-  String get callBackgroundAllNote =>
-      'جهة الاتصال التي لها خلفية مكالمة خاصة، محددة في صفحتها، تستخدمها بدلاً من ذلك.';
+  String get callBackgroundBloom => 'إزهار';
 
   @override
-  String get callBackgroundContactNote =>
-      'تُستخدم لجهة الاتصال هذه بدلاً من خلفية المكالمة العامة لكل المكالمات.';
+  String get callBackgroundHaze => 'ضباب';
+
+  @override
+  String get callBackgroundGradient => 'تدرّج لوني';
+
+  @override
+  String get callBackgroundYourPhoto => 'صورتك';
+
+  @override
+  String callBackgroundPosition(int index, int total) {
+    return '$index من $total';
+  }
+
+  @override
+  String get callBackgroundNext => 'عرض الخلفية التالية';
+
+  @override
+  String get callBackgroundAddPhoto => 'إضافة صورة';
+
+  @override
+  String get callBackgroundAddPhotoFirst => 'أضف صورة أولًا';
+
+  @override
+  String get callBackgroundNoContactPhoto =>
+      'لا توجد صورة لجهة الاتصال هذه، لذا يظهر «تلقائي»';
+
+  @override
+  String get callBackgroundSaveFailed => 'تعذّر حفظ الخلفية. حاول مرة أخرى.';
+
+  @override
+  String get callBackgroundApply => 'تطبيق';
+
+  @override
+  String get callBackgroundResize => 'تغيير الحجم';
+
+  @override
+  String get callBackgroundButtons => 'الأزرار';
+
+  @override
+  String get callBackgroundEffects => 'التأثيرات';
+
+  @override
+  String get callBackgroundPreview => 'معاينة';
+
+  @override
+  String get callBackgroundBlur => 'التمويه';
+
+  @override
+  String get photoStyleOriginal => 'الأصل';
+
+  @override
+  String get photoStyleGlow => 'توهّج';
+
+  @override
+  String get photoStyleMono => 'أحادي';
+
+  @override
+  String get colourLagoon => 'بحيرة';
+
+  @override
+  String get colourDusk => 'غسق';
+
+  @override
+  String get colourEmber => 'جمر';
+
+  @override
+  String get colourOrchid => 'أوركيد';
+
+  @override
+  String get colourForest => 'غابة';
+
+  @override
+  String get colourMidnight => 'منتصف الليل';
+
+  @override
+  String get colourRose => 'وردي';
+
+  @override
+  String get colourGraphite => 'غرافيت';
+
+  @override
+  String get colourGarnet => 'عقيق أحمر';
+
+  @override
+  String get colourPrism => 'منشور';
+
+  @override
+  String get colourOcean => 'محيط';
+
+  @override
+  String get colourSunset => 'غروب';
+
+  @override
+  String get colourMint => 'نعناع';
+
+  @override
+  String get colourSand => 'رمل';
+
+  @override
+  String get colourCherry => 'كرز';
+
+  @override
+  String get colourGlacier => 'جليد';
+
+  @override
+  String get colourIris => 'سوسن';
+
+  @override
+  String get colourYours => 'لونك';
+
+  @override
+  String get photoMoveHint => 'اسحب للتحريك · قرّب إصبعيك للتكبير';
+
+  @override
+  String get previewOnCall => 'أثناء المكالمة';
+
+  @override
+  String get previewClose => 'إغلاق المعاينة';
+
+  @override
+  String get previewControls => 'إظهار عناصر التحكم أو إخفاؤها';
+
+  @override
+  String get callEffectsSavedNow => 'لكل المكالمات، ويُحفظ فورًا';
+
+  @override
+  String get effectsFullNote => 'أزرار زجاجية مع توهّج';
+
+  @override
+  String get effectsReducedNote => 'أزرار مسطّحة شبه شفافة';
+
+  @override
+  String get effectsOffNote => 'أزرار مصمتة، الأخف';
+
+  @override
+  String get sampleCallerName => 'سنا مالك';
+
+  @override
+  String get sampleCallerPlace => 'باكستان';
 
   @override
   String get backUpRestore => 'النسخ الاحتياطي والاستعادة';

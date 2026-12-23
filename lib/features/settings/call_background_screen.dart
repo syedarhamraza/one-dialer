@@ -1,418 +1,690 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/crash_reporting.dart';
 import '../../core/haptics/haptics.dart';
+import '../../core/prefs/dialer_prefs.dart';
 import '../../core/telecom/telecom_bridge.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/one_ui_theme.dart';
-import '../../widgets/cos_subpage.dart';
-import '../../widgets/letter_avatar.dart';
-import '../../widgets/one_ui_group_card.dart';
-import '../../widgets/one_ui_switch.dart';
-import '../../widgets/showcase_picker.dart';
+import '../../widgets/editor_chrome.dart';
+import '../../widgets/one_ui_toast.dart';
+import '../in_call/call_backdrop.dart';
 import '../in_call/call_background.dart';
-import '../in_call/call_screen_widgets.dart' show CallBackdrop;
+import '../in_call/call_pictures.dart';
+import '../in_call/call_sample.dart';
+import '../photo_crop/crop_math.dart';
 import '../photo_crop/photo_crop_screen.dart';
-import 'call_settings_pages.dart' show previewCallButtons;
-import 'backup_screen.dart';
+import 'call_effects_sheet.dart';
+import 'call_preview_screen.dart';
 
-/// Call background, for one contact ([scope] is its id) or every call (`all`), as ColorOS 17's
-/// illustrated choice: three little ringing phones (Aurora, Contact's photo, Photo), each showing
-/// what a call would look like, then only the settings of the picked one (the aurora's colour,
-/// Change photo, Blur & dim). A contact page starts with Same as all calls; off, the contact's
-/// own choice beats the one for all calls.
+/// Call background, for one contact ([scope] is their id) or every call (`all`), as ColorOS 17's
+/// wallpaper editor: three little call screens side by side (Gradient, Contact photo, Your photo),
+/// the middle one being the choice, over round tools. Nothing is saved before Apply. Always dark,
+/// in light mode too, like Move and scale.
 class CallBackgroundScreen extends StatefulWidget {
-  const CallBackgroundScreen({super.key, required this.scope, this.name});
+  const CallBackgroundScreen({super.key, required this.scope, this.name, this.number});
 
+  static const all = 'all';
   final String scope;
 
-  /// The contact's name, tinting the aurora the way the call screen does.
-  final String? name;
+  /// The contact's, as their calls show them.
+  final String? name, number;
+
+  static Route<void> route({String scope = all, String? name, String? number}) => MaterialPageRoute<void>(
+    settings: const RouteSettings(name: 'call_background'),
+    builder: (_) => CallBackgroundScreen(scope: scope, name: name, number: number),
+  );
+
+  static String kindLabel(AppLocalizations l10n, BackgroundKind kind) => switch (kind) {
+    BackgroundKind.gradient => l10n.callBackgroundGradient,
+    BackgroundKind.contactPhoto => l10n.callBackgroundContactPhoto,
+    BackgroundKind.photo => l10n.callBackgroundYourPhoto,
+  };
 
   /// The row value for a saved background; a [contact] without one follows all calls.
-  static String label(AppLocalizations l10n, CallBackground? background, {bool contact = false}) =>
-      switch (background) {
-        null => contact ? l10n.callBackgroundSameAsAll : l10n.callBackgroundDefault,
-        CallBackground(contactPhoto: true) => l10n.callBackgroundContactPhoto,
-        CallBackground(image: _?) => l10n.callBackgroundPhoto,
-        CallBackground(colour: _?) => l10n.callBackgroundColour,
-        _ => l10n.callBackgroundDefault,
-      };
+  static String label(AppLocalizations l10n, CallBackground? background, {bool contact = false}) {
+    if (background == null && contact) return l10n.callBackgroundSameAsAll;
+    final shown = background ?? const CallBackground.gradient();
+    return shown.kind == BackgroundKind.gradient ? shown.pattern.label(l10n) : kindLabel(l10n, shown.kind);
+  }
 
   @override
   State<CallBackgroundScreen> createState() => _CallBackgroundScreenState();
 }
 
-/// The three choices, as [ShowcasePicker] values.
-const _aurora = 'aurora', _contact = 'contact', _photo = 'photo';
-
-String _kindOf(CallBackground? background) => switch (background) {
-  CallBackground(contactPhoto: true) => _contact,
-  CallBackground(image: _?) => _photo,
-  _ => _aurora,
-};
-
-/// A sample caller's photo colours, for Contact's photo on the all-calls page (no caller to show).
-const _sampleTones = [Color(0xFFE0782E), Color(0xFFE0782E), Color(0xFF4F7A3A), Color(0xFFD9A441), Color(0xFF4F7A3A)];
-
-/// Sample callers for Auto on the all-calls page, shown in turn so it reads as "each caller's own
-/// colours" rather than one colour: an initial and that caller's aurora colours.
-const _sampleCallers = [
-  ('A', [Color(0xFF1FA3A0), Color(0xFF1FA3A0), Color(0xFFE0A93A), Color(0xFF2F80ED), Color(0xFFE0A93A)]),
-  ('B', [Color(0xFF3D6FE0), Color(0xFF3D6FE0), Color(0xFF7A4FE0), Color(0xFF2FA3C9), Color(0xFF7A4FE0)]),
-  ('H', [Color(0xFFD9467A), Color(0xFFD9467A), Color(0xFF2FA89A), Color(0xFFE07AA8), Color(0xFF2FA89A)]),
-];
-
 class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
   final _backgrounds = CallBackgrounds.instance;
-  final _kind = ValueNotifier(_aurora);
 
-  /// Which of [_sampleCallers] the all-calls Aurora phone shows.
-  int _sample = 0;
-  Timer? _samples;
+  // What Apply would save: each card's background, which card is in the middle, and the answer style.
+  CallBackground _gradient = const CallBackground.gradient();
+  CallBackground _contactPhoto = const CallBackground.contactPhoto();
 
-  bool get _all => widget.scope == 'all';
+  /// Your photo's; null before one is picked. While [_framed] isn't saved its file means nothing.
+  CallBackground? _photo;
+  FramedPhoto? _framed;
+  int _index = 0;
+  String _answerStyle = DialerPrefs.instance.answerStyle.value;
 
-  /// A contact without a choice of their own.
-  bool get _follows => !_all && _backgrounds.stored(widget.scope) == null;
+  /// A contact without a choice of their own shows, and keeps following, the one for all calls.
+  bool _follows = false;
 
-  /// The choice that applies on this page: the contact's own, or all calls' while following.
-  CallBackground? get _effective => _backgrounds.stored(widget.scope) ?? (_all ? null : _backgrounds.stored('all'));
+  SampleCaller? _caller;
+  List<Color>? _tones;
+
+  /// The picked photo being made smaller to keep: Apply waits for it.
+  Future<void>? _reducing;
+  bool _picking = false, _applying = false, _moving = false, _sheet = false;
+
+  /// Names the answer style for a moment after Buttons is tapped.
+  bool _naming = false;
+  Timer? _named;
+
+  PageController? _pages;
+  final _link = LayerLink();
+
+  bool get _all => widget.scope == CallBackgroundScreen.all;
+  BackgroundKind get _kind => BackgroundKind.values[_index];
+
+  /// The middle card's; null for Your photo without a photo.
+  CallBackground? get _chosen => _of(_kind);
+
+  CallBackground? _of(BackgroundKind kind) => switch (kind) {
+    BackgroundKind.gradient => _gradient,
+    BackgroundKind.contactPhoto => _contactPhoto,
+    BackgroundKind.photo => _photo,
+  };
 
   @override
   void initState() {
     super.initState();
-    _backgrounds.addListener(_sync);
-    _backgrounds.load(widget.scope);
-    _backgrounds.load('all');
-    if (!_all) {
-      _backgrounds.loadPhoto(widget.scope);
-      _backgrounds.loadTones(widget.scope);
-    }
-    _sync();
+    reportStep('call_background');
+    WidgetsBinding.instance.addPostFrameCallback((_) => _open());
+  }
+
+  Future<void> _open() async {
+    final l10n = context.l10n;
+    await Future.wait([
+      _backgrounds.load(CallBackgroundScreen.all),
+      if (!_all) ...[
+        _backgrounds.load(widget.scope),
+        _backgrounds.loadPhoto(widget.scope),
+        _backgrounds.loadTones(widget.scope),
+      ],
+    ]);
+    final SampleCaller caller;
+    List<Color>? tones;
     if (_all) {
-      _samples = Timer.periodic(const Duration(milliseconds: 2200), (_) {
-        if (mounted) setState(() => _sample = (_sample + 1) % _sampleCallers.length);
-      });
+      final photo = Uint8List.sublistView(await rootBundle.load('assets/images/sample_caller.jpg'));
+      caller = SampleCaller.madeUp(l10n, photo);
+      tones = await CallBackgrounds.tonesOf(photo);
+    } else {
+      caller = SampleCaller(name: widget.name ?? '', number: widget.number, photo: _backgrounds.photo(widget.scope));
+      tones = _backgrounds.tones(widget.scope);
     }
+    if (!mounted) return;
+    setState(() {
+      _caller = caller;
+      _tones = tones;
+      _follows = !_all && _backgrounds.stored(widget.scope) == null;
+      _show(_backgrounds.stored(widget.scope) ?? _backgrounds.stored(CallBackgroundScreen.all));
+    });
+  }
+
+  /// Puts [background] in the middle, the other cards as they'd be picked.
+  void _show(CallBackground? background) {
+    final shown = background ?? const CallBackground.gradient();
+    _framed = null;
+    _photo = _backgrounds.kept(widget.scope);
+    switch (shown.kind) {
+      case BackgroundKind.gradient:
+        _gradient = shown;
+      case BackgroundKind.contactPhoto:
+        _contactPhoto = shown;
+      case BackgroundKind.photo:
+        _photo = shown;
+    }
+    _index = shown.kind.index;
   }
 
   @override
   void dispose() {
-    _backgrounds.removeListener(_sync);
-    _kind.dispose();
-    _samples?.cancel();
+    _named?.cancel();
+    _pages?.dispose();
+    // Up to a screen each; the app draws them again when needed.
+    CallPictures.instance.clear();
     super.dispose();
   }
 
-  void _sync() => _kind.value = _kindOf(_effective);
+  CallLook _lookOf(CallBackground background) => callLook(
+    own: background,
+    callerPhoto: switch (_caller?.photo) {
+      final photo? => MemoryImage(photo),
+      null => null,
+    },
+    tones: _tones,
+    seed: _caller?.seed,
+    open: (file) => _framed == null ? _backgrounds.open(file) : MemoryImage(_framed!.jpeg),
+  );
 
-  Future<void> _pickPhoto() async {
+  /// Your photo's file is this page's, not the one all calls use.
+  bool get _ownPhoto => _photo?.file?.startsWith('${widget.scope}-') ?? true;
+
+  bool _fills(CallBackground? background) =>
+      background?.kind == BackgroundKind.contactPhoto && background!.blur == 0 && _caller?.photo != null;
+
+  /// A change to the middle card. On a contact's page it becomes their own choice.
+  void _change(CallBackground background) => setState(() {
+    _follows = false;
+    switch (background.kind) {
+      case BackgroundKind.gradient:
+        _gradient = background;
+      case BackgroundKind.contactPhoto:
+        _contactPhoto = background;
+      case BackgroundKind.photo:
+        _photo = background;
+    }
+  });
+
+  bool get _onTop => mounted && (ModalRoute.of(context)?.isCurrent ?? true);
+
+  // --- Tools -------------------------------------------------------------------
+
+  void _toggleButtons() {
+    Haptics.tap();
+    _named?.cancel();
+    _named = Timer(const Duration(milliseconds: 1800), () {
+      if (mounted) setState(() => _naming = false);
+    });
+    setState(() {
+      _answerStyle = _answerStyle == 'one' ? 'two' : 'one';
+      _naming = true;
+    });
+  }
+
+  void _toggleFollows() {
+    Haptics.tap();
+    setState(() {
+      // Off, all calls' choice stays on show as their own, so nothing changes yet.
+      _follows = !_follows;
+      if (_follows) _show(_backgrounds.stored(CallBackgroundScreen.all));
+    });
+    _pages?.jumpToPage(_index);
+  }
+
+  /// Says what's missing when the middle card has no photo to work on.
+  bool _hasPhoto({bool contact = false}) {
+    final l10n = context.l10n;
+    if (_chosen == null) {
+      OneUIToast.show(context, l10n.callBackgroundAddPhotoFirst);
+      return false;
+    }
+    if (contact && _kind == BackgroundKind.contactPhoto && _caller?.photo == null) {
+      OneUIToast.show(context, l10n.callBackgroundNoContactPhoto, long: true);
+      return false;
+    }
+    return true;
+  }
+
+  Future<void> _effects() async {
+    if (_caller == null || !_onTop || !_hasPhoto(contact: true)) return;
+    Haptics.tap();
+    setState(() => _sheet = true);
+    await showCallEffects(context, background: _chosen!, lookOf: _lookOf, onChanged: _change);
+    if (mounted) setState(() => _sheet = false);
+  }
+
+  void _preview() {
+    if (_caller == null || !_onTop || !_hasPhoto()) return;
+    Haptics.tap();
+    _previewOf(context, _lookOf(_chosen!), fills: _fills(_chosen));
+  }
+
+  Future<void> _previewOf(BuildContext context, CallLook look, {bool fills = false}) => CallPreviewScreen.open(
+    context,
+    CallPreviewScreen(look: look, caller: _caller!, photoFills: fills, answerStyle: _answerStyle),
+  );
+
+  // --- Your photo --------------------------------------------------------------
+
+  Future<void> _pick() async {
+    if (_picking || _applying || !_onTop) return;
+    _picking = true;
     try {
-      // At the screen's own resolution (Android keeps contact photos at ~720 px): it fills the screen.
-      final screen = View.of(context).physicalSize;
+      reportStep('call_bg_pick');
       final picked = await TelecomBridge.instance.pickPhoto();
-      if (picked == null || !mounted) return;
-      // In the phone's own shape, so what's framed is what fills the call screen.
-      // shortcut: a split-screen window frames its own shape, and the call screen then crops the rest.
-      final bytes = await cropPhoto(
-        context,
-        picked,
-        aspect: screen.shortestSide / screen.longestSide,
-        max: math.max(1440, screen.longestSide.round()),
-        guide: CropGuide.call,
-      );
-      if (bytes != null) await _backgrounds.save(widget.scope, photo: bytes);
-    } on PlatformException {
-      // No picker on this phone, or it failed: the background stays as it was.
+      if (picked != null && mounted) await _frame(picked, picked: true);
+    } on PlatformException catch (error, stack) {
+      // No picker on this phone, or a photo it can't read: the background stays as it was.
+      reportFailure('call_bg_pick', error, stack);
+      if (mounted) OneUIToast.show(context, context.l10n.photoUseFailed);
+    } finally {
+      _picking = false;
     }
   }
 
-  void _pick(String kind) {
-    switch (kind) {
-      case _aurora:
-        // A contact's own Aurora must still be stored, or it would read as following all calls.
-        _backgrounds.save(widget.scope, auto: !_all);
-      case _contact:
-        _backgrounds.save(widget.scope, contactPhoto: true);
-      case _photo:
-        // The photo picked before comes back; only without one does the picker open.
-        _backgrounds.useKeptPhoto(widget.scope).then((used) {
-          if (!used && mounted) _pickPhoto();
-        });
+  Future<void> _resize() async {
+    final photo = _photo;
+    if (photo == null || _picking || _applying || !_onTop) return;
+    _picking = true;
+    Haptics.tap();
+    try {
+      await _reducing;
+      // Not saved yet, its own copy; else the whole photo as it was picked, or what's left of it.
+      final (bytes, whole) = switch (_framed?.original) {
+        final original? => (original, true),
+        null => await _backgrounds.original(photo).then((saved) => (saved.bytes, saved.whole)),
+      };
+      if (mounted) await _frame(bytes, start: whole ? _framed?.framing ?? photo.framing : null, whole: whole);
+    } on FileSystemException catch (error, stack) {
+      reportFailure('call_bg_original', error, stack);
+      if (mounted) OneUIToast.show(context, context.l10n.photoUseFailed);
+    } finally {
+      _picking = false;
     }
   }
 
-  /// Same as all calls off: all calls' choice becomes the contact's own, so nothing changes yet.
-  Future<void> _setFollows(bool follows) async {
-    if (follows) return _backgrounds.save(widget.scope);
-    final all = _backgrounds.stored('all');
-    switch (all) {
-      case CallBackground(contactPhoto: true, :final soft):
-        await _backgrounds.save(widget.scope, contactPhoto: true, soft: soft);
-      case CallBackground(image: final FileImage image, :final soft):
-        try {
-          await _backgrounds.save(widget.scope, photo: await image.file.readAsBytes(), soft: soft);
-        } on FileSystemException {
-          await _backgrounds.save(widget.scope, auto: true);
-        }
-      case CallBackground(colour: final colour?):
-        await _backgrounds.save(widget.scope, colour: colour);
-      default:
-        await _backgrounds.save(widget.scope, auto: true);
-    }
-  }
-
-  /// The caller's small photo in a preview: this contact's, or a stand-in on the all-calls page.
-  Widget _avatar({String? name}) {
-    final photo = _all ? null : _backgrounds.photo(widget.scope);
-    return LetterAvatar(name: name ?? widget.name ?? '', size: 24, photo: photo);
-  }
-
-  /// What a call shows for [kind], given the current choice [shown] (its colour, photo and blur).
-  Widget _phone(String kind, CallBackground? shown) {
-    final tones = _all ? null : _backgrounds.tones(widget.scope);
-    final callerPhoto = _all ? null : _backgrounds.photo(widget.scope);
-    final soft = shown?.soft ?? false;
-    // All calls, Auto: the sample callers in turn, each in their own colours.
-    final sample = _all && kind == _aurora && shown?.colour == null ? _sampleCallers[_sample] : null;
-    final (CallBackground? background, bool avatar, Widget? overlay) = switch (kind) {
-      _aurora => (shown?.colour != null ? shown : null, true, null),
-      _contact when callerPhoto != null => (CallBackground.image(MemoryImage(callerPhoto), soft: soft), soft, null),
-      // No caller photo to show: the aurora in the photo's colours, as a call without one.
-      // On a contact without a photo: the aurora in their name's colour, as their call shows.
-      _contact when !_all => (null, true, null),
-      // All calls: a stand-in photo filling the screen, in a sample photo's colours.
-      _contact => (
-        null,
-        soft,
-        Align(
-          alignment: const Alignment(0, -.05),
-          child: Icon(Icons.person_rounded, size: 84, color: Colors.white.withValues(alpha: soft ? .12 : .3)),
+  /// Move and scale for [photo], then puts the framed part on the card.
+  Future<void> _frame(Uint8List photo, {CropFraming? start, bool picked = false, bool whole = true}) async {
+    // In the phone's own shape, so what's framed is what fills the call screen.
+    final screen = CallMiniature.screenOf(context);
+    final effects = _photo ?? const CallBackground.photo('');
+    final cut = await Navigator.of(context).push<CroppedPhoto>(
+      MaterialPageRoute(
+        builder: (_) => PhotoCropScreen(
+          photo: photo,
+          aspect: screen.aspectRatio,
+          max: math.max(1440, View.of(context).display.size.longestSide.round()),
+          start: start,
+          over: CallMiniature(
+            child: CallScene(
+              look: null,
+              empty: BoxDecoration(gradient: photoFades),
+              caller: _caller!,
+              answerStyle: _answerStyle,
+              still: true,
+            ),
+          ),
+          onPreview: (context, jpeg) => _previewOf(
+            context,
+            CallLook(_lookOf(effects).gradient, photo: MemoryImage(jpeg), blur: effects.blur, style: effects.style),
+          ),
         ),
       ),
-      _ when shown?.image != null => (shown, true, null),
-      // Not in use, but kept: Photo shows it, and picking Photo brings it back.
-      _ when _backgrounds.kept(widget.scope) != null => (_backgrounds.kept(widget.scope), true, null),
-      _ => (null, true, const Center(child: Icon(Icons.add_rounded, color: Colors.white70, size: 30))),
-    };
-    return PhonePreview(
-      background: CallBackdrop(
-        seed: widget.name,
-        tones: switch (kind) {
-          _ when sample != null => sample.$2,
-          _photo when background == null => List.filled(5, const Color(0xFF3A3A3C)),
-          _contact when _all => _sampleTones,
-          _ => tones,
-        },
-        background: background,
-        child: const SizedBox.expand(),
-      ),
-      // No small photo when the photo fills the screen, but the same left-aligned name.
-      avatar: avatar ? _avatar(name: sample?.$1) : const SizedBox(),
-      child: Stack(children: [?overlay, previewCallButtons]),
     );
+    if (cut == null || !mounted) return;
+    setState(() {
+      _follows = false;
+      _photo = effects;
+      // One saved before whole photos were kept: what it was cut to is all there is, so that's kept.
+      final original = picked || !whole ? photo : _framed?.original;
+      _framed = FramedPhoto(cut.jpeg, cut.framing, original: original);
+    });
+    if (picked) _reducing = _reduce(photo);
+  }
+
+  /// Keeps the picked photo no larger than zooming back out needs.
+  Future<void> _reduce(Uint8List photo) async {
+    try {
+      final buffer = await ui.ImmutableBuffer.fromUint8List(photo);
+      final header = await ui.ImageDescriptor.encoded(buffer);
+      final (width, height) = (header.width, header.height);
+      header.dispose();
+      buffer.dispose();
+      final size = keptPhotoSize(width, height);
+      if (size.width >= width) return;
+      final smaller = await TelecomBridge.instance.cropPhoto(
+        photo,
+        crop: const Rect.fromLTRB(0, 0, 1, 1),
+        turns: 0,
+        width: size.width,
+        height: size.height,
+      );
+      final framed = _framed;
+      if (smaller == null || framed == null || !identical(framed.original, photo)) return;
+      _framed = FramedPhoto(framed.jpeg, framed.framing, original: smaller);
+    } on Exception catch (error, stack) {
+      reportFailure('call_bg_reduce', error, stack); // the photo is kept as it was picked
+    }
+  }
+
+  // --- Cancel and Apply --------------------------------------------------------
+
+  Future<void> _apply() async {
+    if (_applying || _picking || !_onTop || !_hasPhoto()) return;
+    setState(() => _applying = true);
+    reportStep('call_bg_apply');
+    final l10n = context.l10n;
+    // All calls' photo becomes a contact's own only when it's what they chose.
+    final own = !_follows && (_framed != null || _kind == BackgroundKind.photo || _ownPhoto);
+    try {
+      await _reducing;
+      await _backgrounds.save(
+        widget.scope,
+        _follows ? null : _chosen,
+        photo: own ? _photo : _backgrounds.kept(widget.scope),
+        framed: own ? _framed : null,
+      );
+      if (_all && _answerStyle != DialerPrefs.instance.answerStyle.value) {
+        await DialerPrefs.instance.setAnswerStyle(_answerStyle);
+      }
+      Haptics.confirm();
+      if (mounted && _onTop) Navigator.of(context).pop();
+    } catch (error, stack) {
+      reportFailure('call_bg_save', error, stack);
+      if (!mounted) return;
+      setState(() => _applying = false);
+      OneUIToast.show(context, l10n.callBackgroundSaveFailed);
+    }
+  }
+
+  // --- Page --------------------------------------------------------------------
+
+  void _goTo(int index) {
+    final pages = _pages;
+    if (pages == null || !pages.hasClients || _applying) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      pages.jumpToPage(index);
+    } else {
+      pages.animateToPage(index, duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic);
+    }
+  }
+
+  /// The pager for cards [share] of the page wide: a new one when the window changes shape.
+  PageController _pager(double share) {
+    final old = _pages;
+    if (old != null && (old.viewportFraction - share).abs() < .002) return old;
+    if (old != null) WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+    return _pages = PageController(initialPage: _index, viewportFraction: share);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return ListenableBuilder(
-      listenable: _backgrounds,
-      builder: (context, _) {
-        final shown = _effective;
-        final follows = _follows;
-        final kind = _kindOf(shown);
-        OneUIGroupItem softRow(CallBackground current) => OneUIGroupItem(
-          title: l10n.callBackgroundSoft,
-          subtitle: l10n.callBackgroundSoftSubtitle,
-          trailing: OneUISwitch(value: current.soft, onChanged: (on) => _backgrounds.setSoft(widget.scope, on)),
-          onTap: () => _backgrounds.setSoft(widget.scope, !current.soft),
-        );
-        return CosSubpage(
-          title: l10n.callBackground,
-          children: [
-            if (!_all)
-              OneUIGroupCard(
-                items: [
-                  OneUIGroupItem(
-                    title: l10n.callBackgroundSameAsAll,
-                    subtitle: CallBackgroundScreen.label(l10n, _backgrounds.stored('all')),
-                    trailing: OneUISwitch(value: follows, onChanged: _setFollows),
-                    onTap: () => _setFollows(!follows),
+    return Theme(
+      data: OneUITheme.darkTheme,
+      child: AnnotatedRegion(
+        value: SystemUiOverlayStyle.light,
+        child: Scaffold(
+          backgroundColor: Colors.black,
+          body: Semantics(
+            namesRoute: true,
+            scopesRoute: true,
+            explicitChildNodes: true,
+            label: l10n.callBackground,
+            child: LayoutBuilder(
+              builder: (context, box) => Stack(
+                children: [
+                  if (_caller != null) _cards(context, box.biggest),
+                  Positioned.fill(
+                    child: EditorChrome(
+                      cancel: l10n.cancel,
+                      onCancel: () => Navigator.of(context).maybePop(),
+                      done: l10n.callBackgroundApply,
+                      onDone: _caller == null || _applying ? null : _apply,
+                      title: _title(l10n),
+                      tools: _tools(l10n),
+                    ),
                   ),
                 ],
               ),
-            if (!_all) const SizedBox(height: 16),
-            ShowcasePicker(
-              value: _kind,
-              enabled: !follows,
-              onPick: _pick,
-              footnote: _all ? l10n.callBackgroundAllNote : l10n.callBackgroundContactNote,
-              options: [
-                for (final (value, label) in [
-                  (_aurora, l10n.callBackgroundAurora),
-                  (_contact, l10n.callBackgroundContactPhoto),
-                  (_photo, l10n.callBackgroundPhoto),
-                ])
-                  ShowcaseOption(value: value, label: label, preview: _phone(value, shown)),
-              ],
             ),
-            // Only the picked choice's settings, and none while following all calls.
-            if (!follows)
-              ...switch ((kind, shown)) {
-                (_aurora, _) => [
-                  _ColourCard(current: shown?.colour, onAuto: () => _pick(_aurora), scope: widget.scope),
-                ],
-                (_contact, final current?) => [
-                  OneUIGroupCard(items: [softRow(current)]),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
-                    child: Text(
-                      l10n.callBackgroundContactPhotoSubtitle,
-                      style: TextStyle(fontSize: 13.5, color: context.palette.textSecondary),
-                    ),
-                  ),
-                ],
-                (_photo, final current?) => [
-                  OneUIGroupCard(
-                    items: [
-                      OneUIGroupItem(title: l10n.callBackgroundChangePhoto, onTap: _pickPhoto),
-                      softRow(current),
-                    ],
-                  ),
-                  // Picked photos live only in the app's storage: an uninstall loses them.
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
-                    child: Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(text: '${l10n.callBackgroundPhotoBackupNote} '),
-                          WidgetSpan(
-                            alignment: PlaceholderAlignment.baseline,
-                            baseline: TextBaseline.alphabetic,
-                            child: Semantics(
-                              link: true,
-                              child: GestureDetector(
-                                onTap: () =>
-                                    Navigator.of(context)
-                                        .push(MaterialPageRoute<void>(builder: (_) => const BackupScreen())),
-                                child: Text(
-                                  l10n.callBackgroundPhotoBackupLink,
-                                  style: TextStyle(fontSize: 13.5, color: context.palette.accentText),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      style: TextStyle(fontSize: 13.5, color: context.palette.textSecondary),
-                    ),
-                  ),
-                ],
-                _ => const <Widget>[],
-              },
-          ],
-        );
-      },
+          ),
+        ),
+      ),
     );
   }
-}
 
-/// The aurora's colour: Auto (the caller's photo or name colours) or one of
-/// [CallBackgrounds.swatches].
-class _ColourCard extends StatelessWidget {
-  const _ColourCard({required this.current, required this.onAuto, required this.scope});
-
-  final Color? current;
-  final VoidCallback onAuto;
-  final String scope;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 18, bottom: 8),
-          child: Text(l10n.callBackgroundColour, style: TextStyle(fontSize: 15, color: context.palette.textSecondary)),
+  /// The middle card's name, which also moves on to the next one: for those who can't swipe.
+  Widget _title(AppLocalizations l10n) {
+    final name = CallBackgroundScreen.kindLabel(l10n, _kind);
+    final place = l10n.callBackgroundPosition(_index + 1, BackgroundKind.values.length);
+    void next() => _goTo((_index + 1) % BackgroundKind.values.length);
+    return Semantics(
+      container: true,
+      button: true,
+      liveRegion: true,
+      label: '$name, $place',
+      onTapHint: l10n.callBackgroundNext,
+      onTap: next,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: next,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Center(child: EditorTitle(name, subtitle: place)),
         ),
-        DecoratedBox(
-          decoration: ShapeDecoration(color: context.palette.card, shape: OneUITheme.cardShape),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _Swatch(
-                  selected: current == null,
-                  label: l10n.callBackgroundAuto,
-                  onTap: onAuto,
-                  // A wheel of the swatches: colours that follow the caller.
-                  fill: const SweepGradient(colors: [...CallBackgrounds.swatches, Color(0xFF2F80ED)]),
-                ),
-                for (final colour in CallBackgrounds.swatches)
-                  _Swatch(
-                    selected: current == colour,
-                    label: l10n.callBackgroundColour,
-                    onTap: () => CallBackgrounds.instance.save(scope, colour: colour),
-                    fill: LinearGradient(colors: [colour, colour]),
-                  ),
-              ],
+      ),
+    );
+  }
+
+  List<EditorTool> _tools(AppLocalizations l10n) => [
+    if (!_all)
+      EditorTool(
+        icon: const Icon(Icons.people_alt_rounded),
+        label: l10n.callBackgroundSameAsAll,
+        on: _follows,
+        onTap: _toggleFollows,
+      ),
+    if (_kind == BackgroundKind.photo && _photo != null)
+      EditorTool(icon: const Icon(Icons.open_in_full_rounded), label: l10n.callBackgroundResize, onTap: _resize),
+    if (_all)
+      EditorTool(
+        icon: AnswerButtonsGlyph(one: _answerStyle == 'one'),
+        label: l10n.callBackgroundButtons,
+        onTap: _toggleButtons,
+      ),
+    EditorTool(icon: const EffectsGlyph(), label: l10n.callBackgroundEffects, onTap: _effects),
+    EditorTool(
+      icon: const Icon(Icons.visibility_outlined, size: 26),
+      label: l10n.callBackgroundPreview,
+      onTap: _preview,
+    ),
+  ];
+
+  static const _gap = 22.0;
+
+  Widget _cards(BuildContext context, Size size) {
+    final room = EditorChrome.room(context, size);
+    final aspect = CallMiniature.screenOf(context).aspectRatio;
+    // The neighbours peek in at the sides.
+    final width = math.min(room.height * aspect, room.width * .755);
+    final share = ((width + _gap) / room.width).clamp(.05, 1.0);
+    return Positioned.fromRect(
+      rect: room,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (notification) {
+          final moving = switch (notification) {
+            ScrollStartNotification() => true,
+            ScrollEndNotification() => false,
+            _ => _moving,
+          };
+          if (moving != _moving && notification.depth == 0) setState(() => _moving = moving);
+          return false;
+        },
+        child: PageView.builder(
+          key: ValueKey(share),
+          controller: _pager(share),
+          clipBehavior: Clip.none,
+          allowImplicitScrolling: true,
+          physics: _applying ? const NeverScrollableScrollPhysics() : null,
+          itemCount: BackgroundKind.values.length,
+          onPageChanged: (index) {
+            if (index == _index) return;
+            Haptics.select();
+            setState(() {
+              _index = index;
+              _follows = false;
+            });
+          },
+          itemBuilder: (context, index) => Center(
+            child: SizedBox(width: width, height: width / aspect, child: _card(context, index, aspect, width)),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _card(BuildContext context, int index, double aspect, double width) {
+    final l10n = context.l10n;
+    final kind = BackgroundKind.values[index];
+    final background = _of(kind);
+    final middle = index == _index;
+    final still = middle && !_moving && !_sheet;
+    final shape = SquircleBorder(
+      side: const BorderSide(color: Color(0x33FFFFFF)),
+      borderRadius: BorderRadius.circular(width * .095),
+    );
+    void choose() => _goTo(index);
+    final scene = Semantics(
+      container: true,
+      button: !middle,
+      selected: middle,
+      label: CallBackgroundScreen.kindLabel(l10n, kind),
+      onTap: middle ? null : choose,
+      child: GestureDetector(
+        excludeFromSemantics: true,
+        onTap: middle ? null : choose,
+        child: DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: ShapeDecoration(shape: shape),
+          child: ClipPath(
+            clipper: ShapeBorderClipper(shape: shape),
+            child: CallMiniature(
+              child: CallScene(
+                look: background == null ? null : _lookOf(background),
+                caller: _caller!,
+                photoFills: _fills(background),
+                answerStyle: _answerStyle,
+                still: true,
+                framed: still,
+                link: middle ? _link : null,
+              ),
             ),
           ),
         ),
-        // Auto is no colour of its own: say what the preview shows.
-        Padding(
-          padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
-          child: Text(
-            current == null ? l10n.callBackgroundAutoNote : l10n.callBackgroundColourNote,
-            style: TextStyle(fontSize: 13.5, color: context.palette.textSecondary),
+      ),
+    );
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(child: scene),
+        if (still) ?_underCaller(l10n, kind, width),
+        if (middle && _naming)
+          Positioned(
+            left: 8,
+            right: 8,
+            // Over the SMS reply chip.
+            bottom: width * .08,
+            child: IgnorePointer(
+              child: Center(
+                child: Semantics(
+                  liveRegion: true,
+                  child: DecoratedBox(
+                    decoration: const ShapeDecoration(color: Color(0xE61C1C1E), shape: StadiumBorder()),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      child: Text(
+                        _answerStyle == 'one' ? l10n.oneButton : l10n.twoButtons,
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
-        ),
       ],
     );
   }
-}
 
-class _Swatch extends StatelessWidget {
-  const _Swatch({required this.fill, required this.selected, required this.label, required this.onTap});
-
-  final Gradient fill;
-  final bool selected;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    selected: selected,
-    label: label,
-    child: GestureDetector(
-      onTap: () {
-        if (selected) return;
-        Haptics.tap();
-        onTap();
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        width: 32,
-        height: 32,
-        padding: const EdgeInsets.all(3),
+  /// Under the caller's lines, wherever they end: Add or Change photo, or why there's no contact
+  /// photo to see.
+  Widget? _underCaller(AppLocalizations l10n, BackgroundKind kind, double width) {
+    final screen = CallMiniature.screenOf(context).width;
+    final scale = width / screen;
+    final note = kind == BackgroundKind.contactPhoto && _caller?.photo == null;
+    if (kind != BackgroundKind.photo && !note) return null;
+    final label = note
+        ? l10n.callBackgroundNoContactPhoto
+        : _photo == null
+        ? l10n.callBackgroundAddPhoto
+        : l10n.callBackgroundChangePhoto;
+    final box = SizedBox(
+      // As wide as the frame. In the call screen's own measure: the box is drawn as small as the card, but never under 48 dp to touch.
+      width: screen - 2 * 12,
+      height: math.max(82, 48 / scale),
+      child: DecoratedBox(
         decoration: ShapeDecoration(
-          shape: CircleBorder(
-            side: BorderSide(color: selected ? context.palette.textPrimary : Colors.transparent, width: 2),
+          color: const Color(0x1FFFFFFF),
+          shape: SquircleBorder(
+            side: const BorderSide(color: Color(0x59FFFFFF)),
+            borderRadius: BorderRadius.circular(26),
           ),
         ),
-        child: DecoratedBox(
-          decoration: ShapeDecoration(gradient: fill, shape: const CircleBorder()),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (!note) ...[
+                  const Icon(Icons.add_circle_rounded, size: 24, color: Colors.white),
+                  const SizedBox(width: 10),
+                ],
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 340),
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    style: TextStyle(
+                      fontSize: note ? 16 : 19,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                      shadows: const [Shadow(color: Color(0x99000000), blurRadius: 8)],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
-    ),
-  );
+    );
+    return Positioned(
+      left: 0,
+      top: 0,
+      child: CompositedTransformFollower(
+        link: _link,
+        showWhenUnlinked: false,
+        targetAnchor: Alignment.bottomCenter,
+        followerAnchor: Alignment.topCenter,
+        // Past the frame around the lines.
+        offset: const Offset(0, 24),
+        child: note
+            ? IgnorePointer(child: box)
+            : Semantics(
+                container: true,
+                button: true,
+                label: label,
+                excludeSemantics: true,
+                onTap: _pick,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  excludeFromSemantics: true,
+                  onTap: _pick,
+                  child: box,
+                ),
+              ),
+      ),
+    );
+  }
 }

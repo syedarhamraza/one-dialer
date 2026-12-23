@@ -472,6 +472,9 @@ class TelecomBridge {
   Future<void> flipCamera(String id) => _call('flipCamera', id);
   Future<void> reject(String id) => _call('reject', id);
 
+  /// The ringing call's background can be drawn: for the slow incoming call trace, nothing waits on it.
+  void callBackgroundReady() => _methods.invokeMethod<void>('callBackgroundReady').ignore();
+
   /// Opens the keypad to place another call; Telecom holds the current one.
   Future<void> openDialer() => _methods.invokeMethod('openDialer');
 

@@ -158,17 +158,21 @@ class LagDiagnostics with WidgetsBindingObserver {
     }
   }
 
+  @visibleForTesting
+  String get currentScreen => _screen;
+
   void screen(String name) {
     _tab = name;
     if (_routeDepth == 0) _screen = name;
   }
 
-  void routeDepth(int depth) {
+  /// [page] names the one on top, when it's one of our own fixed names.
+  void routeDepth(int depth, {String? page}) {
     // Walking to Help & feedback › Report lag pushes the tab's frames out of the 600-frame
     // window; keep what they were when the first page opened over the tabs.
     if (_routeDepth == 0 && depth > 0) _shellSummary = metrics.summary();
     _routeDepth = depth;
-    _screen = depth > 0 ? 'subpage' : _tab;
+    _screen = depth > 0 ? page ?? 'subpage' : _tab;
   }
 
   void action(DiagnosticAction action, {Duration? elapsed}) {
@@ -443,10 +447,15 @@ class _LagIncident implements Exception {
   String toString() => category;
 }
 
-/// Route names/arguments can contain contact identifiers; record depth only.
+/// Route names/arguments can contain contact identifiers; record depth, and only these fixed names
+/// (`DiagnosticsPolicy.kt` has the same list). A sheet or page over one counts as that page.
 class DiagnosticsNavigatorObserver extends NavigatorObserver {
+  static const _named = {'call_background', 'call_preview'};
   final _routes = <Route<dynamic>>[];
-  void _update() => LagDiagnostics.instance.routeDepth((_routes.length - 1).clamp(0, 100));
+  void _update() => LagDiagnostics.instance.routeDepth(
+    (_routes.length - 1).clamp(0, 100),
+    page: _routes.reversed.map((route) => route.settings.name).where(_named.contains).firstOrNull,
+  );
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
     _routes.add(route);

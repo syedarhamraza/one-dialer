@@ -374,8 +374,9 @@ class MainActivity : FlutterActivity() {
             pendingPhotoResult = null
             val uri = data?.data.takeIf { resultCode == RESULT_OK } ?: return result.success(null)
             Thread {
-                val bytes = runCatching { PhotoCrop.source(this, uri) }.getOrNull()
-                runOnUiThread { result.success(bytes) }
+                // Unlike a cancel, a photo Android can't decode (or too large for this phone) is said so.
+                val photo = runCatching { PhotoCrop.source(this, uri) }
+                runOnUiThread { photo.fold(result::success) { result.error("PHOTO", null, null) } }
             }.start()
             return
         }

@@ -2192,13 +2192,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'Для всех вызовов, если у контакта нет своего';
 
   @override
-  String get callBackgroundDefault => 'По умолчанию';
-
-  @override
   String get callBackgroundColour => 'Цвет';
-
-  @override
-  String get callBackgroundPhoto => 'Фото';
 
   @override
   String get callBackgroundAurora => 'Аврора';
@@ -2207,46 +2201,159 @@ class AppLocalizationsRu extends AppLocalizations {
   String get callBackgroundAuto => 'Авто';
 
   @override
-  String get callBackgroundAutoNote =>
-      'Авто: у каждого звонящего свои цвета, по фото контакта или по имени.';
-
-  @override
-  String get callBackgroundColourNote => 'Все вызовы используют этот цвет.';
-
-  @override
   String get callBackgroundChangePhoto => 'Сменить фото';
-
-  @override
-  String get callBackgroundPhotoBackupNote =>
-      'Фото хранятся только на этом телефоне. Чтобы сохранить их после переустановки One Dialer или на новом телефоне,';
-
-  @override
-  String get callBackgroundPhotoBackupLink =>
-      'создайте резервную копию настроек';
-
-  @override
-  String get callBackgroundSoft => 'Размыть и затемнить';
-
-  @override
-  String get callBackgroundSoftSubtitle => 'Смягчает фото за вызовом';
 
   @override
   String get callBackgroundContactPhoto => 'Фото контакта';
 
   @override
-  String get callBackgroundContactPhotoSubtitle =>
-      'Android хранит фото контактов маленькими; выберите фото для более чёткого изображения';
-
-  @override
   String get callBackgroundSameAsAll => 'Как для всех вызовов';
 
   @override
-  String get callBackgroundAllNote =>
-      'Контакт со своим фоном вызова, заданным на его странице, использует свой фон.';
+  String get callBackgroundBloom => 'Цветение';
 
   @override
-  String get callBackgroundContactNote =>
-      'Используется для этого контакта вместо общего фона вызова.';
+  String get callBackgroundHaze => 'Дымка';
+
+  @override
+  String get callBackgroundGradient => 'Градиент';
+
+  @override
+  String get callBackgroundYourPhoto => 'Ваше фото';
+
+  @override
+  String callBackgroundPosition(int index, int total) {
+    return '$index из $total';
+  }
+
+  @override
+  String get callBackgroundNext => 'Показать следующий фон';
+
+  @override
+  String get callBackgroundAddPhoto => 'Добавить фото';
+
+  @override
+  String get callBackgroundAddPhotoFirst => 'Сначала добавьте фото';
+
+  @override
+  String get callBackgroundNoContactPhoto =>
+      'У контакта нет фото, поэтому показан вариант «Авто»';
+
+  @override
+  String get callBackgroundSaveFailed =>
+      'Не удалось сохранить фон. Повторите попытку.';
+
+  @override
+  String get callBackgroundApply => 'Применить';
+
+  @override
+  String get callBackgroundResize => 'Размер';
+
+  @override
+  String get callBackgroundButtons => 'Кнопки';
+
+  @override
+  String get callBackgroundEffects => 'Эффекты';
+
+  @override
+  String get callBackgroundPreview => 'Просмотр';
+
+  @override
+  String get callBackgroundBlur => 'Размытие';
+
+  @override
+  String get photoStyleOriginal => 'Оригинал';
+
+  @override
+  String get photoStyleGlow => 'Сияние';
+
+  @override
+  String get photoStyleMono => 'Моно';
+
+  @override
+  String get colourLagoon => 'Лагуна';
+
+  @override
+  String get colourDusk => 'Сумерки';
+
+  @override
+  String get colourEmber => 'Уголёк';
+
+  @override
+  String get colourOrchid => 'Орхидея';
+
+  @override
+  String get colourForest => 'Лес';
+
+  @override
+  String get colourMidnight => 'Полночь';
+
+  @override
+  String get colourRose => 'Роза';
+
+  @override
+  String get colourGraphite => 'Графит';
+
+  @override
+  String get colourGarnet => 'Гранат';
+
+  @override
+  String get colourPrism => 'Призма';
+
+  @override
+  String get colourOcean => 'Океан';
+
+  @override
+  String get colourSunset => 'Закат';
+
+  @override
+  String get colourMint => 'Мята';
+
+  @override
+  String get colourSand => 'Песок';
+
+  @override
+  String get colourCherry => 'Вишня';
+
+  @override
+  String get colourGlacier => 'Ледник';
+
+  @override
+  String get colourIris => 'Ирис';
+
+  @override
+  String get colourYours => 'Ваш цвет';
+
+  @override
+  String get photoMoveHint =>
+      'Перетащите, чтобы сдвинуть · сведите пальцы для масштаба';
+
+  @override
+  String get previewOnCall => 'Разговор';
+
+  @override
+  String get previewClose => 'Закрыть просмотр';
+
+  @override
+  String get previewControls => 'Показать или скрыть элементы управления';
+
+  @override
+  String get callEffectsSavedNow => 'Для всех вызовов, сохраняется сразу';
+
+  @override
+  String get effectsFullNote => 'Стеклянные кнопки со свечением';
+
+  @override
+  String get effectsReducedNote => 'Плоские прозрачные кнопки';
+
+  @override
+  String get effectsOffNote => 'Сплошные кнопки, самый лёгкий вариант';
+
+  @override
+  String get sampleCallerName => 'Сана Малик';
+
+  @override
+  String get sampleCallerPlace => 'Пакистан';
 
   @override
   String get backUpRestore => 'Резервное копирование';

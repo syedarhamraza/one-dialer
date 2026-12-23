@@ -171,8 +171,7 @@ class _IncomingCallRemindersScreenState extends State<IncomingCallRemindersScree
         setState(() {
           _systemFlash = _ownFlash.any(brand.contains);
           _keepsAnswered =
-              maker == 'vivo' ||
-              (['oppo', 'oneplus', 'realme'].contains(maker) && info.version.sdkInt >= 36);
+              maker == 'vivo' || (['oppo', 'oneplus', 'realme'].contains(maker) && info.version.sdkInt >= 36);
           _realme = brand.contains('realme');
         });
       }
@@ -553,9 +552,7 @@ class _AnswerButtonsScreenState extends State<AnswerButtonsScreen> {
                     title: context.l10n.callBackground,
                     subtitle: context.l10n.callBackgroundAllSubtitle,
                     value: CallBackgroundScreen.label(context.l10n, CallBackgrounds.instance.stored('all')),
-                    onTap: () =>
-                        Navigator.of(context)
-                            .push(MaterialPageRoute<void>(builder: (_) => const CallBackgroundScreen(scope: 'all'))),
+                    onTap: () => Navigator.of(context).push(CallBackgroundScreen.route()),
                   ),
                 ],
               ),

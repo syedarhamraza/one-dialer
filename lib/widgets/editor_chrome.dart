@@ -1,0 +1,281 @@
+import 'package:flutter/material.dart';
+
+import '../app/layout.dart';
+import '../theme/one_ui_theme.dart';
+import 'call_glass.dart';
+import 'round_header_controls.dart';
+
+/// The blue of a photo editor's main action and selection, as in ColorOS's own editors.
+const editorBlue = Color(0xFF2F6FED);
+
+/// A full-screen editor's controls (Call background, Move and scale) over whatever it edits:
+/// Cancel, the title and the main action at the top, round tools at the bottom, or down the right
+/// side when the window is short.
+class EditorChrome extends StatelessWidget {
+  const EditorChrome({
+    super.key,
+    required this.title,
+    required this.cancel,
+    required this.onCancel,
+    required this.done,
+    required this.onDone,
+    required this.tools,
+  });
+
+  final Widget title;
+  final String cancel, done;
+  final VoidCallback? onCancel, onDone;
+  final List<EditorTool> tools;
+
+  static const _toolWidth = 100.0;
+
+  /// A tool with its name on two lines, as the longest languages need.
+  static double _toolsHeight(BuildContext context) =>
+      64 + MediaQuery.textScalerOf(context).clamp(maxScaleFactor: _maxText).scale(13) * 1.2 * 2;
+
+  /// Large text grows the controls this far, so the title and Apply still fit side by side.
+  static const _maxText = 1.3;
+
+  static bool _short(Size size) => size.height < 520 || size.width > size.height * 1.15;
+
+  static double _below(BuildContext context) => MediaQuery.paddingOf(context).top + 8 + 48 * headerScale(context);
+
+  /// What the controls leave free of a page of [size].
+  static Rect room(BuildContext context, Size size) {
+    final padding = MediaQuery.paddingOf(context);
+    final short = _short(size);
+    final top = _below(context) + (short ? 8 : 16);
+    final bottom = size.height - padding.bottom - (short ? 8 : _toolsHeight(context) + 14);
+    return Rect.fromLTRB(
+      padding.left,
+      top,
+      size.width - padding.right - (short ? _toolWidth : 0),
+      bottom < top + 60 ? top + 60 : bottom,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+    maxScaleFactor: _maxText,
+    child: LayoutBuilder(
+      builder: (context, box) {
+        final padding = MediaQuery.paddingOf(context);
+        return Stack(
+          children: [
+            Positioned(
+              left: padding.left + 16,
+              right: padding.right + 16,
+              top: padding.top + 8,
+              child: HeaderScaled(
+                child: Row(
+                  children: [
+                    HeaderTextPill(label: cancel, onTap: onCancel),
+                    Expanded(
+                      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: title),
+                    ),
+                    HeaderTextPill(label: done, onTap: onDone, fill: editorBlue),
+                  ],
+                ),
+              ),
+            ),
+            if (_short(box.biggest))
+              Positioned(
+                right: padding.right,
+                top: _below(context) + 8,
+                bottom: padding.bottom,
+                width: _toolWidth,
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      for (final tool in tools) Padding(padding: const EdgeInsets.only(bottom: 10), child: tool),
+                    ],
+                  ),
+                ),
+              )
+            else
+              Positioned(
+                left: padding.left + 4,
+                right: padding.right + 4,
+                bottom: padding.bottom,
+                height: _toolsHeight(context),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final tool in tools)
+                      Flexible(
+                        child: SizedBox(width: _toolWidth, child: tool),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+/// The title between an [EditorChrome]'s buttons: one line, shrunk to fit, and a grey one under it.
+class EditorTitle extends StatelessWidget {
+  const EditorTitle(this.title, {super.key, this.subtitle});
+
+  final String title;
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          title,
+          maxLines: 1,
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -.2,
+            color: context.palette.textPrimary,
+          ),
+        ),
+        if (subtitle case final subtitle?)
+          Text(subtitle, maxLines: 1, style: TextStyle(fontSize: 13, color: context.palette.textSecondary)),
+      ],
+    ),
+  );
+}
+
+/// A round glass button with its name under it. [on] makes it a switch, lit while true.
+class EditorTool extends StatelessWidget {
+  const EditorTool({super.key, required this.icon, required this.label, required this.onTap, this.on});
+
+  final Widget icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool? on;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    button: true,
+    toggled: on,
+    label: label,
+    excludeSemantics: true,
+    // Again here: excluding the child's semantics drops its tap too.
+    onTap: onTap,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CallGlass(
+            blur: false,
+            child: DecoratedBox(
+              decoration: ShapeDecoration(
+                color: on ?? false ? const Color(0xFFF2F2F4) : Colors.transparent,
+                shape: const CircleBorder(),
+              ),
+              // Again inside the glass, whose press would take the tap.
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onTap,
+                child: SizedBox.square(
+                  dimension: 56,
+                  child: IconTheme(
+                    data: IconThemeData(size: 24, color: on ?? false ? Colors.black : Colors.white),
+                    child: Center(child: icon),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 13, height: 1.2, color: context.palette.textPrimary),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Effects: a disc, half of it ruled lines.
+class EffectsGlyph extends StatelessWidget {
+  const EffectsGlyph({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(size: const Size.square(24), painter: _EffectsPainter(IconTheme.of(context).color ?? Colors.white));
+}
+
+class _EffectsPainter extends CustomPainter {
+  const _EffectsPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centre = size.center(Offset.zero);
+    final disc = Path()..addOval(Rect.fromCircle(center: centre, radius: 10.5));
+    canvas
+      ..save()
+      ..clipPath(disc)
+      ..drawRect(Rect.fromLTRB(centre.dx, 0, size.width, size.height), Paint()..color = color);
+    for (var y = 5.4; y < 20; y += 4.4) {
+      canvas.drawRect(Rect.fromLTWH(0, y, centre.dx, 2), Paint()..color = color);
+    }
+    canvas
+      ..restore()
+      ..drawCircle(
+        centre,
+        10,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.8
+          ..color = color,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_EffectsPainter old) => old.color != color;
+}
+
+/// Buttons: a phone with the call's red and green buttons, or [one] white one.
+class AnswerButtonsGlyph extends StatelessWidget {
+  const AnswerButtonsGlyph({super.key, required this.one});
+  final bool one;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: const Size(18, 26), painter: _AnswerButtonsPainter(one));
+}
+
+class _AnswerButtonsPainter extends CustomPainter {
+  const _AnswerButtonsPainter(this.one);
+  final bool one;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRRect(
+      RRect.fromRectAndRadius((Offset.zero & size).deflate(1.2), const Radius.circular(4.5)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..color = Colors.white,
+    );
+    void dot(double x, Color color) => canvas.drawCircle(Offset(x, size.height - 6.6), 1.9, Paint()..color = color);
+    if (one) {
+      dot(size.width / 2, Colors.white);
+    } else {
+      dot(5.8, const Color(0xFFFF4D42));
+      dot(size.width - 5.8, const Color(0xFF2FD04A));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_AnswerButtonsPainter old) => old.one != one;
+}

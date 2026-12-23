@@ -131,11 +131,14 @@ class DesignWidth extends StatelessWidget {
     ),
   );
 
+  /// How much larger than designed a [window] shows everything, at Settings' display [size].
+  static double scaleOf(Size window, double size) =>
+      // A window not sized yet (0×0, seen on vivo in the background) would scale by 0/0 = NaN.
+      window.isEmpty || window.width > window.height ? 1 : (window.width / width).clamp(0.0, maxScale) * size;
+
   Widget _scaled(BuildContext context, double size, Widget? _) {
     final media = MediaQuery.of(context);
-    // A window not sized yet (0×0, seen on vivo in the background) would scale by 0/0 = NaN.
-    if (media.size.isEmpty || media.size.width > media.size.height) return child;
-    final scale = (media.size.width / width).clamp(0.0, maxScale) * size;
+    final scale = scaleOf(media.size, size);
     if (scale == 1) return child;
     return FittedBox(
       alignment: Alignment.topLeft,

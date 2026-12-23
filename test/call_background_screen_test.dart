@@ -1,0 +1,446 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:dialer/core/crash_reporting.dart';
+import 'package:dialer/core/prefs/dialer_prefs.dart';
+import 'package:dialer/features/in_call/call_background.dart';
+import 'package:dialer/features/in_call/call_sample.dart';
+import 'package:dialer/features/photo_crop/photo_crop_screen.dart';
+import 'package:dialer/features/settings/call_background_screen.dart';
+import 'package:dialer/features/settings/call_preview_screen.dart';
+import 'package:dialer/widgets/round_header_controls.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'call_background_harness.dart';
+import 'real_font.dart';
+
+void main() {
+  setUpAll(loadRealFont);
+
+  late Uint8List photo, crop;
+  final reports = <String>[];
+
+  Future<BackgroundApp> start(WidgetTester tester) async {
+    photo = (await tester.runAsync(landscape))!;
+    crop = (await tester.runAsync(() => picture(42, 93, (c) => c.drawColor(Colors.teal, BlendMode.src))))!;
+    reports.clear();
+    onReport = reports.add;
+    addTearDown(() => onReport = null);
+    return (await BackgroundApp.start(tester))
+      ..picked = photo
+      ..cropped = crop;
+  }
+
+  Future<void> open(WidgetTester tester, BackgroundApp app, {String scope = 'all'}) => app.show(
+    tester,
+    CallBackgroundScreen(
+      scope: scope,
+      name: scope == 'all' ? null : 'Ayesha',
+      number: scope == 'all' ? null : '0300 7654321',
+    ),
+  );
+
+  Future<void> tap(WidgetTester tester, String text) async {
+    await tester.tap(find.text(text));
+    await BackgroundApp.settle(tester);
+  }
+
+  Future<void> goTo(WidgetTester tester, String card) async {
+    for (var i = 0; i < 3 && find.text(card).evaluate().isEmpty; i++) {
+      final title = find.textContaining(' of 3');
+      await tester.tap(title);
+      await BackgroundApp.settle(tester);
+    }
+    expect(find.text(card), findsOneWidget);
+  }
+
+  final cropPage = find.byType(PhotoCropScreen);
+
+  /// Waits for Move and scale to show the photo, then takes it as it is.
+  Future<void> useCrop(WidgetTester tester) async {
+    await BackgroundApp.until(tester, () => cropPage.evaluate().isNotEmpty);
+    final done = find.widgetWithText(HeaderTextPill, 'Done');
+    await BackgroundApp.until(tester, () => tester.widget<HeaderTextPill>(done).onTap != null);
+    await tester.tap(done);
+    await BackgroundApp.until(tester, () => cropPage.evaluate().isEmpty);
+  }
+
+  Future<void> addPhoto(WidgetTester tester, {String box = 'Add photo'}) async {
+    await tester.tap(find.bySemanticsLabel(box));
+    await useCrop(tester);
+  }
+
+  List<String> files(BackgroundApp app) => [
+    for (final f in app.dir.listSync(recursive: true).whereType<File>()) f.path.split(RegExp(r'[/\\]')).last,
+  ];
+
+  Future<String?> saved([String scope = 'all']) => DialerPrefs.instance.callBackground(scope);
+  final page = find.byType(CallBackgroundScreen);
+
+  /// Applies, and waits for the page to close.
+  Future<void> apply(WidgetTester tester) async {
+    await tester.tap(find.text('Apply'));
+    await BackgroundApp.until(tester, () => page.evaluate().isEmpty);
+  }
+
+  Future<void> reopen(WidgetTester tester) async {
+    await tester.tap(find.text('Open the page'));
+    await BackgroundApp.settle(tester);
+  }
+
+  Future<void> says(WidgetTester tester, String message) async {
+    await BackgroundApp.until(tester, () => find.text(message).evaluate().isNotEmpty);
+    await tester.pump(const Duration(seconds: 5)); // and goes
+  }
+
+  testWidgets('Apply saves the card in the middle, its effects and the buttons; nothing is saved before', (
+    tester,
+  ) async {
+    final app = await start(tester);
+    await open(tester, app);
+    await tap(tester, 'Effects');
+    await tap(tester, 'Haze');
+    await tap(tester, 'Dusk');
+    await tester.tapAt(const Offset(210, 200)); // off the sheet
+    await BackgroundApp.settle(tester);
+    await tap(tester, 'Buttons');
+    expect((await saved(), DialerPrefs.instance.answerStyle.value), (null, 'two'));
+    await apply(tester);
+    expect(page, findsNothing);
+    expect((await saved(), DialerPrefs.instance.answerStyle.value), ('gradient:haze,dusk', 'one'));
+  });
+
+  for (final leave in ['Cancel', 'Back']) {
+    testWidgets('$leave drops every change, a picked photo too', (tester) async {
+      final app = await start(tester);
+      await DialerPrefs.instance.setCallBackground('all', 'gradient:bloom,mint');
+      await open(tester, app);
+      await tap(tester, 'Buttons');
+      await goTo(tester, 'Your photo');
+      await addPhoto(tester);
+      if (leave == 'Cancel') {
+        await tap(tester, 'Cancel');
+      } else {
+        await tester.binding.handlePopRoute();
+        await BackgroundApp.settle(tester);
+      }
+      expect(page, findsNothing);
+      expect(await saved(), 'gradient:bloom,mint');
+      expect(DialerPrefs.instance.answerStyle.value, 'two');
+      expect(files(app), isEmpty);
+    });
+  }
+
+  testWidgets('a photo is saved with its original, opens as it was framed, and a new one replaces both', (
+    tester,
+  ) async {
+    final app = await start(tester);
+    await open(tester, app);
+    await goTo(tester, 'Your photo');
+    await addPhoto(tester);
+    await apply(tester);
+    final first = CallBackground.parse(await saved())!;
+    expect(first.kind, BackgroundKind.photo);
+    expect(files(app), [first.file, first.file]);
+    expect(File('${app.dir.path}/call_bg/${first.file}').readAsBytesSync(), crop);
+    expect(File('${app.dir.path}/call_bg_full/${first.file}').readAsBytesSync(), photo);
+
+    await reopen(tester);
+    await tester.tap(find.text('Resize'));
+    await BackgroundApp.until(tester, () => cropPage.evaluate().isNotEmpty);
+    final resize = tester.widget<PhotoCropScreen>(cropPage);
+    expect(resize.photo, photo);
+    expect(resize.start?.stored, first.framing!.stored);
+    await useCrop(tester);
+    await apply(tester);
+    final again = CallBackground.parse(await saved())!;
+    expect(again.file, isNot(first.file));
+    expect(files(app), [again.file, again.file]);
+    expect(File('${app.dir.path}/call_bg_full/${again.file}').readAsBytesSync(), photo);
+  });
+
+  testWidgets('another card keeps the photo for later, and shows it when I come back', (tester) async {
+    final app = await start(tester);
+    await open(tester, app);
+    await goTo(tester, 'Your photo');
+    await addPhoto(tester);
+    await goTo(tester, 'Gradient');
+    await apply(tester);
+    expect(await saved(), 'gradient:aurora,auto');
+    expect(files(app), hasLength(2));
+    await reopen(tester);
+    await goTo(tester, 'Your photo');
+    expect(find.bySemanticsLabel('Change photo'), findsOneWidget);
+  });
+
+  testWidgets('a cancelled picker changes nothing, and a photo that can\'t be read says so', (tester) async {
+    final app = await start(tester);
+    await open(tester, app);
+    await goTo(tester, 'Your photo');
+    app.picked = null;
+    await tester.tap(find.bySemanticsLabel('Add photo'));
+    await BackgroundApp.settle(tester);
+    expect(cropPage, findsNothing);
+    for (final broken in [
+      PlatformException(code: 'PHOTO'),
+      Uint8List.fromList([1, 2, 3]),
+    ]) {
+      app.picked = broken;
+      await tester.tap(find.bySemanticsLabel('Add photo'));
+      await says(tester, "Couldn't use this photo. Try again.");
+    }
+    expect(find.bySemanticsLabel('Add photo'), findsOneWidget);
+    expect(reports.where((r) => r.contains(': ')), ['call_bg_pick: platform PHOTO', startsWith('photo_decode: ')]);
+
+    // No photo, nothing to apply.
+    await tester.tap(find.text('Apply'));
+    await says(tester, 'Add a photo first');
+    expect(page, findsOneWidget);
+  });
+
+  testWidgets('Apply waits for the photo, and a second tap does nothing', (tester) async {
+    final app = await start(tester);
+    photo = (await tester.runAsync(() => picture(6000, 4000, (c) => c.drawColor(Colors.teal, BlendMode.src))))!;
+    app.picked = photo;
+    final smaller = Completer<Uint8List>();
+    BackgroundApp.messenger.setMockMethodCallHandler(BackgroundApp.telecom, (call) async {
+      app.calls.add(call);
+      if (call.method == 'pickPhoto') return photo;
+      if (call.method != 'cropPhoto') return null;
+      return (call.arguments as Map)['width'] == 3464 ? smaller.future : crop;
+    });
+    await open(tester, app);
+    await goTo(tester, 'Your photo');
+    final add = find.bySemanticsLabel('Add photo');
+    await tester.tap(add);
+    await tester.tap(add, warnIfMissed: false);
+    await useCrop(tester);
+    expect(app.calls.where((c) => c.method == 'pickPhoto'), hasLength(1));
+    await tester.tap(find.text('Apply'));
+    await tester.tap(find.text('Apply'));
+    await BackgroundApp.settle(tester);
+    expect(page, findsOneWidget);
+    expect(await saved(), isNull);
+    smaller.complete(crop);
+    await BackgroundApp.until(tester, () => page.evaluate().isEmpty);
+    expect(find.text('Open the page'), findsOneWidget);
+    final file = CallBackground.parse(await saved())!.file;
+    expect(File('${app.dir.path}/call_bg_full/$file').readAsBytesSync(), crop);
+  });
+
+  testWidgets('when it can\'t be saved it says so, and stays to try again', (tester) async {
+    final app = await start(tester);
+    File('${app.dir.path}/call_bg').writeAsStringSync('in the way');
+    await open(tester, app);
+    await goTo(tester, 'Your photo');
+    await addPhoto(tester);
+    await tester.tap(find.text('Apply'));
+    await says(tester, "Couldn't save the background. Try again.");
+    expect(page, findsOneWidget);
+    expect(await saved(), isNull);
+    expect(reports.where((r) => r.startsWith('call_bg_save: file')), hasLength(1));
+    File('${app.dir.path}/call_bg').deleteSync();
+    await apply(tester);
+    expect(page, findsNothing);
+  });
+
+  testWidgets('a saved photo whose file is gone shows Auto, and can be changed', (tester) async {
+    final app = await start(tester);
+    await DialerPrefs.instance.setCallBackground('all', 'photo:all-1.jpg');
+    await open(tester, app);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Your photo'), findsOneWidget);
+    await tester.tap(find.text('Resize'));
+    await says(tester, "Couldn't use this photo. Try again.");
+    await addPhoto(tester, box: 'Change photo');
+    await apply(tester);
+    expect(files(app), hasLength(2));
+  });
+
+  group('a contact', () {
+    testWidgets('follows all calls until something is chosen, and can go back to it', (tester) async {
+      final app = await start(tester);
+      await DialerPrefs.instance.setCallBackground('all', 'gradient:haze,mint');
+      app.contactPhotos['7'] = photo;
+      await open(tester, app, scope: '7');
+      expect(find.text('Buttons'), findsNothing); // it's for every call
+      expect(find.text('Ayesha'), findsWidgets);
+      final follows = find.bySemanticsLabel('Same as all calls');
+      bool on() => tester.getSemantics(follows).flagsCollection.isToggled.toBoolOrNull()!;
+      expect(on(), isTrue);
+      await apply(tester);
+      expect(await saved('7'), isNull);
+
+      await tester.tap(find.text('Open the page'));
+      await BackgroundApp.settle(tester);
+      await tester.drag(find.byType(PageView), const Offset(-280, 0));
+      await BackgroundApp.settle(tester);
+      expect(find.text('Contact photo'), findsOneWidget);
+      expect(on(), isFalse);
+      await apply(tester);
+      expect(await saved('7'), 'contact:0,original');
+      expect(await saved(), 'gradient:haze,mint');
+
+      await tester.tap(find.text('Open the page'));
+      await BackgroundApp.settle(tester);
+      await tester.tap(follows);
+      await BackgroundApp.settle(tester);
+      expect(find.text('Gradient'), findsOneWidget);
+      expect(on(), isTrue);
+      await apply(tester);
+      expect(await saved('7'), isNull);
+    });
+
+    testWidgets('keeps all calls\' photo as their own copy', (tester) async {
+      final app = await start(tester);
+      Directory('${app.dir.path}/call_bg').createSync();
+      File('${app.dir.path}/call_bg/all-1.jpg').writeAsBytesSync(crop);
+      await DialerPrefs.instance.setCallBackground('all', 'photo:all-1.jpg,2,mono');
+      await open(tester, app, scope: '7');
+      await tester.tap(find.bySemanticsLabel('Same as all calls'));
+      await BackgroundApp.settle(tester);
+      await apply(tester);
+      final own = CallBackground.parse(await saved('7'))!;
+      expect((own.kind, own.blur, own.style.name), (BackgroundKind.photo, 2, 'mono'));
+      expect(own.file, startsWith('7-'));
+      expect(files(app)..sort(), [own.file, 'all-1.jpg']);
+    });
+
+    testWidgets('without a photo is told why Contact photo looks like Auto', (tester) async {
+      final app = await start(tester);
+      await open(tester, app, scope: '7');
+      await goTo(tester, 'Contact photo');
+      expect(find.text('This contact has no photo, so Auto shows'), findsOneWidget);
+      expect(tester.widgetList<CallScene>(find.byType(CallScene)).every((s) => !s.photoFills), isTrue);
+    });
+  });
+
+  testWidgets('turning the phone keeps the choice', (tester) async {
+    final app = await start(tester);
+    await open(tester, app);
+    await goTo(tester, 'Contact photo');
+    app.size(tester, const Size(933, 420));
+    await BackgroundApp.settle(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Contact photo'), findsOneWidget);
+    expect(find.text('2 of 3'), findsOneWidget);
+    await apply(tester);
+    expect(await saved(), 'contact:0,original');
+  });
+
+  testWidgets('every control is named and at least 48 dp', (tester) async {
+    final app = await start(tester);
+    final handle = tester.ensureSemantics();
+    await open(tester, app);
+    for (final card in ['Gradient', 'Contact photo', 'Your photo']) {
+      await goTo(tester, card);
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    }
+    await goTo(tester, 'Gradient');
+    await tap(tester, 'Effects');
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    await tester.tapAt(const Offset(210, 200));
+    await BackgroundApp.settle(tester);
+    await tap(tester, 'Preview');
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    await tester.pumpWidget(const SizedBox());
+    handle.dispose();
+  });
+
+  /// How visible the buttons over the preview are.
+  double shown(WidgetTester tester) => tester
+      .widget<AnimatedOpacity>(
+        find.ancestor(of: find.byTooltip('Close preview'), matching: find.byType(AnimatedOpacity)),
+      )
+      .opacity;
+
+  testWidgets('nothing in the preview or on the cards reaches the phone', (tester) async {
+    final app = await start(tester);
+    final handle = tester.ensureSemantics();
+    await open(tester, app);
+
+    /// Touches, holds, drags and types all over the screen, then asks the phone what it heard.
+    Future<void> poke(String where) async {
+      app.calls.clear();
+      for (var y = 120.0; y < 933; y += 45) {
+        for (var x = 30.0; x < 420; x += 45) {
+          await tester.tapAt(Offset(x, y));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+      }
+      for (final y in [650.0, 710.0, 790.0, 860.0]) {
+        for (final by in const [Offset(0, -260), Offset(0, 200), Offset(260, 0), Offset(-260, 0)]) {
+          await tester.dragFrom(Offset(210, y), by);
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        await tester.longPressAt(Offset(60, y));
+      }
+      for (var i = 0; i < 12; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        final focused = FocusManager.instance.primaryFocus?.context;
+        expect(focused?.findAncestorWidgetOfExactType<CallScene>(), isNull, reason: where);
+      }
+      for (final key in [LogicalKeyboardKey.digit5, LogicalKeyboardKey.numpadAdd]) {
+        await tester.sendKeyEvent(key);
+      }
+      await BackgroundApp.settle(tester);
+      expect(app.calls.map((c) => c.method), isEmpty, reason: where);
+    }
+
+    for (final style in ['two', 'one']) {
+      if (style == 'one') await tap(tester, 'Buttons');
+      await tap(tester, 'Preview');
+      for (final tab in ['Incoming', 'On call']) {
+        await tap(tester, tab);
+        await poke('$style buttons, $tab');
+        expect(find.byType(CallPreviewScreen), findsOneWidget);
+        for (final spoken in ['Answer', 'Decline', 'End call', 'Mute', 'Speaker', 'SMS reply']) {
+          expect(find.bySemanticsLabel(spoken), findsNothing, reason: 'a screen reader could press $spoken');
+        }
+        // The taps may have hidden the buttons over it.
+        if (shown(tester) == 0) {
+          await tester.tapAt(const Offset(210, 450));
+          await BackgroundApp.settle(tester);
+        }
+      }
+      await tester.tap(find.byTooltip('Close preview'));
+      await BackgroundApp.settle(tester);
+    }
+    handle.dispose();
+  });
+
+  testWidgets('call screen effects are saved at once, whatever Cancel does', (tester) async {
+    final app = await start(tester);
+    await open(tester, app);
+    await tap(tester, 'Preview');
+    await tester.tap(find.byTooltip('Call screen effects'));
+    await BackgroundApp.settle(tester);
+    await tap(tester, 'Effects off');
+    await tester.binding.handlePopRoute(); // the menu
+    await BackgroundApp.settle(tester);
+    await tester.binding.handlePopRoute(); // the preview
+    await BackgroundApp.settle(tester);
+    await tap(tester, 'Cancel');
+    expect(DialerPrefs.instance.callEffects.value, 'off');
+    await DialerPrefs.instance.loadCallEffects();
+    expect(DialerPrefs.instance.callEffects.value, 'off');
+  });
+
+  testWidgets('a tap hides and shows the preview\'s buttons', (tester) async {
+    final app = await start(tester);
+    await open(tester, app);
+    await tap(tester, 'Preview');
+    expect(shown(tester), 1);
+    await tester.tapAt(const Offset(210, 450));
+    await BackgroundApp.settle(tester);
+    expect(shown(tester), 0);
+    await tester.tapAt(const Offset(210, 450));
+    await BackgroundApp.settle(tester);
+    expect(shown(tester), 1);
+  });
+}
