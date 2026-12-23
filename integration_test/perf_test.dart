@@ -121,6 +121,8 @@ void main() {
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             theme: OneUITheme.darkTheme,
+            // The app's own bounce, not Android's stretch, which draws the page through a shader.
+            scrollBehavior: OneUITheme.scrollBehavior,
             builder: (context, child) => DesignWidth(child: child!),
             home: const ColoredBox(color: Color(0xFF000000)),
           ),

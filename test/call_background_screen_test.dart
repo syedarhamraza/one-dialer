@@ -161,6 +161,29 @@ void main() {
     expect(File('${app.dir.path}/call_bg_full/${again.file}').readAsBytesSync(), photo);
   });
 
+  testWidgets('a swipe builds no card again, and only the card at rest is framed', (tester) async {
+    await open(tester, await start(tester));
+    await goTo(tester, 'Contact photo');
+    final cards = find.byType(CallScene, skipOffstage: false);
+    List<CallScene> scenes() => tester.widgetList<CallScene>(cards).toList();
+    List<bool> framed() => [for (final scene in scenes()) scene.framed!.value];
+    final before = scenes();
+    expect(framed(), [false, true, false]);
+
+    final swipe = await tester.startGesture(tester.getCenter(find.byType(PageView)));
+    for (var i = 0; i < 12; i++) {
+      await swipe.moveBy(const Offset(-25, 0));
+      await tester.pump(const Duration(milliseconds: 8));
+    }
+    expect(framed(), [false, false, false]);
+    await swipe.up();
+    await BackgroundApp.settle(tester);
+    expect(framed(), [false, false, true]);
+    // Each is a whole call screen: building them as a swipe started, passed a card and ended made it stutter.
+    final after = scenes();
+    expect([for (final (i, scene) in after.indexed) identical(scene, before[i])], [true, true, true]);
+  });
+
   testWidgets('another card keeps the photo for later, and shows it when I come back', (tester) async {
     final app = await start(tester);
     await open(tester, app);

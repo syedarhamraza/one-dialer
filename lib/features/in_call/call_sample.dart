@@ -1,5 +1,5 @@
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../app/layout.dart';
@@ -40,7 +40,7 @@ class CallSample extends InheritedWidget {
     super.key,
     required this.photo,
     required this.answerStyle,
-    this.framed = false,
+    this.framed,
     this.link,
     required super.child,
   });
@@ -51,8 +51,8 @@ class CallSample extends InheritedWidget {
   /// `one` or `two` buttons, saved or not.
   final String answerStyle;
 
-  /// Draws the editor's thin frame around the caller's lines: decoration, it does nothing.
-  final bool framed;
+  /// While true, the editor's thin frame is around the caller's lines: decoration, it does nothing.
+  final ValueListenable<bool>? framed;
 
   /// Follows the caller's lines, for what the editor puts under them.
   final LayerLink? link;
@@ -75,7 +75,7 @@ class CallScene extends StatefulWidget {
     this.photoFills = false,
     this.onCall = false,
     this.still = false,
-    this.framed = false,
+    this.framed,
     this.link,
     this.empty = const BoxDecoration(
       gradient: LinearGradient(
@@ -101,7 +101,7 @@ class CallScene extends StatefulWidget {
 
   /// Nothing moves, for the small cards.
   final bool still;
-  final bool framed;
+  final ValueListenable<bool>? framed;
   final LayerLink? link;
 
   @override
@@ -188,10 +188,12 @@ class _CallSceneState extends State<CallScene> {
 
 /// [CallSample.framed]'s thin frame with an arc at its lower corner.
 class CallerFrame extends CustomPainter {
-  const CallerFrame();
+  const CallerFrame(this.shown) : super(repaint: shown);
+  final ValueListenable<bool> shown;
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (!shown.value) return;
     final frame = RRect.fromRectAndRadius(
       Rect.fromLTRB(-9, -12, size.width + 9, size.height + 12),
       const Radius.circular(26),
@@ -213,7 +215,7 @@ class CallerFrame extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(CallerFrame old) => false;
+  bool shouldRepaint(CallerFrame old) => old.shown != shown;
 }
 
 /// A whole call screen drawn small: [child] is laid out as on this phone held upright, then shrunk

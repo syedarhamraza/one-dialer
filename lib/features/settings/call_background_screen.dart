@@ -86,7 +86,14 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
   Timer? _named;
 
   PageController? _pages;
-  final _link = LayerLink();
+
+  /// Per card: its caller's lines, for what goes under them, and whether it's the middle one at rest,
+  /// with the thin frame around them.
+  final _links = [for (final _ in BackgroundKind.values) LayerLink()];
+  final _resting = [for (final _ in BackgroundKind.values) ValueNotifier(false)];
+
+  /// Each card's call screen, and what it shows.
+  final _scenes = <int, (Object, Widget)>{};
 
   bool get _all => widget.scope == CallBackgroundScreen.all;
   BackgroundKind get _kind => BackgroundKind.values[_index];
@@ -134,6 +141,7 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
       _follows = !_all && _backgrounds.stored(widget.scope) == null;
       _show(_backgrounds.stored(widget.scope) ?? _backgrounds.stored(CallBackgroundScreen.all));
     });
+    _rest();
   }
 
   /// Puts [background] in the middle, the other cards as they'd be picked.
@@ -156,6 +164,9 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
   void dispose() {
     _named?.cancel();
     _pages?.dispose();
+    for (final resting in _resting) {
+      resting.dispose();
+    }
     // Up to a screen each; the app draws them again when needed.
     CallPictures.instance.clear();
     super.dispose();
@@ -191,6 +202,14 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
     }
   });
 
+  /// Not through [setState]: building the cards, a whole call screen each, as a swipe started, passed
+  /// a card and ended made it stutter.
+  void _rest() {
+    for (final (index, resting) in _resting.indexed) {
+      resting.value = index == _index && !_moving && !_sheet;
+    }
+  }
+
   bool get _onTop => mounted && (ModalRoute.of(context)?.isCurrent ?? true);
 
   // --- Tools -------------------------------------------------------------------
@@ -215,6 +234,7 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
       if (_follows) _show(_backgrounds.stored(CallBackgroundScreen.all));
     });
     _pages?.jumpToPage(_index);
+    _rest();
   }
 
   /// Says what's missing when the middle card has no photo to work on.
@@ -234,9 +254,12 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
   Future<void> _effects() async {
     if (_caller == null || !_onTop || !_hasPhoto(contact: true)) return;
     Haptics.tap();
-    setState(() => _sheet = true);
+    _sheet = true;
+    _rest();
     await showCallEffects(context, background: _chosen!, lookOf: _lookOf, onChanged: _change);
-    if (mounted) setState(() => _sheet = false);
+    if (!mounted) return;
+    _sheet = false;
+    _rest();
   }
 
   void _preview() {
@@ -505,7 +528,10 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
             ScrollEndNotification() => false,
             _ => _moving,
           };
-          if (moving != _moving && notification.depth == 0) setState(() => _moving = moving);
+          if (moving != _moving && notification.depth == 0) {
+            _moving = moving;
+            _rest();
+          }
           return false;
         },
         child: PageView.builder(
@@ -522,6 +548,7 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
               _index = index;
               _follows = false;
             });
+            _rest();
           },
           itemBuilder: (context, index) => Center(
             child: SizedBox(width: width, height: width / aspect, child: _card(context, index, aspect, width)),
@@ -534,9 +561,7 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
   Widget _card(BuildContext context, int index, double aspect, double width) {
     final l10n = context.l10n;
     final kind = BackgroundKind.values[index];
-    final background = _of(kind);
     final middle = index == _index;
-    final still = middle && !_moving && !_sheet;
     final shape = SquircleBorder(
       side: const BorderSide(color: Color(0x33FFFFFF)),
       borderRadius: BorderRadius.circular(width * .095),
@@ -556,17 +581,7 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
           decoration: ShapeDecoration(shape: shape),
           child: ClipPath(
             clipper: ShapeBorderClipper(shape: shape),
-            child: CallMiniature(
-              child: CallScene(
-                look: background == null ? null : _lookOf(background),
-                caller: _caller!,
-                photoFills: _fills(background),
-                answerStyle: _answerStyle,
-                still: true,
-                framed: still,
-                link: middle ? _link : null,
-              ),
-            ),
+            child: _scene(index),
           ),
         ),
       ),
@@ -575,7 +590,16 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
       clipBehavior: Clip.none,
       children: [
         Positioned.fill(child: scene),
-        if (still) ?_underCaller(l10n, kind, width),
+        if (_underCaller(l10n, index, width) case final under?)
+          Positioned(
+            left: 0,
+            top: 0,
+            child: ValueListenableBuilder(
+              valueListenable: _resting[index],
+              builder: (_, resting, child) => resting ? child! : const SizedBox.shrink(),
+              child: under,
+            ),
+          ),
         if (middle && _naming)
           Positioned(
             left: 8,
@@ -604,9 +628,32 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
     );
   }
 
+  /// The call screen on card [index], the same widget for as long as it shows the same.
+  Widget _scene(int index) {
+    final background = _of(BackgroundKind.values[index]);
+    final look = background == null ? null : _lookOf(background);
+    final fills = _fills(background);
+    final shows = (look, _caller, fills, _answerStyle);
+    if (_scenes[index] case (final shown, final scene) when shown == shows) return scene;
+    final scene = CallMiniature(
+      child: CallScene(
+        look: look,
+        caller: _caller!,
+        photoFills: fills,
+        answerStyle: _answerStyle,
+        still: true,
+        framed: _resting[index],
+        link: _links[index],
+      ),
+    );
+    _scenes[index] = (shows, scene);
+    return scene;
+  }
+
   /// Under the caller's lines, wherever they end: Add or Change photo, or why there's no contact
   /// photo to see.
-  Widget? _underCaller(AppLocalizations l10n, BackgroundKind kind, double width) {
+  Widget? _underCaller(AppLocalizations l10n, int index, double width) {
+    final kind = BackgroundKind.values[index];
     final screen = CallMiniature.screenOf(context).width;
     final scale = width / screen;
     final note = kind == BackgroundKind.contactPhoto && _caller?.photo == null;
@@ -659,32 +706,28 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
         ),
       ),
     );
-    return Positioned(
-      left: 0,
-      top: 0,
-      child: CompositedTransformFollower(
-        link: _link,
-        showWhenUnlinked: false,
-        targetAnchor: Alignment.bottomCenter,
-        followerAnchor: Alignment.topCenter,
-        // Past the frame around the lines.
-        offset: const Offset(0, 24),
-        child: note
-            ? IgnorePointer(child: box)
-            : Semantics(
-                container: true,
-                button: true,
-                label: label,
-                excludeSemantics: true,
+    return CompositedTransformFollower(
+      link: _links[index],
+      showWhenUnlinked: false,
+      targetAnchor: Alignment.bottomCenter,
+      followerAnchor: Alignment.topCenter,
+      // Past the frame around the lines.
+      offset: const Offset(0, 24),
+      child: note
+          ? IgnorePointer(child: box)
+          : Semantics(
+              container: true,
+              button: true,
+              label: label,
+              excludeSemantics: true,
+              onTap: _pick,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                excludeFromSemantics: true,
                 onTap: _pick,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  excludeFromSemantics: true,
-                  onTap: _pick,
-                  child: box,
-                ),
+                child: box,
               ),
-      ),
+            ),
     );
   }
 }

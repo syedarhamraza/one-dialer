@@ -314,9 +314,17 @@ class CallHeader extends StatelessWidget {
                       ? body
                       : CompositedTransformTarget(
                           link: sample!.link!,
-                          child: CustomPaint(
-                            foregroundPainter: sample.framed ? const CallerFrame() : null,
-                            child: body,
+                          child: Stack(
+                            fit: StackFit.passthrough,
+                            clipBehavior: Clip.none,
+                            children: [
+                              body,
+                              if (sample.framed case final framed?)
+                                // On its own layer: it comes and goes without drawing the card again.
+                                Positioned.fill(
+                                  child: RepaintBoundary(child: CustomPaint(painter: CallerFrame(framed))),
+                                ),
+                            ],
                           ),
                         ),
                 ),

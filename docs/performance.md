@@ -104,10 +104,12 @@ The call background and the call screen (December 2026, Android 17, medians of t
 | Scenario | Full | Reduced | Off |
 |---|---|---|---|
 | background_open | 0.8 / 2.5 | 0.9 / 1.5 | 0.8 / 1.1 |
-| background_swipe (6 swipes) | 0.8 / 2.4 | 0.7 / 2.0 | 0.7 / 1.2 |
+| background_swipe (6 swipes) | 0.5 / 1.5 | 0.6 / 1.7 | 0.5 / 1.0 |
 | background_pattern (3 patterns, 3 colours) | 0.5 / 1.7 | 0.6 / 1.5 | 0.6 / 1.2 |
 | background_blur (dragged there and back) | 1.1 / 1.6 | 1.1 / 1.5 | 1.0 / 1.1 |
 | background_preview | 1.4 / 4.6 | 1.3 / 4.5 | 1.3 / 3.4 |
+
+Swiping the cards draws no frame over budget (slowest build 6.2 ms, raster 7.8 ms). Its p90 never showed the stutter it first had: 8-12 ms builds only as a swipe started, passed a card and ended, because each rebuilt three whole call screens. Each card now keeps its call screen while it shows the same (`_scene` in `call_background_screen.dart`), and the thin frame and Add photo switch through a notifier. Look at `max` and the janky counts too, not just p90.
 | call_screen_gradient | 3.0 / 1.5 | 3.0 / 1.2 | 3.2 / 1.2 |
 | call_screen_photo | 3.1 / 1.4 | 3.2 / 1.2 | 3.1 / 1.2 |
 | call_screen_soft_photo | 3.3 / 1.4 | 3.2 / 1.2 | 3.2 / 1.1 |
