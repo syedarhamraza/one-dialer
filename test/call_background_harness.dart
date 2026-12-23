@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -108,7 +109,10 @@ class BackgroundApp {
         app.calls.add(call);
         if (call.method != 'crud.get') return null;
         final id = (call.arguments as Map)['id'] as String;
-        final photo = app.contactPhotos[id];
+        final photo = switch (app.contactPhotos[id]) {
+          final bytes? => base64Encode(bytes), // as the plugin sends it
+          null => null,
+        };
         return {
           'id': id,
           'displayName': 'Test',

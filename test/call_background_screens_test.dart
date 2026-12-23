@@ -96,7 +96,7 @@ void main() {
 
   testWidgets('preview', (tester) async {
     final app = await open(tester);
-    await tester.tap(find.text('Preview'));
+    await tester.tap(find.byTooltip('Preview'));
     await BackgroundApp.settle(tester);
     expect(find.byType(CallPreviewScreen), findsOneWidget);
     await app.capture(tester, 'screens/10-preview-incoming');
@@ -125,7 +125,7 @@ void main() {
   testWidgets('on a call over a pale gradient', (tester) async {
     final app = await open(tester, saved: 'gradient:haze,mint');
     expect(CallBackgrounds.instance.stored('all')?.stored, 'gradient:haze,mint');
-    await tester.tap(find.text('Preview'));
+    await tester.tap(find.byTooltip('Preview'));
     await BackgroundApp.settle(tester);
     await tester.tap(find.text('On call'));
     await BackgroundApp.settle(tester);

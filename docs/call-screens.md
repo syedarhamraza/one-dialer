@@ -43,7 +43,10 @@ is split across four files:
 
 Settings › Call settings › Call background and each contact's page open the same page
 (`CallBackgroundScreen`): three cards, Gradient, Contact photo and Your photo, and the one in
-the middle is the choice. Nothing is saved until Apply.
+the middle is the choice. A contact's page has a card before them, Same as all calls, which saves
+nothing of their own. Nothing is saved until Apply. Preview is in the middle card's top right corner,
+or among the buttons where it would cover the caller (`_cornerFits`: a foldable's inside, a short
+window).
 
 - **What is saved** (`CallBackground`, one string per contact id or `all` in `DialerPrefs`):
   `gradient:<pattern>,<colour>`, `contact:<blur>,<style>` or `photo:<file>,<blur>,<style>[,<framing>]`.

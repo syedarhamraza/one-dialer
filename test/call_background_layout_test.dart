@@ -1,3 +1,4 @@
+import 'package:dialer/features/in_call/call_screen_widgets.dart';
 import 'package:dialer/features/photo_crop/photo_crop_screen.dart';
 import 'package:dialer/features/settings/call_background_screen.dart';
 import 'package:dialer/l10n/app_localizations.dart';
@@ -60,7 +61,7 @@ void main() {
         expect(label.didExceedMaxLines, isFalse, reason: '$page, $where: ${label.text.toPlainText()}');
       }
       // The buttons have the same gap between them as at the sides (on a tablet, at the sides of a phone's width).
-      if (size.height > 520 && size.width < 500) {
+      if (size.height > 520 && size.width < 500 && find.byType(EditorTool).evaluate().isNotEmpty) {
         final circles = [
           for (final tool in find.byType(EditorTool).evaluate())
             tester.getRect(find.descendant(of: find.byWidget(tool.widget), matching: find.byType(CallGlass))),
@@ -84,19 +85,39 @@ void main() {
       await BackgroundApp.settle(tester, rounds: 2);
     }
 
+    /// Opens the preview from the card's corner, where it covers nothing of the caller's, or from the tools.
+    Future<void> preview() async {
+      final corner = find.byTooltip(l10n.callBackgroundPreview);
+      final among = find.widgetWithText(EditorTool, l10n.callBackgroundPreview);
+      expect(corner.evaluate().length + among.evaluate().length, 1, reason: where);
+      if (corner.evaluate().isEmpty) return tool(l10n.callBackgroundPreview);
+      final button = find.ancestor(of: corner, matching: find.byType(IconButton));
+      final touch = tester.getSize(button);
+      expect(touch.shortestSide, greaterThanOrEqualTo(48), reason: where);
+      final seen = Rect.fromCircle(center: tester.getCenter(button), radius: 20 * tester.getRect(button).width / 48);
+      for (final header in find.byType(CallHeader).evaluate()) {
+        final caller = tester.getRect(find.byWidget(header.widget));
+        expect(seen.overlaps(caller), isFalse, reason: '$where: $seen over $caller');
+      }
+      await tester.tap(button);
+      await BackgroundApp.settle(tester, rounds: 2);
+    }
+
     Future<void> back() async {
       await tester.binding.handlePopRoute();
       await BackgroundApp.settle(tester, rounds: 1);
     }
 
-    fits('gradient');
-    await tool(l10n.callBackgroundEffects);
-    expect(tester.takeException(), isNull, reason: 'effects, $where');
-    await back();
-    for (var card = 2; card <= 3; card++) {
-      await tester.tap(find.text(l10n.callBackgroundPosition(card - 1, 3)));
+    final cards = contact ? 4 : 3;
+    for (var card = 1; card <= cards; card++) {
+      if (card > 1) await tester.tap(find.text(l10n.callBackgroundPosition(card - 1, cards)));
       await BackgroundApp.settle(tester);
       fits('card $card');
+      if (card == cards - 2) {
+        await tool(l10n.callBackgroundEffects);
+        expect(tester.takeException(), isNull, reason: 'effects, $where');
+        await back();
+      }
     }
     await app.capture(tester, 'layout/${size.width.round()}x${size.height.round()}-$language-${text.round()}');
     await tester.tap(find.bySemanticsLabel(l10n.callBackgroundAddPhoto));
@@ -110,7 +131,7 @@ void main() {
     await tool(l10n.callBackgroundEffects);
     expect(tester.takeException(), isNull, reason: 'photo effects, $where');
     await back();
-    await tool(l10n.callBackgroundPreview);
+    await preview();
     expect(tester.takeException(), isNull, reason: 'preview, $where');
     await tester.tap(find.text(l10n.previewOnCall));
     await BackgroundApp.settle(tester, rounds: 1);

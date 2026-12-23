@@ -173,7 +173,7 @@ void main() {
           await _back(tester);
         });
         await measure('background_preview', () async {
-          await tap(find.text('Preview'));
+          await tap(find.byTooltip('Preview'));
           await tap(find.text('On call'));
           await tap(find.text('Incoming'));
           await _back(tester);

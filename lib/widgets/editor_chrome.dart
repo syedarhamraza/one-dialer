@@ -113,7 +113,8 @@ class EditorChrome extends StatelessWidget {
   /// goes, the others move over.
   Widget _row(BuildContext context, double width) {
     final time = MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 380);
-    final count = tools.where((tool) => tool.shown).length;
+    // With none, the next one comes in the middle.
+    final count = math.max(1, tools.where((tool) => tool.shown).length);
     final room = math.min(width, 480.0); // no further apart than on a phone
     final gap = (room - EditorTool.size * count) / (count + 1);
     var start = (width - room + gap) / 2;
@@ -185,17 +186,10 @@ class EditorTitle extends StatelessWidget {
   );
 }
 
-/// A round glass button with its name under it. [on] makes it a switch, lit while true. One that's
-/// not always there stays in [EditorChrome.tools] with [shown] false, so it comes and goes smoothly.
+/// A round glass button with its name under it. One that's not always there stays in
+/// [EditorChrome.tools] with [shown] false, so it comes and goes smoothly.
 class EditorTool extends StatelessWidget {
-  const EditorTool({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.on,
-    this.shown = true,
-  });
+  const EditorTool({super.key, required this.icon, required this.label, required this.onTap, this.shown = true});
 
   static const size = 56.0;
   static const _text = 12.0;
@@ -203,14 +197,12 @@ class EditorTool extends StatelessWidget {
   final Widget icon;
   final String label;
   final VoidCallback onTap;
-  final bool? on;
   final bool shown;
 
   @override
   Widget build(BuildContext context) => Semantics(
     container: true,
     button: true,
-    toggled: on,
     label: label,
     excludeSemantics: true,
     // Again here: excluding the child's semantics drops its tap too.
@@ -223,21 +215,15 @@ class EditorTool extends StatelessWidget {
         children: [
           CallGlass(
             blur: false,
-            child: DecoratedBox(
-              decoration: ShapeDecoration(
-                color: on ?? false ? const Color(0xFFF2F2F4) : Colors.transparent,
-                shape: const CircleBorder(),
-              ),
-              // Again inside the glass, whose press would take the tap.
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onTap,
-                child: SizedBox.square(
-                  dimension: size,
-                  child: IconTheme(
-                    data: IconThemeData(size: 24, color: on ?? false ? Colors.black : Colors.white),
-                    child: Center(child: icon),
-                  ),
+            // Again inside the glass, whose press would take the tap.
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onTap,
+              child: SizedBox.square(
+                dimension: size,
+                child: IconTheme(
+                  data: const IconThemeData(size: 24, color: Colors.white),
+                  child: Center(child: icon),
                 ),
               ),
             ),

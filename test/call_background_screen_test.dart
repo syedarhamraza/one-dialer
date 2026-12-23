@@ -48,9 +48,14 @@ void main() {
     await BackgroundApp.settle(tester);
   }
 
+  Future<void> preview(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('Preview'));
+    await BackgroundApp.settle(tester);
+  }
+
   Future<void> goTo(WidgetTester tester, String card) async {
-    for (var i = 0; i < 3 && find.text(card).evaluate().isEmpty; i++) {
-      final title = find.textContaining(' of 3');
+    for (var i = 0; i < 4 && find.text(card).evaluate().isEmpty; i++) {
+      final title = find.textContaining(RegExp(r' of \d$'));
       await tester.tap(title);
       await BackgroundApp.settle(tester);
     }
@@ -167,12 +172,15 @@ void main() {
     final add = find.widgetWithText(EditorTool, 'Add photo');
     final change = find.widgetWithText(EditorTool, 'Change photo');
     expect(add, findsNothing);
+    expect(find.byTooltip('Preview'), findsOneWidget);
     await goTo(tester, 'Your photo');
+    expect(find.byTooltip('Preview'), findsNothing); // nothing to see yet
     expect(find.descendant(of: add, matching: find.byIcon(Icons.add_rounded)), findsOneWidget);
     expect(find.descendant(of: add, matching: find.byType(Image)), findsNothing);
     await addPhoto(tester);
     await BackgroundApp.settle(tester);
     expect(add, findsNothing);
+    expect(find.byTooltip('Preview'), findsOneWidget);
     expect(find.descendant(of: change, matching: find.byType(Image)), findsOneWidget);
     await goTo(tester, 'Gradient');
     expect(change, findsNothing);
@@ -304,30 +312,35 @@ void main() {
       await DialerPrefs.instance.setCallBackground('all', 'gradient:haze,mint');
       app.contactPhotos['7'] = photo;
       await open(tester, app, scope: '7');
-      expect(find.text('Buttons'), findsNothing); // it's for every call
+      expect(find.text('Same as all calls'), findsOneWidget);
+      expect(find.text('1 of 4'), findsOneWidget);
+      expect(find.byType(EditorTool), findsNothing); // nothing of theirs to change
+      expect(find.byTooltip('Preview'), findsOneWidget);
       expect(find.text('Ayesha'), findsWidgets);
-      final follows = find.bySemanticsLabel('Same as all calls');
-      bool on() => tester.getSemantics(follows).flagsCollection.isToggled.toBoolOrNull()!;
-      expect(on(), isTrue);
       await apply(tester);
       expect(await saved('7'), isNull);
 
-      await tester.tap(find.text('Open the page'));
-      await BackgroundApp.settle(tester);
+      await reopen(tester);
       await tester.drag(find.byType(PageView), const Offset(-280, 0));
       await BackgroundApp.settle(tester);
-      expect(find.text('Contact photo'), findsOneWidget);
-      expect(on(), isFalse);
+      expect(find.text('Gradient'), findsOneWidget);
+      expect(find.text('Buttons'), findsNothing); // it's for every call
+      await apply(tester);
+      expect(await saved('7'), 'gradient:haze,mint'); // starts from all calls'
+
+      await reopen(tester);
+      expect(find.text('2 of 4'), findsOneWidget);
+      await goTo(tester, 'Contact photo');
+      expect(find.text('This contact has no photo, so Auto shows'), findsNothing);
+      final shown = tester.widgetList<CallScene>(find.byType(CallScene)).where((scene) => scene.photoFills);
+      expect((shown.single.look!.photo! as MemoryImage).bytes, photo);
       await apply(tester);
       expect(await saved('7'), 'contact:0,original');
       expect(await saved(), 'gradient:haze,mint');
 
-      await tester.tap(find.text('Open the page'));
-      await BackgroundApp.settle(tester);
-      await tester.tap(follows);
-      await BackgroundApp.settle(tester);
-      expect(find.text('Gradient'), findsOneWidget);
-      expect(on(), isTrue);
+      await reopen(tester);
+      expect(find.text('3 of 4'), findsOneWidget);
+      await goTo(tester, 'Same as all calls');
       await apply(tester);
       expect(await saved('7'), isNull);
     });
@@ -338,8 +351,7 @@ void main() {
       File('${app.dir.path}/call_bg/all-1.jpg').writeAsBytesSync(crop);
       await DialerPrefs.instance.setCallBackground('all', 'photo:all-1.jpg,2,mono');
       await open(tester, app, scope: '7');
-      await tester.tap(find.bySemanticsLabel('Same as all calls'));
-      await BackgroundApp.settle(tester);
+      await goTo(tester, 'Your photo');
       await apply(tester);
       final own = CallBackground.parse(await saved('7'))!;
       expect((own.kind, own.blur, own.style.name), (BackgroundKind.photo, 2, 'mono'));
@@ -347,9 +359,37 @@ void main() {
       expect(files(app)..sort(), [own.file, 'all-1.jpg']);
     });
 
+    testWidgets('a photo picked for them is kept while they\'re the same as all calls', (tester) async {
+      final app = await start(tester);
+      Directory('${app.dir.path}/call_bg').createSync();
+      File('${app.dir.path}/call_bg/all-1.jpg').writeAsBytesSync(photo);
+      await DialerPrefs.instance.setCallBackground('all', 'photo:all-1.jpg,2,mono');
+      await open(tester, app, scope: '7');
+      await goTo(tester, 'Your photo');
+      await addPhoto(tester, box: 'Change photo');
+      await goTo(tester, 'Same as all calls');
+      CallScene scene(int card) => tester.widget<CallScene>(find.byType(CallScene, skipOffstage: false).at(card));
+      // Still all calls' photo, not the one just picked.
+      expect(scene(0).look!.photo, isA<FileImage>());
+      await apply(tester);
+      expect(await saved('7'), isNull);
+      final kept = files(app).where((file) => file.startsWith('7-')).toSet();
+      expect(kept, hasLength(1));
+      expect(await saved(), 'photo:all-1.jpg,2,mono');
+
+      await reopen(tester);
+      expect(find.text('Same as all calls'), findsOneWidget);
+      await goTo(tester, 'Your photo');
+      await apply(tester);
+      expect(CallBackground.parse(await saved('7'))!.file, kept.single);
+    });
+
     testWidgets('without a photo is told why Contact photo looks like Auto', (tester) async {
       final app = await start(tester);
+      await DialerPrefs.instance.setCallBackground('all', 'contact:0,original');
       await open(tester, app, scope: '7');
+      expect(find.text('Same as all calls'), findsOneWidget);
+      expect(find.text('This contact has no photo, so Auto shows'), findsOneWidget);
       await goTo(tester, 'Contact photo');
       expect(find.text('This contact has no photo, so Auto shows'), findsOneWidget);
       expect(tester.widgetList<CallScene>(find.byType(CallScene)).every((s) => !s.photoFills), isTrue);
@@ -384,7 +424,7 @@ void main() {
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     await tester.tapAt(const Offset(210, 200));
     await BackgroundApp.settle(tester);
-    await tap(tester, 'Preview');
+    await preview(tester);
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     await tester.pumpWidget(const SizedBox());
@@ -433,7 +473,7 @@ void main() {
 
     for (final style in ['two', 'one']) {
       if (style == 'one') await tap(tester, 'Buttons');
-      await tap(tester, 'Preview');
+      await preview(tester);
       for (final tab in ['Incoming', 'On call']) {
         await tap(tester, tab);
         await poke('$style buttons, $tab');
@@ -456,7 +496,7 @@ void main() {
   testWidgets('call screen effects are saved at once, whatever Cancel does', (tester) async {
     final app = await start(tester);
     await open(tester, app);
-    await tap(tester, 'Preview');
+    await preview(tester);
     await tester.tap(find.byTooltip('Call screen effects'));
     await BackgroundApp.settle(tester);
     await tap(tester, 'Effects off');
@@ -473,7 +513,7 @@ void main() {
   testWidgets('a tap hides and shows the preview\'s buttons', (tester) async {
     final app = await start(tester);
     await open(tester, app);
-    await tap(tester, 'Preview');
+    await preview(tester);
     expect(shown(tester), 1);
     await tester.tapAt(const Offset(210, 450));
     await BackgroundApp.settle(tester);

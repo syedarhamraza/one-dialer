@@ -104,7 +104,7 @@ The call background and the call screen (December 2026, Android 17, medians of t
 | Scenario | Full | Reduced | Off |
 |---|---|---|---|
 | background_open | 0.8 / 2.5 | 0.9 / 1.5 | 0.8 / 1.1 |
-| background_swipe (6 swipes) | 1.3 / 2.0 | 1.4 / 1.9 | 1.4 / 1.5 |
+| background_swipe (6 swipes) | 1.1 / 2.0 | 1.3 / 2.0 | 1.3 / 1.6 |
 | background_pattern (3 patterns, 3 colours) | 0.5 / 1.7 | 0.6 / 1.5 | 0.6 / 1.2 |
 | background_blur (dragged there and back) | 1.1 / 1.6 | 1.1 / 1.5 | 1.0 / 1.1 |
 | background_preview | 1.4 / 4.6 | 1.3 / 4.5 | 1.3 / 3.4 |
@@ -112,7 +112,7 @@ The call background and the call screen (December 2026, Android 17, medians of t
 | call_screen_photo | 3.1 / 1.4 | 3.2 / 1.2 | 3.1 / 1.2 |
 | call_screen_soft_photo | 3.3 / 1.4 | 3.2 / 1.2 | 3.2 / 1.1 |
 
-Swiping the cards (one run, about 870 frames a level) draws none over budget (slowest build 6.1 ms, raster 7.5 ms), the buttons below moving over included. Its p90 never showed the stutter it first had: 8-12 ms builds only as a swipe started, passed a card and ended, because each rebuilt three whole call screens. Each card now keeps its call screen while it shows the same (`_scene` in `call_background_screen.dart`). Look at `max` and the janky counts too, not just p90.
+Swiping the cards (one run, about 870 frames a level) draws none over budget (slowest build 6.7 ms, raster 8.1 ms), the buttons below moving over included. Its p90 never showed the stutter it first had: 8-12 ms builds only as a swipe started, passed a card and ended, because each rebuilt three whole call screens. Each card now keeps its call screen while it shows the same (`_scene` in `call_background_screen.dart`). Look at `max` and the janky counts too, not just p90.
 
 The call screen's are the same as before backgrounds were rebuilt. Its fades once were small pictures made for each step of the dial pad's morph: that alone took raster p90 from 1.4 to 2.2 ms.
 

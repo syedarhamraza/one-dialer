@@ -190,12 +190,18 @@ class CallMiniature extends StatelessWidget {
     return screen / DesignWidth.scaleOf(screen, DialerPrefs.instance.displaySize.value);
   }
 
+  /// The bars of that screen, in design dp.
+  static EdgeInsets paddingOf(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final upright = media.size.height > media.size.width;
+    return EdgeInsets.only(top: upright ? media.padding.top : 32, bottom: upright ? media.padding.bottom : 16);
+  }
+
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    final upright = media.size.height > media.size.width;
     final size = screenOf(context);
-    final padding = EdgeInsets.only(top: upright ? media.padding.top : 32, bottom: upright ? media.padding.bottom : 16);
+    final padding = paddingOf(context);
     return RepaintBoundary(
       child: FittedBox(
         fit: BoxFit.fill,

@@ -61,6 +61,9 @@ class CallBackgroundScreen extends StatefulWidget {
 class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
   final _backgrounds = CallBackgrounds.instance;
 
+  /// The cards in order. Null, first on a contact's page, is the same as all calls.
+  late final List<BackgroundKind?> _cards = [if (!_all) null, ...BackgroundKind.values];
+
   // What Apply would save: each card's background, which card is in the middle, and the answer style.
   CallBackground _gradient = const CallBackground.gradient();
   CallBackground _contactPhoto = const CallBackground.contactPhoto();
@@ -70,9 +73,6 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
   FramedPhoto? _framed;
   int _index = 0;
   String _answerStyle = DialerPrefs.instance.answerStyle.value;
-
-  /// A contact without a choice of their own shows, and keeps following, the one for all calls.
-  bool _follows = false;
 
   SampleCaller? _caller;
   List<Color>? _tones;
@@ -87,20 +87,21 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
 
   PageController? _pages;
 
-  /// The caller's lines on Contact photo, for the note under them.
-  final _link = LayerLink();
+  /// Each card's caller's lines, for the note under them.
+  late final _links = [for (final _ in _cards) LayerLink()];
 
   /// Each card's call screen, and what it shows: building one takes longer than a frame, so a swipe
   /// must not.
   final _scenes = <int, (Object, Widget)>{};
 
   bool get _all => widget.scope == CallBackgroundScreen.all;
-  BackgroundKind get _kind => BackgroundKind.values[_index];
+  BackgroundKind? get _kind => _cards[_index];
 
   /// The middle card's; null for Your photo without a photo.
   CallBackground? get _chosen => _of(_kind);
 
-  CallBackground? _of(BackgroundKind kind) => switch (kind) {
+  CallBackground? _of(BackgroundKind? kind) => switch (kind) {
+    null => _backgrounds.stored(CallBackgroundScreen.all) ?? const CallBackground.gradient(),
     BackgroundKind.gradient => _gradient,
     BackgroundKind.contactPhoto => _contactPhoto,
     BackgroundKind.photo => _photo,
@@ -137,15 +138,14 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
     setState(() {
       _caller = caller;
       _tones = tones;
-      _follows = !_all && _backgrounds.stored(widget.scope) == null;
-      _show(_backgrounds.stored(widget.scope) ?? _backgrounds.stored(CallBackgroundScreen.all));
+      _show(_backgrounds.stored(widget.scope));
     });
   }
 
-  /// Puts [background] in the middle, the other cards as they'd be picked.
-  void _show(CallBackground? background) {
-    final shown = background ?? const CallBackground.gradient();
-    _framed = null;
+  /// Puts [own] in the middle, the other cards as they'd be picked. Without one, all calls' choice
+  /// is in the middle, and where picking their own starts.
+  void _show(CallBackground? own) {
+    final shown = own ?? _backgrounds.stored(CallBackgroundScreen.all) ?? const CallBackground.gradient();
     _photo = _backgrounds.kept(widget.scope);
     switch (shown.kind) {
       case BackgroundKind.gradient:
@@ -153,9 +153,10 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
       case BackgroundKind.contactPhoto:
         _contactPhoto = shown;
       case BackgroundKind.photo:
-        _photo = shown;
+        // A photo they had before stays theirs.
+        _photo = own ?? _photo ?? shown;
     }
-    _index = shown.kind.index;
+    _index = own == null && !_all ? 0 : _cards.indexOf(shown.kind);
   }
 
   @override
@@ -167,7 +168,7 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
     super.dispose();
   }
 
-  CallLook _lookOf(CallBackground background) => callLook(
+  CallLook _lookOf(CallBackground background, {bool saved = false}) => callLook(
     own: background,
     callerPhoto: switch (_caller?.photo) {
       final photo? => MemoryImage(photo),
@@ -175,7 +176,7 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
     },
     tones: _tones,
     seed: _caller?.seed,
-    open: (file) => _framed == null ? _backgrounds.open(file) : MemoryImage(_framed!.jpeg),
+    open: (file) => _framed == null || saved ? _backgrounds.open(file) : MemoryImage(_framed!.jpeg),
   );
 
   /// Your photo's file is this page's, not the one all calls use.
@@ -184,9 +185,8 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
   bool _fills(CallBackground? background) =>
       background?.kind == BackgroundKind.contactPhoto && background!.blur == 0 && _caller?.photo != null;
 
-  /// A change to the middle card. On a contact's page it becomes their own choice.
+  /// A change to the middle card.
   void _change(CallBackground background) => setState(() {
-    _follows = false;
     switch (background.kind) {
       case BackgroundKind.gradient:
         _gradient = background;
@@ -213,16 +213,6 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
     });
   }
 
-  void _toggleFollows() {
-    Haptics.tap();
-    setState(() {
-      // Off, all calls' choice stays on show as their own, so nothing changes yet.
-      _follows = !_follows;
-      if (_follows) _show(_backgrounds.stored(CallBackgroundScreen.all));
-    });
-    _pages?.jumpToPage(_index);
-  }
-
   /// Says what's missing when the middle card has no photo to work on.
   bool _hasPhoto({bool contact = false}) {
     final l10n = context.l10n;
@@ -246,7 +236,7 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
   void _preview() {
     if (_caller == null || !_onTop || !_hasPhoto()) return;
     Haptics.tap();
-    _previewOf(context, _lookOf(_chosen!), fills: _fills(_chosen));
+    _previewOf(context, _lookOf(_chosen!, saved: _kind == null), fills: _fills(_chosen));
   }
 
   Future<void> _previewOf(BuildContext context, CallLook look, {bool fills = false}) => CallPreviewScreen.open(
@@ -324,7 +314,6 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
     );
     if (cut == null || !mounted) return;
     setState(() {
-      _follows = false;
       _photo = effects;
       // One saved before whole photos were kept: what it was cut to is all there is, so that's kept.
       final original = picked || !whole ? photo : _framed?.original;
@@ -366,12 +355,12 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
     reportStep('call_bg_apply');
     final l10n = context.l10n;
     // All calls' photo becomes a contact's own only when it's what they chose.
-    final own = !_follows && (_framed != null || _kind == BackgroundKind.photo || _ownPhoto);
+    final own = _framed != null || _kind == BackgroundKind.photo || _ownPhoto;
     try {
       await _reducing;
       await _backgrounds.save(
         widget.scope,
-        _follows ? null : _chosen,
+        _kind == null ? null : _chosen,
         photo: own ? _photo : _backgrounds.kept(widget.scope),
         framed: own ? _framed : null,
       );
@@ -423,21 +412,28 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
             explicitChildNodes: true,
             label: l10n.callBackground,
             child: LayoutBuilder(
-              builder: (context, box) => Stack(
-                children: [
-                  if (_caller != null) _cards(context, box.biggest),
-                  Positioned.fill(
-                    child: EditorChrome(
-                      cancel: l10n.cancel,
-                      onCancel: () => Navigator.of(context).maybePop(),
-                      done: l10n.callBackgroundApply,
-                      onDone: _caller == null || _applying ? null : _apply,
-                      title: _title(l10n),
-                      tools: _tools(l10n),
+              builder: (context, box) {
+                final room = EditorChrome.room(context, box.biggest);
+                final aspect = CallMiniature.screenOf(context).aspectRatio;
+                // The neighbours peek in at the sides.
+                final card = Size.fromWidth(math.min(room.height * aspect, room.width * .755));
+                final corner = _cornerFits(context, card.width);
+                return Stack(
+                  children: [
+                    if (_caller != null) _pageView(room, Size(card.width, card.width / aspect), corner),
+                    Positioned.fill(
+                      child: EditorChrome(
+                        cancel: l10n.cancel,
+                        onCancel: () => Navigator.of(context).maybePop(),
+                        done: l10n.callBackgroundApply,
+                        onDone: _caller == null || _applying ? null : _apply,
+                        title: _title(l10n),
+                        tools: _tools(l10n, preview: !corner),
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                );
+              },
             ),
           ),
         ),
@@ -445,11 +441,14 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
     );
   }
 
+  static String _nameOf(AppLocalizations l10n, BackgroundKind? kind) =>
+      kind == null ? l10n.callBackgroundSameAsAll : CallBackgroundScreen.kindLabel(l10n, kind);
+
   /// The middle card's name, which also moves on to the next one: for those who can't swipe.
   Widget _title(AppLocalizations l10n) {
-    final name = CallBackgroundScreen.kindLabel(l10n, _kind);
-    final place = l10n.callBackgroundPosition(_index + 1, BackgroundKind.values.length);
-    void next() => _goTo((_index + 1) % BackgroundKind.values.length);
+    final name = _nameOf(l10n, _kind);
+    final place = l10n.callBackgroundPosition(_index + 1, _cards.length);
+    void next() => _goTo((_index + 1) % _cards.length);
     return Semantics(
       container: true,
       button: true,
@@ -469,14 +468,7 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
     );
   }
 
-  List<EditorTool> _tools(AppLocalizations l10n) => [
-    if (!_all)
-      EditorTool(
-        icon: const Icon(Icons.people_alt_rounded),
-        label: l10n.callBackgroundSameAsAll,
-        on: _follows,
-        onTap: _toggleFollows,
-      ),
+  List<EditorTool> _tools(AppLocalizations l10n, {required bool preview}) => [
     EditorTool(
       icon: _PhotoGlyph(switch (_photo) {
         final photo? => _lookOf(photo).photo,
@@ -498,50 +490,54 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
         label: l10n.callBackgroundButtons,
         onTap: _toggleButtons,
       ),
-    EditorTool(icon: const EffectsGlyph(), label: l10n.callBackgroundEffects, onTap: _effects),
+    EditorTool(icon: const EffectsGlyph(), label: l10n.callBackgroundEffects, shown: _kind != null, onTap: _effects),
     EditorTool(
       icon: const Icon(Icons.visibility_outlined, size: 26),
       label: l10n.callBackgroundPreview,
+      shown: preview && _chosen != null,
       onTap: _preview,
     ),
   ];
 
+  /// Whether Preview fits in the corner of a card this wide without covering the caller. It doesn't
+  /// on a foldable's inside or a short window's small cards; there it's one of the tools.
+  static bool _cornerFits(BuildContext context, double width) {
+    final screen = CallMiniature.screenOf(context);
+    final padding = CallMiniature.paddingOf(context);
+    // The call screen's own gap above the caller (`in_call_screen.dart`).
+    final gap = screen.height - padding.vertical < 700 ? 24 : 78;
+    return (padding.top + gap) * width / screen.width >= 56;
+  }
+
   static const _gap = 22.0;
 
-  Widget _cards(BuildContext context, Size size) {
-    final room = EditorChrome.room(context, size);
-    final aspect = CallMiniature.screenOf(context).aspectRatio;
-    // The neighbours peek in at the sides.
-    final width = math.min(room.height * aspect, room.width * .755);
-    final share = ((width + _gap) / room.width).clamp(.05, 1.0);
+  Widget _pageView(Rect room, Size card, bool corner) {
+    final share = ((card.width + _gap) / room.width).clamp(.05, 1.0);
     return Positioned.fromRect(
       rect: room,
       child: PageView.builder(
         key: ValueKey(share),
         controller: _pager(share),
-        clipBehavior: Clip.none,
         allowImplicitScrolling: true,
         physics: _applying ? const NeverScrollableScrollPhysics() : null,
-        itemCount: BackgroundKind.values.length,
+        itemCount: _cards.length,
         onPageChanged: (index) {
           if (index == _index) return;
           Haptics.select();
-          setState(() {
-            _index = index;
-            _follows = false;
-          });
+          setState(() => _index = index);
         },
         itemBuilder: (context, index) => Center(
-          child: SizedBox(width: width, height: width / aspect, child: _card(context, index, aspect, width)),
+          child: SizedBox.fromSize(size: card, child: _card(context, index, card.width, corner)),
         ),
       ),
     );
   }
 
-  Widget _card(BuildContext context, int index, double aspect, double width) {
+  Widget _card(BuildContext context, int index, double width, bool corner) {
     final l10n = context.l10n;
-    final kind = BackgroundKind.values[index];
+    final kind = _cards[index];
     final middle = index == _index;
+    final previews = corner && middle && _chosen != null;
     final shape = SquircleBorder(
       side: const BorderSide(color: Color(0x33FFFFFF)),
       borderRadius: BorderRadius.circular(width * .095),
@@ -551,7 +547,7 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
       container: true,
       button: !middle,
       selected: middle,
-      label: CallBackgroundScreen.kindLabel(l10n, kind),
+      label: _nameOf(l10n, kind),
       onTap: middle ? null : choose,
       child: GestureDetector(
         excludeFromSemantics: true,
@@ -570,8 +566,35 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
       clipBehavior: Clip.none,
       children: [
         Positioned.fill(child: scene),
-        if (kind == BackgroundKind.contactPhoto && _caller?.photo == null)
-          Positioned(left: 0, top: 0, child: _noPhotoNote(l10n)),
+        if (_noPhoto(kind)) Positioned(left: 0, top: 0, child: _noPhotoNote(l10n, _links[index])),
+        // On the right in every language: the call screen isn't mirrored.
+        Positioned(
+          right: 6,
+          top: 6,
+          child: IgnorePointer(
+            ignoring: !previews,
+            child: AnimatedSwitcher(
+              duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 200),
+              child: previews
+                  ? IconButton(
+                      tooltip: l10n.callBackgroundPreview,
+                      onPressed: _preview,
+                      // 40 dp to see, 48 to touch.
+                      style: IconButton.styleFrom(
+                        backgroundColor: const Color(0xB3161618),
+                        foregroundColor: Colors.white,
+                        fixedSize: const Size.square(40),
+                        minimumSize: const Size.square(40),
+                        padding: EdgeInsets.zero,
+                        tapTargetSize: MaterialTapTargetSize.padded,
+                        visualDensity: VisualDensity.standard,
+                      ),
+                      icon: const Icon(Icons.visibility_outlined, size: 22),
+                    )
+                  : null,
+            ),
+          ),
+        ),
         if (middle && _naming)
           Positioned(
             left: 8,
@@ -602,8 +625,8 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
 
   /// The call screen on card [index], the same widget for as long as it shows the same.
   Widget _scene(int index) {
-    final background = _of(BackgroundKind.values[index]);
-    final look = background == null ? null : _lookOf(background);
+    final background = _of(_cards[index]);
+    final look = background == null ? null : _lookOf(background, saved: _cards[index] == null);
     final fills = _fills(background);
     final shows = (look, _caller, fills, _answerStyle);
     if (_scenes[index] case (final shown, final scene) when shown == shows) return scene;
@@ -614,17 +637,19 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
         photoFills: fills,
         answerStyle: _answerStyle,
         still: true,
-        link: index == BackgroundKind.contactPhoto.index ? _link : null,
+        link: _noPhoto(_cards[index]) ? _links[index] : null,
       ),
     );
     _scenes[index] = (shows, scene);
     return scene;
   }
 
+  bool _noPhoto(BackgroundKind? kind) => _of(kind)?.kind == BackgroundKind.contactPhoto && _caller?.photo == null;
+
   /// Why there's no contact photo to see, under the caller's lines wherever they end. In the call
   /// screen's own measure: it's drawn as small as the card.
-  Widget _noPhotoNote(AppLocalizations l10n) => CompositedTransformFollower(
-    link: _link,
+  Widget _noPhotoNote(AppLocalizations l10n, LayerLink link) => CompositedTransformFollower(
+    link: link,
     showWhenUnlinked: false,
     targetAnchor: Alignment.bottomCenter,
     followerAnchor: Alignment.topCenter,
