@@ -749,6 +749,8 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
             else -> listOf(intent)
         }
         val opened = intents.any { runCatching { context.startActivity(it.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess }
+        // Being fixed: the next locked call says whether it worked.
+        if (opened && page == "xiaomiPermissions") CallNotifications.noteLockScreenRefused(context, false)
         // A link (a contact's address, email or website) stays out of the message: errors can reach Crashlytics.
         if (opened) result.success(null) else result.error("NO_ACTIVITY", if (page?.startsWith("url:") == true) "url" else page, null)
     }

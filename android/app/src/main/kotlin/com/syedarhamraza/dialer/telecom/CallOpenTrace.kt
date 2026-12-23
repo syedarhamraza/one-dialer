@@ -89,6 +89,8 @@ object CallOpenTrace {
             trace.put("notifications_on", manager.areNotificationsEnabled())
                 .put("full_screen_allowed", CallNotifications.fullScreenAllowed(context))
                 .put("xiaomi_popups_allowed", CallNotifications.xiaomiPopupsAllowed(context))
+                // 0 allowed, 1 or 2 denied, null unreadable: no Xiaomi on Android 16 or 17 has reported a denial yet.
+                .put("xiaomi_ops", CallNotifications.xiaomiOpModes(context).joinToString(","))
                 // Banner style's channel; -1 until a banner was first posted.
                 .put("ring_channel_importance", manager.getNotificationChannel(CallNotifications.CHANNEL_INCOMING)?.importance ?: -1)
                 .put("standby_bucket", context.getSystemService(UsageStatsManager::class.java).appStandbyBucket)
@@ -163,7 +165,7 @@ object CallOpenTrace {
         com.syedarhamraza.dialer.DialerApplication.awaitFirebase()
         val crashlytics = FirebaseCrashlytics.getInstance()
         steps.forEach { crashlytics.setCustomKey("call_open_$it", t.optLong(it, -1)) }
-        listOf("style", "outcome").forEach { crashlytics.setCustomKey("call_open_$it", t.optString(it)) }
+        listOf("style", "outcome", "xiaomi_ops").forEach { crashlytics.setCustomKey("call_open_$it", t.optString(it)) }
         listOf(
             "screen_expected", "locked", "screen_off", "engine_cold", "main_engine_running", "dnd",
             "notifications_on", "full_screen_allowed", "xiaomi_popups_allowed", "background_restricted",

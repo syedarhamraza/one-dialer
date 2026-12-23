@@ -126,7 +126,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _tab == 0) CallLogRepository.instance.markMissedSeen();
+    if (state != AppLifecycleState.resumed) return;
+    if (_tab == 0) CallLogRepository.instance.markMissedSeen();
+    // Not over a page or another dialog.
+    if (!Navigator.of(context).canPop()) askForFullScreen(context);
   }
 
   void _select(int tab) {

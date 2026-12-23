@@ -125,6 +125,7 @@ class DialerInCallService : InCallService() {
             } else if (!unlocked && !InCallActivity.isFullScreen) {
                 openIfLockScreenWont(call)
             }
+            if (!unlocked && !InCallActivity.isFullScreen) noteIfLockScreenRefuses(call)
             CallAnnouncer.start(this, call)
             if (prefs["autoAnswer"] == true && CallManager.all().size == 1 && headsetConnected()) {
                 handler.postDelayed({
@@ -156,6 +157,21 @@ class DialerInCallService : InCallService() {
             CallOpenTrace.mark("locked_start")
             InCallActivity.start(this)
         }, 2000)
+    }
+
+    /**
+     * Once every try above has had its time: did the call screen open? Xiaomi drops the start without
+     * an error, so this is how One Dialer learns to ask for its lock screen permission.
+     */
+    private fun noteIfLockScreenRefuses(call: Call) {
+        handler.postDelayed({
+            lockScreenRefused(
+                ringing = CallManager.idOf(call) != null && CallManager.stateOf(call) == Call.STATE_RINGING,
+                locked = getSystemService(KeyguardManager::class.java).isKeyguardLocked,
+                dndLetsItRing = CallAnnouncer.dndLetsItRing(this, call),
+                screenOpened = InCallActivity.isOpen,
+            )?.let { CallNotifications.noteLockScreenRefused(this, it) }
+        }, 5000)
     }
 
     /** If Android blocked the call screen, ring with the banner after all rather than silently. */
@@ -250,6 +266,13 @@ class DialerInCallService : InCallService() {
         if (!wanted && lock.isHeld) lock.release(PowerManager.RELEASE_FLAG_WAIT_FOR_NO_PROXIMITY)
     }
 }
+
+/**
+ * Whether a locked phone refused the call screen, or null when this call can't tell: it stopped
+ * ringing or the phone was unlocked first, or Do Not Disturb kept it quiet on purpose.
+ */
+internal fun lockScreenRefused(ringing: Boolean, locked: Boolean, dndLetsItRing: Boolean, screenOpened: Boolean): Boolean? =
+    if (ringing && locked && dndLetsItRing) !screenOpened else null
 
 /**
  * Whether the ear sensor runs, as in vivo's and Android's own phone apps: on the earpiece only (a
