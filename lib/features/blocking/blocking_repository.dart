@@ -35,6 +35,11 @@ class BlockingRepository {
 
   final _api = FlutterContacts.blockedNumbers;
 
+  /// The last run's block list, until [load] answers: blocked callers' rows left Recents after its first frame.
+  void preload(List<String> saved) {
+    if (numbers.value.isEmpty) numbers.value = saved;
+  }
+
   Future<void> load() async {
     final raw = await TelecomBridge.instance.getBlocking();
     rules.value = (blockHidden: raw['blockHidden'] == true, blockNonContacts: raw['blockNonContacts'] == true);

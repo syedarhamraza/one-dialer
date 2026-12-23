@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dialer/core/contacts/contacts_repository.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'temp_folder.dart';
 
 DialerContact contact({
   String id = '1',
@@ -17,6 +20,9 @@ DialerContact contact({
   labels: [for (final _ in numbers) 'Mobile'],
   isFavorite: isFavorite,
 );
+
+/// Contacts as `ContactsSource.kt` sends them.
+Uint8List json(List<Object?> rows) => utf8.encode(jsonEncode(rows));
 
 Matcher sameInstance(Object expected) => predicate((Object? actual) => identical(actual, expected));
 
@@ -85,11 +91,11 @@ void main() {
       ],
       <String>[],
     ];
-    final slow = Completer<List<Object?>>();
+    final slow = Completer<Uint8List>();
     var loads = 0;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       const MethodChannel('com.syedarhamraza.dialer/data'),
-      (_) => ++loads == 1 ? slow.future : Future.value([row('New')]),
+      (_) => ++loads == 1 ? slow.future : Future.value(json([row('New')])),
     );
     final repo = ContactsRepository.instance;
     repo.reload();
@@ -97,7 +103,7 @@ void main() {
     repo.reload();
     await tester.pump(const Duration(seconds: 1));
     expect(repo.contacts.value.single.name, 'New');
-    slow.complete([row('Old')]);
+    slow.complete(json([row('Old')]));
     await tester.pump();
     expect(repo.contacts.value.single.name, 'New');
     repo.debugSetContacts(const []);
@@ -110,7 +116,7 @@ void main() {
     ) async {
       // Samsung's provider on Android 15 (Crashlytics 1.0.0): a SecurityException from the read.
       if (refuse) throw PlatformException(code: 'NO_PERMISSION', message: 'requires LOG_COMPAT_CHANGE');
-      return [
+      return json([
         [
           '1', 'Ann', null, null, null, false,
           [
@@ -118,7 +124,7 @@ void main() {
           ],
           <String>[],
         ],
-      ];
+      ]);
     });
     final repo = ContactsRepository.instance;
     repo.reload();
@@ -134,7 +140,7 @@ void main() {
 
   testWidgets('a cold start shows the saved contacts until the real read answers', (tester) async {
     final dir = Directory.systemTemp.createTempSync('contacts_cache');
-    addTearDown(() => dir.deleteSync(recursive: true));
+    addTearDown(() => deleteTempFolder(dir));
     final file = File('${dir.path}/contacts.json');
     ContactsRepository.cacheFile = () async => file;
     List<Object?> row(String name) => [
@@ -151,7 +157,7 @@ void main() {
     ];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       const MethodChannel('com.syedarhamraza.dialer/data'),
-      (_) async => [row('Ann')],
+      (_) async => json([row('Ann')]),
     );
     final repo = ContactsRepository.instance;
     repo.reload();
@@ -167,7 +173,7 @@ void main() {
     // Once the real read has answered, an older copy never replaces it.
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       const MethodChannel('com.syedarhamraza.dialer/data'),
-      (_) async => [row('Bea')],
+      (_) async => json([row('Bea')]),
     );
     repo.reload();
     await tester.pump(const Duration(seconds: 1));

@@ -186,6 +186,19 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
     private fun dispatch(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "isDefaultDialer" -> result.success(isDefaultDialer())
+            // Starts Firebase, then its plugins in this engine (cached under its name).
+            "startReporting" -> Thread {
+                DialerApplication.awaitFirebase()
+                // Crashlytics' plugin looks up its build ID in our own APKs on the main thread, where opening
+                // them froze the app for 50 ms. Java shares a zip that's already open, so they're opened here.
+                val apks = context.applicationInfo.run { listOf(sourceDir) + splitSourceDirs.orEmpty() }
+                    .mapNotNull { runCatching { java.util.zip.ZipFile(it) }.getOrNull() }
+                main.post {
+                    io.flutter.embedding.engine.FlutterEngineCache.getInstance().get(engineName)?.let(Engines::registerRest)
+                    apks.forEach { runCatching { it.close() } }
+                    result.success(null)
+                }
+            }.start()
             "requestDefaultDialer" -> requestRole(RoleManager.ROLE_DIALER, result)
             // Android only lets the call-screening role holder screen calls, even for the default dialer.
             "requestScreeningRole" -> requestRole(RoleManager.ROLE_CALL_SCREENING, result)
@@ -526,7 +539,9 @@ class CallBridge(private val context: Context, messenger: BinaryMessenger, priva
                     main.post { watchCallLog() }
                     CallLogSource.query(context)
                 }
-                "getContacts" -> ContactsSource.query(context)
+                // As JSON bytes: Dart unpacks them on another isolate, where a list of rows was unpacked on
+                // its UI thread (over 50 ms with thousands of contacts). Dart saves the same bytes.
+                "getContacts" -> org.json.JSONObject.wrap(ContactsSource.query(context)).toString().toByteArray()
                 "lookupContacts" -> ContactsSource.lookup(context, call.argument<String>("number").orEmpty())
                 else -> return result.notImplemented()
             }

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
@@ -365,9 +367,11 @@ class TelecomBridge {
       await _callLog.invokeListMethod<Map<Object?, Object?>>('getCallLog') ?? const [];
 
   /// Every contact, sorted by name: `[id, displayName, first, middle, last, starred,
-  /// [[number, label, customLabel, isPrimary]], ["type|name"], photoId, lastUpdated]` (`ContactsSource.kt`).
-  Future<List<List<Object?>>> getContacts() async =>
-      await _data.invokeListMethod<List<Object?>>('getContacts') ?? const [];
+  /// [[number, label, customLabel, isPrimary]], ["type|name"], photoId, lastUpdated]` (`ContactsSource.kt`), as JSON.
+  Future<Uint8List> getContacts() async => await _data.invokeMethod<Uint8List>('getContacts') ?? utf8.encode('[]');
+
+  /// Starts Firebase, then registers its plugins with this engine (`Engines.registerRest`).
+  Future<void> startReporting() => _methods.invokeMethod('startReporting');
 
   /// The saved contacts Android matches to [number] (as Telecom names a caller), as [getContacts] rows.
   Future<List<List<Object?>>> lookupContacts(String number) async =>

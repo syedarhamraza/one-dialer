@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:dialer/app/main_shell.dart';
+import 'package:dialer/core/contacts/contacts_repository.dart';
 import 'package:dialer/core/prefs/dialer_prefs.dart';
+import 'package:dialer/features/contacts/contacts_screen.dart';
 import 'package:dialer/features/keypad/keypad_screen.dart';
 import 'package:dialer/features/recents/call_log.dart';
 import 'package:dialer/features/recents/call_log_repository.dart';
@@ -68,6 +70,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('Call'), findsOneWidget);
     expect(input.value, '5');
+  });
+
+  testWidgets('Contacts waits for its contacts or a tap, so it never holds up the first frame', (tester) async {
+    final contacts = find.byType(ContactsScreen, skipOffstage: false);
+    final revision = ContactsRepository.instance.revision..value = 0;
+    await open(tester);
+    expect(contacts, findsNothing);
+    revision.value++;
+    await tester.pump();
+    expect(contacts, findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    revision.value = 0;
+    await open(tester);
+    expect(contacts, findsNothing);
+    await tester.tap(find.descendant(of: find.byType(OneUIFloatingNavBar), matching: find.text('Contacts')));
+    await tester.pump();
+    expect(find.byType(ContactsScreen), findsOneWidget);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('scrolling Calls by hand drops the keypad', (tester) async {

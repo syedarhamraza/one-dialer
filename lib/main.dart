@@ -11,6 +11,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'app/dialer_app.dart';
 import 'app/in_call_app.dart';
 import 'core/billing/tips.dart';
+import 'core/contacts/contacts_repository.dart';
 import 'core/crash_reporting.dart';
 import 'core/diagnostics/lag_diagnostics.dart';
 import 'core/prefs/dialer_prefs.dart';
@@ -28,19 +29,23 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   LagDiagnostics.startup('main_start');
   _profileServiceAddress();
-  // Not awaited: the first frame mustn't wait on Firebase's round trips (as in inCallMain).
+  // Not awaited: Firebase starts a few seconds after the first frame (as in inCallMain).
   unawaited(initCrashReporting());
-  // Not awaited: rows use the defaults until the saved choices arrive a moment later.
-  DialerPrefs.instance.loadChoices();
-  // Both before the first frame (no flash of the wrong look or, below Android 13, which doesn't
+  // Not awaited either: the call screen's choices, which Settings shows, and the SIMs, for rows' badges.
+  unawaited(DialerPrefs.instance.loadCallEffects());
+  TelecomBridge.instance.getSims().ignore();
+  // All before the first frame (no flash of the wrong look or, below Android 13, which doesn't
   // hand Flutter the per-app language, the wrong language), but side by side.
   await (
     DialerPrefs.instance.loadAppearance(),
     DialerPrefs.instance.loadLanguage(),
+    DialerPrefs.instance.loadChoices(),
+    DialerPrefs.instance.noteIndex(), // rows' notes
     _followSystemFont(),
     AppLock.instance.load(), // and the lock: a locked app mustn't flash its content
     DialerApp.preloadSetup(), // and the role, so the first frame isn't a blank page
-    TelecomBridge.instance.loadNumberHome(), // and the country, before Recents groups by number
+    // and the country, before Recents groups by number; then the newest callers, matched with it
+    TelecomBridge.instance.loadNumberHome().then((_) => ContactsRepository.instance.preloadCallers()),
     CallLogRepository.instance.preloadCached(), // and the last Recents, so it doesn't open empty
   ).wait;
   LagDiagnostics.startup('main_ready');
@@ -116,7 +121,7 @@ void _profileServiceAddress() {
 Future<void> inCallMain(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   _profileServiceAddress();
-  // Not awaited: the ringing screen's first frame mustn't wait on Firebase's round trips.
+  // Not awaited: Firebase starts a few seconds after the ringing screen's first frame.
   unawaited(initCrashReporting(engine: 'in_call'));
   // Before the theme is built (once). Handed in, not asked for: a call to Android waited on its
   // main thread, busy with the ringing call.

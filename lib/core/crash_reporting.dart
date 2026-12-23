@@ -5,9 +5,11 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 
 import 'diagnostics/lag_diagnostics.dart';
 import 'prefs/dialer_prefs.dart';
+import 'telecom/telecom_bridge.dart';
 
 final _started = Completer<void>();
 
@@ -20,18 +22,34 @@ Future<void> get crashReportingStarted => _started.future;
 ///
 /// Debug builds send nothing unless built with `--dart-define=TELEMETRY_IN_DEBUG=true`
 /// (for checking the setup). Without `android/app/google-services.json` it does nothing.
+///
+/// Firebase itself starts only once the app has opened (or the call screen has), 5 seconds after the
+/// first frame: on slow phones it took the processor from both.
 Future<void> initCrashReporting({String engine = 'main'}) async {
+  const enabled = !kDebugMode || bool.fromEnvironment('TELEMETRY_IN_DEBUG');
+  // Errors until then are printed here, and sent once it's up ([_send]).
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    _send((c) => c.recordFlutterFatalError(details.copyWith(exception: scrubForReport(details.exception))));
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    _send((c) => c.recordError(scrubForReport(error), stack, fatal: true));
+    return false; // Flutter prints it
+  };
   try {
+    // A call that rings as a banner never draws the call screen, so there may be no first frame.
+    await WidgetsBinding.instance.waitUntilFirstFrameRasterized.timeout(const Duration(seconds: 3), onTimeout: () {});
+    await Future<void>.delayed(const Duration(seconds: 5));
+    await TelecomBridge.instance.startReporting();
     await Firebase.initializeApp();
+    await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(enabled); // before what waited is sent
   } catch (error) {
     if (kDebugMode) debugPrint('Crash reporting off: $error');
     return;
   } finally {
     if (!_started.isCompleted) _started.complete();
   }
-  const enabled = !kDebugMode || bool.fromEnvironment('TELEMETRY_IN_DEBUG');
   final crashlytics = FirebaseCrashlytics.instance;
-  await crashlytics.setCrashlyticsCollectionEnabled(enabled);
   // Analytics' own automatic events only (installs, sessions, engagement); the app logs none.
   await FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(enabled);
   FlutterError.onError = (details) =>
@@ -84,13 +102,8 @@ final _reported = <String>{};
 /// every reload would otherwise report each time). Nothing when Firebase isn't running (tests).
 void reportOnce(String key, Object error, StackTrace stack) {
   onReport?.call('$key: ${scrubForReport(error)}');
-  if (!_reported.add(key)) return;
-  try {
-    if (Firebase.apps.isEmpty) return;
-    unawaited(FirebaseCrashlytics.instance.recordError(scrubForReport(error), stack, reason: key).catchError((_) {}));
-  } catch (_) {
-    // Firebase isn't set up.
-  }
+  // [_send] waits for Firebase: the first contacts read can fail before it has started.
+  if (_reported.add(key)) _send((crashlytics) => crashlytics.recordError(scrubForReport(error), stack, reason: key));
 }
 
 /// Android's error messages can quote what the app handed it: a contact's address in a `geo:`
