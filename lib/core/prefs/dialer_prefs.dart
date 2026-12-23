@@ -200,6 +200,21 @@ class DialerPrefs {
     changes.value++;
   }
 
+  /// A contact's own answer buttons, `two` or `one`, picked with their call background; null is the
+  /// [answerStyle] of all calls.
+  Future<String?> contactAnswerStyle(String contactId) async {
+    final style = await _prefs.getString('answer_style_$contactId');
+    return style == 'two' || style == 'one' ? style : null;
+  }
+
+  Future<void> setContactAnswerStyle(String contactId, String? value) async {
+    if (value == null) {
+      await _prefs.remove('answer_style_$contactId');
+    } else {
+      await _prefs.setString('answer_style_$contactId', value);
+    }
+  }
+
   /// The photo picked for [scope]'s call background (`photo:<file name>,...`), kept while another
   /// background is in use so choosing Your photo again brings it back. Its file is in the
   /// backgrounds folder, so Export settings carries it.

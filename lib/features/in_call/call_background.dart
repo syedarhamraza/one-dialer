@@ -202,6 +202,13 @@ class CallBackgrounds extends ChangeNotifier {
 
   /// Each scope's picked photo, kept while another background is in use.
   final _kept = <String, CallBackground?>{};
+
+  /// Each contact's own answer buttons.
+  final _buttons = <String, String?>{};
+
+  /// The own answer buttons of each call's contact, from before the call was ready: they can't
+  /// change under a finger.
+  final _answers = <String, String>{};
   final _photos = <String, Uint8List?>{};
   final _tones = <String, List<Color>?>{};
   final _loads = <Object, Future<void>>{};
@@ -226,6 +233,12 @@ class CallBackgrounds extends ChangeNotifier {
 
   /// [scope]'s picked photo, in use or not, once [load]ed.
   CallBackground? kept(String scope) => _kept[scope];
+
+  /// [contactId]'s own answer buttons, once [load]ed; null for the same as all calls.
+  String? buttons(String contactId) => _buttons[contactId];
+
+  /// The answer buttons a call shows: its contact's own, else the ones for all calls.
+  String answerStyle(String callId) => _answers[callId] ?? DialerPrefs.instance.answerStyle.value;
 
   /// The contact's full photo, once [loadPhoto]ed.
   Uint8List? photo(String contactId) => _photos[contactId];
@@ -283,19 +296,20 @@ class CallBackgrounds extends ChangeNotifier {
     }
     await Future.wait([all, if (id != null) load(id)]);
     if (id != null) {
+      if (_buttons[id] case final own? when !_ready.contains(call.id)) _answers[call.id] = own;
       final pick = _stored[id] ?? _stored['all'];
       await Future.wait([loadTones(id), if (pick?.kind == BackgroundKind.contactPhoto) loadPhoto(id)]);
     }
     final look = lookFor(id, seed);
     await CallPictures.instance.load(look);
     if (call.state == CallState.ringing) TelecomBridge.instance.callBackgroundReady();
-    _report(_stored[id] ?? _stored['all']);
+    _report(_stored[id] ?? _stored['all'], answerStyle(call.id));
   }
 
   /// A new call after the phone was idle: everything is read afresh.
   void newCall() {
     _round++;
-    for (final kept in [_stored, _kept, _photos, _tones, _loads]) {
+    for (final kept in [_stored, _kept, _buttons, _answers, _photos, _tones, _loads]) {
       kept.clear();
     }
     _ready.clear();
@@ -319,13 +333,18 @@ class CallBackgrounds extends ChangeNotifier {
     try {
       await _folder();
       final prefs = DialerPrefs.instance;
-      final (saved, kept) = await (prefs.callBackground(scope), prefs.keptCallPhoto(scope)).wait;
+      final (saved, kept, buttons) = await (
+        prefs.callBackground(scope),
+        prefs.keptCallPhoto(scope),
+        scope == 'all' ? Future<String?>.value() : prefs.contactAnswerStyle(scope),
+      ).wait;
       if (round != _round) return;
       final background = CallBackground.parse(saved);
       if (background == null && saved != null) {
         reportFailure('call_bg_read', const FormatException('saved value'), StackTrace.current);
       }
       _stored[scope] = background;
+      _buttons[scope] = buttons;
       // The photo in use is the one to keep.
       _kept[scope] = background?.kind == BackgroundKind.photo ? background : CallBackground.parse(kept);
     } catch (error, stack) {
@@ -425,6 +444,12 @@ class CallBackgrounds extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Saves [contactId]'s own answer buttons; null for the same as all calls.
+  Future<void> saveButtons(String contactId, String? style) async {
+    await DialerPrefs.instance.setContactAnswerStyle(contactId, style);
+    _buttons[contactId] = style;
+  }
+
   /// Only for zooming back out later: without it the photo is saved all the same.
   static Future<void> _keepOriginal(String full, String name, FramedPhoto framed, CallBackground? before) async {
     try {
@@ -464,7 +489,7 @@ class CallBackgrounds extends ChangeNotifier {
   }
 
   /// What was showing, on every later report. Only our own names for it, never whose it was.
-  static void _report(CallBackground? background) {
+  static void _report(CallBackground? background, [String? answerStyle]) {
     final b = background ?? const CallBackground.gradient();
     reportKeys({
       'bg_kind': b.kind.name,
@@ -472,7 +497,7 @@ class CallBackgrounds extends ChangeNotifier {
       'bg_colour': b.colour.startsWith('#') ? 'custom' : b.colour,
       'bg_blur': '${b.blur}',
       'bg_style': b.style.name,
-      'answer_style': DialerPrefs.instance.answerStyle.value,
+      'answer_style': answerStyle ?? DialerPrefs.instance.answerStyle.value,
       'call_effects': DialerPrefs.instance.callEffects.value,
     });
   }

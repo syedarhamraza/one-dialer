@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../app/layout.dart';
+import '../theme/one_ui_scroll.dart';
 import '../theme/one_ui_theme.dart';
 import 'call_glass.dart';
 import 'round_header_controls.dart';
@@ -87,6 +88,7 @@ class EditorChrome extends StatelessWidget {
                 bottom: padding.bottom,
                 width: _toolWidth,
                 child: SingleChildScrollView(
+                  physics: const HoldStillScrollPhysics(),
                   child: Column(
                     children: [
                       for (final tool in tools)
@@ -109,15 +111,15 @@ class EditorChrome extends StatelessWidget {
     ),
   );
 
-  /// The [tools] with the same gap between their circles as at the sides, in [width]. As one comes or
-  /// goes, the others move over.
+  /// The [tools] in the middle of [width], a little closer to each other than to the sides. As one
+  /// comes or goes, the others move over.
   Widget _row(BuildContext context, double width) {
     final time = MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 380);
     // With none, the next one comes in the middle.
     final count = math.max(1, tools.where((tool) => tool.shown).length);
-    final room = math.min(width, 480.0); // no further apart than on a phone
-    final gap = (room - EditorTool.size * count) / (count + 1);
-    var start = (width - room + gap) / 2;
+    final gap = math.min((width - EditorTool.size * count) / (count + 1) * .75, 44.0);
+    // Each has half a gap on both sides, for its name.
+    var start = (width - (EditorTool.size + gap) * count) / 2;
     final children = <Widget>[];
     for (final tool in tools) {
       children.add(

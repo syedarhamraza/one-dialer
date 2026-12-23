@@ -44,9 +44,9 @@ is split across four files:
 Settings › Call settings › Call background and each contact's page open the same page
 (`CallBackgroundScreen`): three cards, Gradient, Contact photo and Your photo, and the one in
 the middle is the choice. A contact's page has a card before them, Same as all calls, which saves
-nothing of their own. Nothing is saved until Apply. Preview is in the middle card's top right corner,
-or among the buttons where it would cover the caller (`_cornerFits`: a foldable's inside, a short
-window).
+nothing of their own. Nothing is saved until Apply. A tap on the middle card opens Preview, as does
+the button in its top right corner, which is among the others where it would cover the caller
+(`_cornerFits`: a foldable's inside, a short window).
 
 - **What is saved** (`CallBackground`, one string per contact id or `all` in `DialerPrefs`):
   `gradient:<pattern>,<colour>`, `contact:<blur>,<style>` or `photo:<file>,<blur>,<style>[,<framing>]`.
@@ -56,6 +56,10 @@ window).
 - **What a call shows** (`callLook`): the contact's own choice, else the one for all calls, else
   Aurora in Auto. Auto takes the caller's own colours, from their photo or else their avatar, and
   also stands in for a photo that is missing or can't be read.
+- **Answer buttons**: Buttons on all calls' page is Settings › Answer buttons. On a contact's page
+  it's theirs alone (`answer_style_<contact id>`), kept only while it differs from all calls', and
+  gone with Same as all calls. A call takes it before its background is ready (`CallBackgrounds.answerStyle`)
+  and never later, so the buttons can't change under a finger.
 - **Gradients** (`call_gradients.dart`): Aurora, Bloom and Haze in 17 colours or Auto, ported from
   the design's own script. They are still pictures.
 - **Pictures** (`CallPictures`): each gradient, photo, blur and frosted copy is painted into an
@@ -73,7 +77,10 @@ window).
   as many of them as fit in its 64 MB. A photo from before originals were kept opens as it was cut.
 - **Cards and preview** (`call_sample.dart`, `CallPreviewScreen`): the real `CallBackdrop` and
   `CallSession` with a made-up call (`CallSample`), untouchable, so they can't drift from a real call
-  or reach one. `test/call_background_screen_test.dart` fails if anything in them calls Android.
+  or reach one. `test/call_background_screen_test.dart` fails if anything in them calls Android. They
+  are as big as on a call whatever Settings › Display size says, since the call screen's engine never
+  reads it (`DesignWidth.asOnCall`, `CallMiniature`). Preview grows out of its card and shrinks back
+  (`CardPageRoute`), drawn from one snapshot of the call while it moves.
 - **Reports**: `reportFailure` with a fixed name (`call_bg_*`, `photo_*`, `call_preview`,
   `settings_restore`) and a cause in our own words, never the error's text: files are named after
   contact ids. The kind, pattern, colour, blur, style, answer buttons and effects level go along as

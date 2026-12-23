@@ -144,6 +144,12 @@ void main() {
           await _settle(tester);
           await _settle(tester);
         });
+        await measure('background_grow', () async {
+          for (var i = 0; i < 3; i++) {
+            await tap(find.byType(PageView)); // the card, growing to the preview
+            await _back(tester);
+          }
+        });
         await measure('background_swipe', () async {
           for (final dx in const [300.0, 300.0, -300.0, -300.0, 300.0, 300.0]) {
             await tester.fling(find.byType(PageView), Offset(dx, 0), 1200);

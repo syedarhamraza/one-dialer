@@ -1364,6 +1364,45 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a contact\'s own answer buttons show on their calls only, and stay while it rings', (tester) async {
+    final repo = ContactsRepository.instance;
+    addTearDown(() {
+      repo.debugSetContacts([]);
+      CallBackgrounds.instance.newCall();
+    });
+    final balls = find.byType(SwipeUpButton);
+    CallBackgrounds.instance.useFolder('build/no_backgrounds');
+
+    Future<void> ring(String id, {String number = '5550100'}) async {
+      final data = call('ringing', id: id)..['number'] = number;
+      repo
+        ..forgetCallers()
+        ..debugSetContacts([
+          const DialerContact(id: '7', name: 'Alex Morgan', numbers: ['5550100'], labels: ['Mobile']),
+        ]);
+      CallBackgrounds.instance
+        ..newCall()
+        ..prepare(CallInfo.fromMap(data), null);
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
+      await emit(tester, [data]);
+    }
+
+    await open(tester, reduceMotion: true);
+    await ring('call-1');
+    expect(balls, findsNWidgets(2));
+
+    await DialerPrefs.instance.setContactAnswerStyle('7', 'one');
+    await CallBackgrounds.instance.refresh(); // changed while it rings
+    await tester.pump();
+    expect(balls, findsNWidgets(2));
+
+    await ring('call-2');
+    expect(balls, findsOneWidget);
+    expect(DialerPrefs.instance.answerStyle.value, 'two');
+    await ring('call-3', number: '5550199');
+    expect(balls, findsNWidgets(2));
+  });
+
   testWidgets('a reply selected after the ringing call changes cannot reject it', (tester) async {
     await open(tester, reduceMotion: true);
     await emit(tester, [call('ringing')]);

@@ -60,19 +60,18 @@ void main() {
         );
         expect(label.didExceedMaxLines, isFalse, reason: '$page, $where: ${label.text.toPlainText()}');
       }
-      // The buttons have the same gap between them as at the sides (on a tablet, at the sides of a phone's width).
+      // The buttons sit in the middle, the same gap between them, and more at the sides.
       if (size.height > 520 && size.width < 500 && find.byType(EditorTool).evaluate().isNotEmpty) {
         final circles = [
           for (final tool in find.byType(EditorTool).evaluate())
             tester.getRect(find.descendant(of: find.byWidget(tool.widget), matching: find.byType(CallGlass))),
         ]..sort((a, b) => a.left.compareTo(b.left));
-        final gaps = [
-          circles.first.left,
-          for (var i = 1; i < circles.length; i++) circles[i].left - circles[i - 1].right,
-          size.width - circles.last.right,
-        ];
+        final (left, right) = (circles.first.left, size.width - circles.last.right);
+        expect(left, closeTo(right, .5), reason: '$page, $where');
+        final gaps = [for (var i = 1; i < circles.length; i++) circles[i].left - circles[i - 1].right];
         for (final gap in gaps) {
           expect(gap, closeTo(gaps.first, .5), reason: '$page, $where: $gaps');
+          expect(gap, inExclusiveRange(16, left), reason: '$page, $where: $gaps, $left at the sides');
         }
       }
     }

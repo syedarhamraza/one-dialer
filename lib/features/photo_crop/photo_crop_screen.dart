@@ -55,8 +55,9 @@ class PhotoCropScreen extends StatefulWidget {
   /// What will sit on the photo where it's used, filling the frame; null marks a round avatar.
   final Widget? over;
 
-  /// Shows the framed part where it's used, before it's chosen. Only with [over].
-  final Future<void> Function(BuildContext context, Uint8List jpeg)? onPreview;
+  /// Shows the framed part where it's used, before it's chosen, out of the frame it's in here. Only
+  /// with [over].
+  final Future<void> Function(BuildContext context, Uint8List jpeg, Rect frame, double corner)? onPreview;
 
   @override
   State<PhotoCropScreen> createState() => _PhotoCropScreenState();
@@ -70,7 +71,7 @@ class _PhotoCropScreenState extends State<PhotoCropScreen> with SingleTickerProv
   final _view = ValueNotifier<CropView?>(null);
 
   /// The call frame's corners, as a share of its width.
-  static const _corner = .095;
+  static const _corner = .15;
 
   /// The most pixels to decode for the page itself; the framed part is cut from the whole photo.
   static const _shownPixels = 8000000;
@@ -365,16 +366,12 @@ class _PhotoCropScreenState extends State<PhotoCropScreen> with SingleTickerProv
             onDone: _ready ? _use : null,
             tools: [
               EditorTool(icon: const Icon(Icons.replay_rounded, size: 26), label: l10n.photoReset, onTap: _reset),
-              EditorTool(
-                icon: const Icon(Icons.refresh_rounded, size: 26),
-                label: l10n.photoRotate,
-                onTap: _rotate,
-              ),
+              EditorTool(icon: const Icon(Icons.refresh_rounded, size: 26), label: l10n.photoRotate, onTap: _rotate),
               if (widget.onPreview case final preview?)
                 EditorTool(
                   icon: const Icon(Icons.visibility_outlined, size: 26),
                   label: l10n.callBackgroundPreview,
-                  onTap: () => _cut((cut) => preview(context, cut.jpeg)),
+                  onTap: () => _cut((cut) => preview(context, cut.jpeg, frame, frame.width * _corner)),
                 ),
             ],
           ),

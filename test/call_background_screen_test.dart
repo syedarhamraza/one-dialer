@@ -324,7 +324,6 @@ void main() {
       await tester.drag(find.byType(PageView), const Offset(-280, 0));
       await BackgroundApp.settle(tester);
       expect(find.text('Gradient'), findsOneWidget);
-      expect(find.text('Buttons'), findsNothing); // it's for every call
       await apply(tester);
       expect(await saved('7'), 'gradient:haze,mint'); // starts from all calls'
 
@@ -343,6 +342,30 @@ void main() {
       await goTo(tester, 'Same as all calls');
       await apply(tester);
       expect(await saved('7'), isNull);
+    });
+
+    testWidgets('has their own answer buttons, and all calls\' again with Same as all calls', (tester) async {
+      final app = await start(tester);
+      final prefs = DialerPrefs.instance;
+      List<String> cards() => [
+        for (final scene in tester.widgetList<CallScene>(find.byType(CallScene, skipOffstage: false)))
+          scene.answerStyle,
+      ];
+      await open(tester, app, scope: '7');
+      await goTo(tester, 'Gradient');
+      await tap(tester, 'Buttons');
+      expect(cards().first, 'two'); // Same as all calls
+      expect(cards().skip(1), everyElement('one'));
+      expect(await prefs.contactAnswerStyle('7'), isNull); // not before Apply
+      await apply(tester);
+      expect((await prefs.contactAnswerStyle('7'), prefs.answerStyle.value), ('one', 'two'));
+
+      await reopen(tester);
+      expect(find.text('2 of 4'), findsOneWidget);
+      expect(cards().skip(1), everyElement('one'));
+      await goTo(tester, 'Same as all calls');
+      await apply(tester);
+      expect((await saved('7'), await prefs.contactAnswerStyle('7')), (null, null));
     });
 
     testWidgets('keeps all calls\' photo as their own copy', (tester) async {
@@ -430,6 +453,140 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     handle.dispose();
   });
+
+  testWidgets('a call looks the same size here at every Display size, as on a real call', (tester) async {
+    final app = await start(tester);
+    final size = DialerPrefs.instance.displaySize;
+    addTearDown(() => size.value = 1);
+    final name = find.text('Sana Malik');
+    (double, double)? card;
+    Rect? full;
+    for (final pages in [1.0, .9, 1.2]) {
+      size.value = pages;
+      await open(tester, app);
+      // As shares of the card, which is a little smaller where larger controls leave less room.
+      final screen = tester.getRect(find.byType(CallMiniature).first);
+      final small = tester.getRect(name.first);
+      final share = (small.width / screen.width, (small.top - screen.top) / screen.height);
+      double sharpness(Finder of) => MediaQuery.devicePixelRatioOf(tester.element(of));
+      final sharp = sharpness(name.first);
+      await preview(tester);
+      final large = tester.getRect(find.descendant(of: find.byType(CallPreviewScreen), matching: name));
+      card ??= share;
+      full ??= large;
+      expect(share.$1, closeTo(card.$1, .002), reason: 'the card at $pages');
+      expect(share.$2, closeTo(card.$2, .002), reason: 'the card at $pages');
+      expect((large.topLeft - full.topLeft).distance, lessThan(.5), reason: 'the preview at $pages');
+      expect((large.bottomRight - full.bottomRight).distance, lessThan(.5), reason: 'the preview at $pages');
+      // Else the preview would grow without the caller's photo, still being decoded at its size.
+      expect(sharpness(find.descendant(of: find.byType(CallPreviewScreen), matching: name)), closeTo(sharp, 1e-6));
+      // The card is the preview, small.
+      expect(share.$1, closeTo(large.width / 420, .002), reason: 'at $pages');
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('a tap on the card grows it to the preview, and closing shrinks it back', (tester) async {
+    final app = await start(tester);
+    await open(tester, app);
+    final card = tester.getRect(find.byType(CallMiniature).first);
+    final scene = find.descendant(of: find.byType(CallPreviewScreen), matching: find.byType(CallScene));
+    const screen = Rect.fromLTWH(0, 0, 420, 933);
+
+    /// How far the preview is from the card (0) to the screen (1), always over the card and in its shape.
+    double grown() {
+      final rect = tester.getRect(scene);
+      expect(rect.width / rect.height, closeTo(420 / 933, .001));
+      expect(rect.inflate(.5).contains(card.topLeft) && rect.inflate(.5).contains(card.bottomRight), isTrue);
+      return (rect.width - card.width) / (screen.width - card.width);
+    }
+
+    Future<List<double>> film({required bool opening}) async {
+      final seen = <double>[];
+      for (var i = 0; i < 40 && scene.evaluate().isNotEmpty; i++) {
+        seen.add(grown());
+        // One picture of the call, complete from the start: nothing fades in on it as it grows.
+        if (seen.last < .99 && seen.last > .01) {
+          final picture = find.descendant(of: find.byType(CallPreviewScreen), matching: find.byType(SnapshotWidget));
+          expect(tester.widget<SnapshotWidget>(picture).controller.allowSnapshotting, isTrue);
+          if (opening) expect(tester.widget<CallScene>(scene).still, isTrue);
+        }
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      return seen;
+    }
+
+    await tester.tapAt(card.center);
+    await tester.pump();
+    await tester.pump();
+    final opening = await film(opening: true);
+    expect(opening.first, closeTo(0, .01));
+    for (var i = 1; i < opening.length; i++) {
+      expect(opening[i], greaterThanOrEqualTo(opening[i - 1] - 1e-6), reason: 'it never goes back');
+    }
+    // Most of the way in a third of the time, then ever slower.
+    expect(opening[13], greaterThan(.75));
+    expect(tester.getRect(scene), screen);
+
+    await tester.tap(find.byTooltip('Close preview'));
+    await tester.pump();
+    final closing = await film(opening: false);
+    expect(closing.first, closeTo(1, .01));
+    expect(closing.last, closeTo(0, .02));
+    expect(find.byType(CallPreviewScreen), findsNothing);
+    expect(tester.getRect(find.byType(CallMiniature).first), card);
+  });
+
+  testWidgets('an empty Your photo asks for a photo instead of growing', (tester) async {
+    final app = await start(tester);
+    await open(tester, app);
+    await goTo(tester, 'Your photo');
+    await tester.tapAt(const Offset(210, 450));
+    await says(tester, 'Add a photo first');
+    expect(find.byType(CallPreviewScreen), findsNothing);
+  });
+
+  for (final photo in [false, true]) {
+    testWidgets('${photo ? 'photo' : 'gradient'} Effects hold still, and a pull down closes them', (tester) async {
+      final app = await start(tester);
+      await open(tester, app);
+      if (photo) {
+        await goTo(tester, 'Your photo');
+        await addPhoto(tester);
+      }
+      final sheet = find.byType(BottomSheet);
+      final title = find.descendant(of: sheet, matching: find.text('Effects'));
+      final effects = find.widgetWithText(EditorTool, 'Effects');
+      // From the bar at the top, and from the middle of the sheet.
+      for (final hold in ['bar', 'middle']) {
+        await tester.tap(effects);
+        await BackgroundApp.settle(tester);
+        final at = tester.getRect(sheet);
+        final from = hold == 'bar' ? Offset(at.center.dx, at.top + 12) : Offset(at.left + 8, at.center.dy);
+
+        // Up: nothing moves.
+        final (still, colour) = (tester.getTopLeft(title), find.text(photo ? 'Glow' : 'Colour'));
+        final below = tester.getTopLeft(colour);
+        final up = await tester.startGesture(from);
+        await up.moveBy(const Offset(0, -30));
+        await up.moveBy(const Offset(0, -60));
+        await tester.pump();
+        expect((tester.getTopLeft(title), tester.getTopLeft(colour)), (still, below), reason: hold);
+        await up.up();
+        await BackgroundApp.settle(tester);
+
+        // Down: it follows the finger, and goes.
+        final down = await tester.startGesture(from);
+        await down.moveBy(const Offset(0, 30));
+        await down.moveBy(Offset(0, at.height * .6));
+        await tester.pump();
+        expect(tester.getTopLeft(title).dy - still.dy, greaterThan(at.height * .5), reason: hold);
+        await down.up();
+        await BackgroundApp.settle(tester);
+        expect(sheet, findsNothing, reason: hold);
+      }
+    });
+  }
 
   /// How visible the buttons over the preview are.
   double shown(WidgetTester tester) => tester

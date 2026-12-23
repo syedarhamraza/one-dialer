@@ -99,20 +99,23 @@ Galaxy S25 (SM-S931U1), 120 Hz (8.33 ms budget), `PERF_ONLY` runs, median of thr
 | call_details | reduced | 6.9 / 13.6 / 41.6 | 17 |
 | call_details | off | 1.4 / 7.8 / 35.0 | 2 |
 
-The call background and the call screen (December 2026, Android 17, medians of three runs; build and raster p90, ms):
+The call background and the call screen (December 2026, Android 17; background_* from one run, call_screen_* medians of three; build and raster p90, ms):
 
 | Scenario | Full | Reduced | Off |
 |---|---|---|---|
-| background_open | 0.8 / 2.5 | 0.9 / 1.5 | 0.8 / 1.1 |
-| background_swipe (6 swipes) | 1.1 / 2.0 | 1.3 / 2.0 | 1.3 / 1.6 |
-| background_pattern (3 patterns, 3 colours) | 0.5 / 1.7 | 0.6 / 1.5 | 0.6 / 1.2 |
-| background_blur (dragged there and back) | 1.1 / 1.6 | 1.1 / 1.5 | 1.0 / 1.1 |
-| background_preview | 1.4 / 4.6 | 1.3 / 4.5 | 1.3 / 3.4 |
+| background_open | 1.1 / 1.9 | 1.4 / 1.5 | 1.2 / 1.1 |
+| background_grow (3 times to the preview and back) | 0.8 / 3.6 | 0.8 / 3.8 | 0.7 / 2.4 |
+| background_swipe (6 swipes) | 1.2 / 1.9 | 1.2 / 1.4 | 1.2 / 1.2 |
+| background_pattern (3 patterns, 3 colours) | 0.6 / 1.6 | 0.6 / 1.5 | 0.6 / 1.2 |
+| background_blur (dragged there and back) | 1.1 / 1.7 | 1.1 / 1.5 | 1.1 / 1.2 |
+| background_preview | 1.3 / 2.7 | 1.3 / 2.8 | 1.3 / 2.0 |
 | call_screen_gradient | 3.0 / 1.5 | 3.0 / 1.2 | 3.2 / 1.2 |
 | call_screen_photo | 3.1 / 1.4 | 3.2 / 1.2 | 3.1 / 1.2 |
 | call_screen_soft_photo | 3.3 / 1.4 | 3.2 / 1.2 | 3.2 / 1.1 |
 
-Swiping the cards (one run, about 870 frames a level) draws none over budget (slowest build 6.7 ms, raster 8.1 ms), the buttons below moving over included. Its p90 never showed the stutter it first had: 8-12 ms builds only as a swipe started, passed a card and ended, because each rebuilt three whole call screens. Each card now keeps its call screen while it shows the same (`_scene` in `call_background_screen.dart`). Look at `max` and the janky counts too, not just p90.
+Swiping the cards (one run, about 870 frames a level) draws none over budget (slowest build 6.7 ms, raster 6.3 ms), the buttons below moving over included. Its p90 never showed the stutter it first had: 8-12 ms builds only as a swipe started, passed a card and ended, because each rebuilt three whole call screens. Each card now keeps its call screen while it shows the same (`_scene` in `call_background_screen.dart`). Look at `max` and the janky counts too, not just p90.
+
+Growing a card to the preview and back leaves 3-4 of 642 frames over budget (at most 9.4 ms): the one that takes the call's snapshot, and the one that lands. It was 26, up to 24 ms, while the route was opaque (the page below had to be drawn again as it started to shrink) and melted into the card with an `Opacity` as big as the screen (a new layer that size); `CardPageRoute` stays see-through and fades the snapshot's own paint instead.
 
 The call screen's are the same as before backgrounds were rebuilt. Its fades once were small pictures made for each step of the dial pad's morph: that alone took raster p90 from 1.4 to 2.2 ms.
 

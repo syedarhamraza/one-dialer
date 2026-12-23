@@ -6,8 +6,10 @@ import '../../core/crash_reporting.dart';
 import '../../core/haptics/haptics.dart';
 import '../../core/prefs/dialer_prefs.dart';
 import '../../l10n/l10n.dart';
+import '../../theme/one_ui_scroll.dart';
 import '../../theme/one_ui_theme.dart';
 import '../../widgets/editor_chrome.dart';
+import '../../widgets/rise_route.dart';
 import '../../widgets/round_header_controls.dart';
 import '../in_call/call_pictures.dart';
 import '../in_call/call_sample.dart';
@@ -29,11 +31,19 @@ class CallPreviewScreen extends StatefulWidget {
   final bool photoFills;
   final String answerStyle;
 
-  static Future<void> open(BuildContext context, CallPreviewScreen preview) {
+  /// Opens [preview] out of the [card] that shows it small, with corners of [corner].
+  static Future<void> open(
+    BuildContext context,
+    CallPreviewScreen preview, {
+    required Rect card,
+    required double corner,
+  }) {
     reportStep('call_preview');
     return Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      CardPageRoute<void>(
         settings: const RouteSettings(name: 'call_preview'),
+        from: card,
+        corner: corner,
         builder: (_) => preview,
       ),
     );
@@ -45,6 +55,47 @@ class CallPreviewScreen extends StatefulWidget {
 
 class _CallPreviewScreenState extends State<CallPreviewScreen> {
   bool _onCall = false, _controls = true;
+
+  /// Fully open once: until then nothing moves on it, as on the card it grows from.
+  bool _open = false;
+
+  /// While the page grows or shrinks the call is one picture of itself.
+  final _picture = SnapshotController(allowSnapshotting: true);
+  Animation<double>? _route;
+
+  /// The buttons over the call come last and go first.
+  CurvedAnimation? _buttons;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context)?.animation;
+    if (route == null || route == _route) return;
+    _route?.removeStatusListener(_moved);
+    _buttons?.dispose();
+    _route = route..addStatusListener(_moved);
+    _buttons = CurvedAnimation(
+      parent: route,
+      curve: const Interval(.4, .8, curve: Curves.easeOut),
+      reverseCurve: const Interval(.8, 1),
+    );
+    _moved(route.status);
+  }
+
+  void _moved(AnimationStatus status) {
+    // Offstage for its first frame, a route says it's open already.
+    final open = status == AnimationStatus.completed && !(ModalRoute.of(context)?.offstage ?? false);
+    _picture.allowSnapshotting = !open;
+    if (open && !_open) setState(() => _open = true);
+  }
+
+  @override
+  void dispose() {
+    _route?.removeStatusListener(_moved);
+    _buttons?.dispose();
+    _picture.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -99,20 +150,39 @@ class _CallPreviewScreenState extends State<CallPreviewScreen> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
+  Widget _call(BuildContext context) {
     final media = MediaQuery.of(context);
     // Where the call screen has no gap above the caller, the buttons need one.
     final low = media.size.height - media.padding.vertical < 700 || media.size.width > media.size.height;
     final lowered = media.padding.copyWith(top: media.padding.top + (low ? 52 : 0));
+    return MediaQuery(
+      data: media.copyWith(padding: lowered, viewPadding: lowered),
+      child: ValueListenableBuilder(
+        valueListenable: DialerPrefs.instance.callAnimations,
+        builder: (context, moves, _) => CallScene(
+          look: widget.look,
+          caller: widget.caller,
+          photoFills: widget.photoFills,
+          answerStyle: widget.answerStyle,
+          onCall: _onCall,
+          still: !moves || !_open,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final media = MediaQuery.of(context);
     void toggle() => setState(() => _controls = !_controls);
     return Theme(
       data: OneUITheme.darkTheme,
       child: AnnotatedRegion(
         value: SystemUiOverlayStyle.light,
         child: Scaffold(
-          backgroundColor: Colors.black,
+          // The call covers all of it, and melts into its card.
+          backgroundColor: Colors.transparent,
           // The call screen is left to right in every language; so are the buttons over it.
           body: Directionality(
             textDirection: TextDirection.ltr,
@@ -131,19 +201,11 @@ class _CallPreviewScreenState extends State<CallPreviewScreen> {
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: toggle,
-                      child: MediaQuery(
-                        data: media.copyWith(padding: lowered, viewPadding: lowered),
-                        child: ValueListenableBuilder(
-                          valueListenable: DialerPrefs.instance.callAnimations,
-                          builder: (context, moves, _) => CallScene(
-                            look: widget.look,
-                            caller: widget.caller,
-                            photoFills: widget.photoFills,
-                            answerStyle: widget.answerStyle,
-                            onCall: _onCall,
-                            still: !moves,
-                          ),
-                        ),
+                      child: SnapshotWidget(
+                        controller: _picture,
+                        painter: (ModalRoute.of(context)! as CardPageRoute<void>).picture,
+                        mode: SnapshotMode.permissive,
+                        child: DesignWidth.asOnCall(context, Builder(builder: _call)),
                       ),
                     ),
                   ),
@@ -156,37 +218,40 @@ class _CallPreviewScreenState extends State<CallPreviewScreen> {
                       child: AnimatedOpacity(
                         opacity: _controls ? 1 : 0,
                         duration: media.disableAnimations ? Duration.zero : const Duration(milliseconds: 220),
-                        child: HeaderScaled(
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              _round(
-                                const Icon(Icons.close_rounded, size: 26),
-                                l10n.previewClose,
-                                () => Navigator.of(context).maybePop(),
-                              ),
-                              Flexible(
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: DecoratedBox(
-                                      decoration: const ShapeDecoration(color: _glass, shape: StadiumBorder()),
-                                      child: FilterTabs(
-                                        bare: true,
-                                        labels: [l10n.logIncoming, l10n.previewOnCall],
-                                        index: _onCall ? 1 : 0,
-                                        tabWidth: 108,
-                                        thumb: const Color(0xFFF2F2F4),
-                                        onThumb: Colors.black,
-                                        onChanged: (i) => setState(() => _onCall = i == 1),
+                        child: FadeTransition(
+                          opacity: _buttons ?? kAlwaysCompleteAnimation,
+                          child: HeaderScaled(
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                _round(
+                                  const Icon(Icons.close_rounded, size: 26),
+                                  l10n.previewClose,
+                                  () => Navigator.of(context).maybePop(),
+                                ),
+                                Flexible(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: DecoratedBox(
+                                        decoration: const ShapeDecoration(color: _glass, shape: StadiumBorder()),
+                                        child: FilterTabs(
+                                          bare: true,
+                                          labels: [l10n.logIncoming, l10n.previewOnCall],
+                                          index: _onCall ? 1 : 0,
+                                          tabWidth: 108,
+                                          thumb: const Color(0xFFF2F2F4),
+                                          onThumb: Colors.black,
+                                          onChanged: (i) => setState(() => _onCall = i == 1),
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
-                              ),
-                              _round(const EffectsGlyph(), l10n.callScreenEffects, _chooseEffects),
-                            ],
+                                _round(const EffectsGlyph(), l10n.callScreenEffects, _chooseEffects),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -228,6 +293,7 @@ class _EffectsMenu extends StatelessWidget {
         shape: const SquircleBorder(borderRadius: BorderRadius.all(Radius.circular(28))),
         clipBehavior: Clip.antiAlias,
         child: SingleChildScrollView(
+          physics: const HoldStillScrollPhysics(),
           padding: const EdgeInsets.all(8),
           child: ValueListenableBuilder(
             valueListenable: DialerPrefs.instance.callEffects,

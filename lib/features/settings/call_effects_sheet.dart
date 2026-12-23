@@ -5,8 +5,10 @@ import 'package:flutter/material.dart';
 import '../../app/layout.dart';
 import '../../core/haptics/haptics.dart';
 import '../../l10n/l10n.dart';
+import '../../theme/one_ui_scroll.dart';
 import '../../theme/one_ui_theme.dart';
 import '../../widgets/editor_chrome.dart';
+import '../../widgets/rise_route.dart';
 import '../../widgets/round_header_controls.dart';
 import '../../widgets/step_slider.dart';
 import '../in_call/call_background.dart';
@@ -28,6 +30,13 @@ Future<void> showCallEffects(
   // The card stays as bright as it is while its effects change.
   barrierColor: Colors.transparent,
   constraints: const BoxConstraints(maxWidth: 520),
+  // Up quickly, then slowing until it's open.
+  sheetAnimationStyle: AnimationStyle(
+    curve: kGrow,
+    duration: const Duration(milliseconds: 600),
+    reverseCurve: kSheetDrop.flipped,
+    reverseDuration: const Duration(milliseconds: 260),
+  ),
   builder: (sheet) => SettingsDirection.wrap(
     sheet,
     ModalRoute.of(sheet),
@@ -103,33 +112,40 @@ class _EffectsSheetState extends State<_EffectsSheet> {
         constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .7),
         child: SafeArea(
           top: false,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SizedBox(height: 10),
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 5,
-                    decoration: ShapeDecoration(color: palette.controls, shape: const StadiumBorder()),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 10),
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 5,
+                  decoration: ShapeDecoration(color: palette.controls, shape: const StadiumBorder()),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Semantics(
+                header: true,
+                child: Text(
+                  l10n.callBackgroundEffects,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: palette.textPrimary),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Flexible(
+                child: SingleChildScrollView(
+                  // Holds still where it all fits, so a pull anywhere takes the sheet down.
+                  physics: const HoldStillScrollPhysics(),
+                  padding: const EdgeInsets.only(bottom: 28),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: _now.kind == BackgroundKind.gradient ? _gradient(context) : _photo(context),
                   ),
                 ),
-                const SizedBox(height: 16),
-                Semantics(
-                  header: true,
-                  child: Text(
-                    l10n.callBackgroundEffects,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: palette.textPrimary),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                ...(_now.kind == BackgroundKind.gradient ? _gradient(context) : _photo(context)),
-                const SizedBox(height: 10),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -282,7 +298,7 @@ class _Choice extends StatelessWidget {
                 position: DecorationPosition.foreground,
                 decoration: ShapeDecoration(
                   shape: SquircleBorder(
-                    side: BorderSide(color: selected ? editorBlue : Colors.transparent, width: 2.5),
+                    side: BorderSide(color: selected ? Colors.white : Colors.transparent, width: 3),
                     borderRadius: BorderRadius.circular(24),
                   ),
                 ),

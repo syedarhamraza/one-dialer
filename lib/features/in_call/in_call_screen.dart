@@ -292,7 +292,7 @@ class _CallSessionState extends State<CallSession> with TickerProviderStateMixin
     setState(() {
       _ball = ball;
       _lift = lift;
-      _oneButton = DialerPrefs.instance.answerStyle.value == 'one';
+      _oneButton = CallBackgrounds.instance.answerStyle(call.id) == 'one';
     });
     // The ball takes its time to spring into End, longest for the 1-button swiped up, from furthest away.
     _fly.duration = Duration(

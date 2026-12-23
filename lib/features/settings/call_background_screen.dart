@@ -74,6 +74,9 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
   int _index = 0;
   String _answerStyle = DialerPrefs.instance.answerStyle.value;
 
+  /// Same as all calls means their answer buttons too.
+  String _buttonsOf(BackgroundKind? kind) => kind == null ? DialerPrefs.instance.answerStyle.value : _answerStyle;
+
   SampleCaller? _caller;
   List<Color>? _tones;
 
@@ -86,6 +89,9 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
   Timer? _named;
 
   PageController? _pages;
+
+  /// Where the middle card is on the page, which Preview grows out of.
+  Rect _middle = Rect.zero;
 
   /// Each card's caller's lines, for the note under them.
   late final _links = [for (final _ in _cards) LayerLink()];
@@ -138,6 +144,7 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
     setState(() {
       _caller = caller;
       _tones = tones;
+      _answerStyle = _backgrounds.buttons(widget.scope) ?? _answerStyle;
       _show(_backgrounds.stored(widget.scope));
     });
   }
@@ -233,16 +240,30 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
     await showCallEffects(context, background: _chosen!, lookOf: _lookOf, onChanged: _change);
   }
 
+  /// Grows the middle card to the whole screen.
   void _preview() {
-    if (_caller == null || !_onTop || !_hasPhoto()) return;
+    if (_caller == null || !_onTop || _applying || !_hasPhoto()) return;
     Haptics.tap();
-    _previewOf(context, _lookOf(_chosen!, saved: _kind == null), fills: _fills(_chosen));
+    _previewOf(
+      context,
+      _lookOf(_chosen!, saved: _kind == null),
+      _middle,
+      _cornerOf(_middle.width),
+      fills: _fills(_chosen),
+    );
   }
 
-  Future<void> _previewOf(BuildContext context, CallLook look, {bool fills = false}) => CallPreviewScreen.open(
-    context,
-    CallPreviewScreen(look: look, caller: _caller!, photoFills: fills, answerStyle: _answerStyle),
-  );
+  Future<void> _previewOf(BuildContext context, CallLook look, Rect card, double corner, {bool fills = false}) async {
+    // Read first: it grows as one picture. A card's is there already.
+    await CallPictures.instance.load(look);
+    if (!context.mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    await CallPreviewScreen.open(
+      context,
+      CallPreviewScreen(look: look, caller: _caller!, photoFills: fills, answerStyle: _buttonsOf(_kind)),
+      card: card,
+      corner: corner,
+    );
+  }
 
   // --- Your photo --------------------------------------------------------------
 
@@ -305,9 +326,11 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
               still: true,
             ),
           ),
-          onPreview: (context, jpeg) => _previewOf(
+          onPreview: (context, jpeg, frame, corner) => _previewOf(
             context,
             CallLook(_lookOf(effects).gradient, photo: MemoryImage(jpeg), blur: effects.blur, style: effects.style),
+            frame,
+            corner,
           ),
         ),
       ),
@@ -364,7 +387,10 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
         photo: own ? _photo : _backgrounds.kept(widget.scope),
         framed: own ? _framed : null,
       );
-      if (_all && _answerStyle != DialerPrefs.instance.answerStyle.value) {
+      final changed = _buttonsOf(_kind) != DialerPrefs.instance.answerStyle.value;
+      if (!_all) {
+        await _backgrounds.saveButtons(widget.scope, changed ? _answerStyle : null);
+      } else if (changed) {
         await DialerPrefs.instance.setAnswerStyle(_answerStyle);
       }
       Haptics.confirm();
@@ -416,11 +442,12 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
                 final room = EditorChrome.room(context, box.biggest);
                 final aspect = CallMiniature.screenOf(context).aspectRatio;
                 // The neighbours peek in at the sides.
-                final card = Size.fromWidth(math.min(room.height * aspect, room.width * .755));
-                final corner = _cornerFits(context, card.width);
+                final width = math.min(room.height * aspect, room.width * .71);
+                final corner = _cornerFits(context, width);
+                _middle = Rect.fromCenter(center: room.center, width: width, height: width / aspect);
                 return Stack(
                   children: [
-                    if (_caller != null) _pageView(room, Size(card.width, card.width / aspect), corner),
+                    if (_caller != null) _pageView(room, _middle.size, corner),
                     Positioned.fill(
                       child: EditorChrome(
                         cancel: l10n.cancel,
@@ -484,12 +511,12 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
       shown: _kind == BackgroundKind.photo && _photo != null,
       onTap: _resize,
     ),
-    if (_all)
-      EditorTool(
-        icon: AnswerButtonsGlyph(one: _answerStyle == 'one'),
-        label: l10n.callBackgroundButtons,
-        onTap: _toggleButtons,
-      ),
+    EditorTool(
+      icon: AnswerButtonsGlyph(one: _answerStyle == 'one'),
+      label: l10n.callBackgroundButtons,
+      shown: _kind != null,
+      onTap: _toggleButtons,
+    ),
     EditorTool(icon: const EffectsGlyph(), label: l10n.callBackgroundEffects, shown: _kind != null, onTap: _effects),
     EditorTool(
       icon: const Icon(Icons.visibility_outlined, size: 26),
@@ -506,8 +533,11 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
     final padding = CallMiniature.paddingOf(context);
     // The call screen's own gap above the caller (`in_call_screen.dart`).
     final gap = screen.height - padding.vertical < 700 ? 24 : 78;
-    return (padding.top + gap) * width / screen.width >= 56;
+    return (padding.top + gap) * width / screen.width >= 60;
   }
+
+  /// A card's corners, as round as an iPhone's screen.
+  static double _cornerOf(double width) => width * .15;
 
   static const _gap = 22.0;
 
@@ -540,18 +570,19 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
     final previews = corner && middle && _chosen != null;
     final shape = SquircleBorder(
       side: const BorderSide(color: Color(0x33FFFFFF)),
-      borderRadius: BorderRadius.circular(width * .095),
+      borderRadius: BorderRadius.circular(_cornerOf(width)),
     );
-    void choose() => _goTo(index);
+    void choose() => middle ? _preview() : _goTo(index);
     final scene = Semantics(
       container: true,
-      button: !middle,
+      button: true,
       selected: middle,
       label: _nameOf(l10n, kind),
-      onTap: middle ? null : choose,
+      onTapHint: middle ? l10n.callBackgroundPreview : null,
+      onTap: choose,
       child: GestureDetector(
         excludeFromSemantics: true,
-        onTap: middle ? null : choose,
+        onTap: choose,
         child: DecoratedBox(
           position: DecorationPosition.foreground,
           decoration: ShapeDecoration(shape: shape),
@@ -569,8 +600,8 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
         if (_noPhoto(kind)) Positioned(left: 0, top: 0, child: _noPhotoNote(l10n, _links[index])),
         // On the right in every language: the call screen isn't mirrored.
         Positioned(
-          right: 6,
-          top: 6,
+          right: 10,
+          top: 10,
           child: IgnorePointer(
             ignoring: !previews,
             child: AnimatedSwitcher(
@@ -595,7 +626,7 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
             ),
           ),
         ),
-        if (middle && _naming)
+        if (middle && _naming && kind != null)
           Positioned(
             left: 8,
             right: 8,
@@ -628,14 +659,15 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
     final background = _of(_cards[index]);
     final look = background == null ? null : _lookOf(background, saved: _cards[index] == null);
     final fills = _fills(background);
-    final shows = (look, _caller, fills, _answerStyle);
+    final buttons = _buttonsOf(_cards[index]);
+    final shows = (look, _caller, fills, buttons);
     if (_scenes[index] case (final shown, final scene) when shown == shows) return scene;
     final scene = CallMiniature(
       child: CallScene(
         look: look,
         caller: _caller!,
         photoFills: fills,
-        answerStyle: _answerStyle,
+        answerStyle: buttons,
         still: true,
         link: _noPhoto(_cards[index]) ? _links[index] : null,
       ),

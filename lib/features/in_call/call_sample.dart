@@ -180,21 +180,34 @@ class CallMiniature extends StatelessWidget {
 
   /// The phone's own screen, upright, in design dp: a split window shows calls full screen all the same.
   static Size screenOf(BuildContext context) {
+    final screen = _screen(context);
+    // No screen at all (a window still opening): the design's own.
+    return screen.isEmpty ? CallGradient.size : screen / _scaleOf(screen);
+  }
+
+  static Size _screen(BuildContext context) {
     final view = View.of(context);
     final (pixels, ratio) = view.display.size.isEmpty
         ? (view.physicalSize, view.devicePixelRatio)
         : (view.display.size, view.display.devicePixelRatio);
-    final screen = Size(pixels.shortestSide, pixels.longestSide) / ratio;
-    // No screen at all (a window still opening): the design's own.
-    if (screen.isEmpty) return CallGradient.size;
-    return screen / DesignWidth.scaleOf(screen, DialerPrefs.instance.displaySize.value);
+    return Size(pixels.shortestSide, pixels.longestSide) / ratio;
+  }
+
+  /// Settings' Display size is for the pages: the call screen has its own app, which never reads it.
+  static double _scaleOf(Size screen) => DesignWidth.scaleOf(screen, 1);
+
+  /// How many of the call screen's dp a page's dp is.
+  static double _perPage(BuildContext context) {
+    final view = View.of(context);
+    final window = view.physicalSize / view.devicePixelRatio;
+    return DesignWidth.scaleOf(window, DialerPrefs.instance.displaySize.value) / _scaleOf(_screen(context));
   }
 
   /// The bars of that screen, in design dp.
   static EdgeInsets paddingOf(BuildContext context) {
     final media = MediaQuery.of(context);
-    final upright = media.size.height > media.size.width;
-    return EdgeInsets.only(top: upright ? media.padding.top : 32, bottom: upright ? media.padding.bottom : 16);
+    if (media.size.width >= media.size.height) return const EdgeInsets.only(top: 32, bottom: 16);
+    return EdgeInsets.only(top: media.padding.top, bottom: media.padding.bottom) * _perPage(context);
   }
 
   @override
@@ -208,7 +221,14 @@ class CallMiniature extends StatelessWidget {
         child: SizedBox.fromSize(
           size: size,
           child: MediaQuery(
-            data: media.copyWith(size: size, padding: padding, viewPadding: padding, viewInsets: EdgeInsets.zero),
+            data: media.copyWith(
+              size: size,
+              // As on the call, so the preview finds the caller's photo already decoded at its size.
+              devicePixelRatio: media.devicePixelRatio / _perPage(context),
+              padding: padding,
+              viewPadding: padding,
+              viewInsets: EdgeInsets.zero,
+            ),
             child: child,
           ),
         ),

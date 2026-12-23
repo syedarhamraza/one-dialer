@@ -132,7 +132,7 @@ void main() {
                             max: max,
                             start: start,
                             over: const Placeholder(),
-                            onPreview: (_, jpeg) async => previewed.add(jpeg),
+                            onPreview: (_, jpeg, _, _) async => previewed.add(jpeg),
                           ),
                         ),
                       ))?.jpeg
@@ -297,15 +297,7 @@ void main() {
   ]) {
     testWidgets('fits: $name', (tester) async {
       phone(tester, size);
-      await open(
-        tester,
-        aspect: 9 / 20,
-        max: 2400,
-        call: true,
-        locale: locale,
-        text: 2,
-        direction: direction,
-      );
+      await open(tester, aspect: 9 / 20, max: 2400, call: true, locale: locale, text: 2, direction: direction);
       expect(tester.takeException(), isNull);
       await tester.tap(find.text(lookupAppLocalizations(locale).done));
       await settle(tester);
