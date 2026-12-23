@@ -145,8 +145,8 @@ class FilterTabs extends StatefulWidget {
       widest = math.max(widest, painter.width);
       painter.dispose();
     }
-    // Four tabs (Recordings) still fit across the screen.
-    final most = math.min(120.0, (MediaQuery.sizeOf(context).width - 48) / labels.length);
+    // Four tabs (Recordings) still fit across the screen; one that has no size yet mustn't make them negative.
+    final most = ((MediaQuery.sizeOf(context).width - 48) / labels.length).clamp(_FilterTabsState._height, 120.0);
     return (widest + 20).clamp(math.min(_FilterTabsState._minTabWidth, most), most).floorToDouble();
   }
 
