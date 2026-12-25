@@ -16,12 +16,8 @@ class StepSlider extends StatefulWidget {
     required this.labels,
     required this.onChanged,
     required this.onChangeEnd,
-    this.accent,
     this.target = _StepSliderState._held,
   });
-
-  /// The filled part, instead of the theme's accent.
-  final Color? accent;
 
   /// How tall the touch area is around the bar.
   final double target;
@@ -182,7 +178,7 @@ class _StepSliderState extends State<StepSlider> with TickerProviderStateMixin {
                     steps: labels.length,
                     height: _rest + (_held - _rest) * Curves.easeOut.transform(_press.value),
                     track: palette.controls,
-                    fill: widget.accent ?? palette.accent,
+                    fill: palette.accent,
                     dot: palette.textSecondary.withValues(alpha: .5),
                   ),
                 ),

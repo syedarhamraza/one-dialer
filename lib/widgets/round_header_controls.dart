@@ -43,35 +43,30 @@ class RoundIconButton extends StatelessWidget {
 
 /// A header's text button (Cancel, Done) as a plain call-glass pill; dimmed without [onTap].
 class HeaderTextPill extends StatelessWidget {
-  const HeaderTextPill({super.key, required this.label, required this.onTap, this.fill});
+  const HeaderTextPill({super.key, required this.label, required this.onTap, this.lit = false});
 
   final String label;
   final VoidCallback? onTap;
 
-  /// A solid pill in this colour instead, for the page's main action.
-  final Color? fill;
+  /// A lit green pill instead ([LitButton]), for the page's main action.
+  final bool lit;
 
   @override
   Widget build(BuildContext context) {
     final button = _button(context);
-    return fill == null
-        ? CallGlass(radius: 24, child: button)
-        : PressGlow(
-            radius: 999,
-            child: DecoratedBox(
-              decoration: ShapeDecoration(
-                color: onTap == null ? fill!.withValues(alpha: .4) : fill,
-                shape: const StadiumBorder(),
-              ),
-              child: button,
-            ),
-          );
+    if (!lit) return CallGlass(radius: 24, child: button);
+    final green = context.palette.green;
+    return LitButton(
+      color: onTap == null ? Color.lerp(Colors.black, green, .4)! : green,
+      shape: const StadiumBorder(),
+      child: button,
+    );
   }
 
   Widget _button(BuildContext context) => TextButton(
     onPressed: onTap,
     style: TextButton.styleFrom(
-      foregroundColor: fill == null ? context.palette.textPrimary : Colors.white,
+      foregroundColor: lit ? Colors.white : context.palette.textPrimary,
       disabledForegroundColor: context.palette.textTertiary,
       minimumSize: const Size(0, 48),
       padding: const EdgeInsets.symmetric(horizontal: 20),

@@ -10,6 +10,7 @@ import 'package:dialer/features/settings/call_background_screen.dart';
 import 'package:dialer/features/settings/call_preview_screen.dart';
 import 'package:dialer/widgets/call_glass.dart';
 import 'package:dialer/widgets/editor_chrome.dart';
+import 'package:dialer/widgets/press_glow.dart';
 import 'package:dialer/widgets/round_header_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -167,6 +168,21 @@ void main() {
     expect(again.file, isNot(first.file));
     expect(files(app), [again.file, again.file]);
     expect(File('${app.dir.path}/call_bg_full/${again.file}').readAsBytesSync(), photo);
+  });
+
+  testWidgets('Preview opens from its glass and from the ring around it, and Apply is the lit button', (tester) async {
+    await open(tester, await start(tester));
+    expect(find.widgetWithText(LitButton, 'Apply'), findsOneWidget);
+    expect(find.widgetWithText(LitButton, 'Cancel'), findsNothing);
+    final eye = tester.getCenter(find.byTooltip('Preview'));
+    for (final off in [Offset.zero, const Offset(-22, 0)]) {
+      await tester.tapAt(eye + off);
+      await BackgroundApp.settle(tester);
+      expect(find.byType(CallPreviewScreen), findsOneWidget, reason: '$off');
+      await tester.tap(find.byTooltip('Close preview'));
+      await BackgroundApp.settle(tester);
+      expect(find.byType(CallPreviewScreen), findsNothing);
+    }
   });
 
   testWidgets('the photo button is there on Your photo only, and shows the photo once there is one', (tester) async {

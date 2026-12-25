@@ -8,9 +8,6 @@ import '../theme/one_ui_theme.dart';
 import 'call_glass.dart';
 import 'round_header_controls.dart';
 
-/// The blue of a photo editor's main action and selection, as in ColorOS's own editors.
-const editorBlue = Color(0xFF2F6FED);
-
 /// A full-screen editor's controls (Call background, Move and scale) over whatever it edits:
 /// Cancel, the title and the main action at the top, round tools at the bottom, or down the right
 /// side when the window is short.
@@ -76,7 +73,7 @@ class EditorChrome extends StatelessWidget {
                     Expanded(
                       child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: title),
                     ),
-                    HeaderTextPill(label: done, onTap: onDone, fill: editorBlue),
+                    HeaderTextPill(label: done, onTap: onDone, lit: true),
                   ],
                 ),
               ),

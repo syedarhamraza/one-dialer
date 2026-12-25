@@ -7,7 +7,6 @@ import '../../core/haptics/haptics.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/one_ui_scroll.dart';
 import '../../theme/one_ui_theme.dart';
-import '../../widgets/editor_chrome.dart';
 import '../../widgets/rise_route.dart';
 import '../../widgets/round_header_controls.dart';
 import '../../widgets/step_slider.dart';
@@ -224,7 +223,6 @@ class _EffectsSheetState extends State<_EffectsSheet> {
           child: StepSlider(
             value: _now.blur,
             labels: [for (var step = 0; step < CallPhoto.sigma.length; step++) '$step'],
-            accent: editorBlue,
             target: 48,
             onChanged: (step) => _set(_now.copyWith(blur: step)),
             onChangeEnd: (_) {},

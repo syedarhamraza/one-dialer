@@ -12,6 +12,7 @@ import '../../core/prefs/dialer_prefs.dart';
 import '../../core/telecom/telecom_bridge.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/one_ui_theme.dart';
+import '../../widgets/call_glass.dart';
 import '../../widgets/editor_chrome.dart';
 import '../../widgets/one_ui_toast.dart';
 import '../in_call/call_backdrop.dart';
@@ -612,7 +613,6 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
                       onPressed: _preview,
                       // 40 dp to see, 48 to touch.
                       style: IconButton.styleFrom(
-                        backgroundColor: const Color(0xB3161618),
                         foregroundColor: Colors.white,
                         fixedSize: const Size.square(40),
                         minimumSize: const Size.square(40),
@@ -620,7 +620,21 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
                         tapTargetSize: MaterialTapTargetSize.padded,
                         visualDensity: VisualDensity.standard,
                       ),
-                      icon: const Icon(Icons.visibility_outlined, size: 22),
+                      icon: ExcludeSemantics(
+                        child: CallGlass(
+                          blur: false,
+                          under: const Color(0xB3161618),
+                          // Again inside the glass, whose press would take the tap.
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: _preview,
+                            child: const SizedBox.square(
+                              dimension: 40,
+                              child: Icon(Icons.visibility_outlined, size: 22),
+                            ),
+                          ),
+                        ),
+                      ),
                     )
                   : null,
             ),
