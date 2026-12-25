@@ -238,21 +238,24 @@ class CallPhoto {
         paint.imageFilter = ui.ImageFilter.blur(sigmaX: soft, sigmaY: soft, tileMode: TileMode.clamp);
       }
       if (matrix != null) paint.colorFilter = ColorFilter.matrix(matrix);
-      canvas.saveLayer(rect, paint);
+      final glow = style == PhotoStyle.glow;
+      // Inverted for the light on it, see [unlit].
+      if (glow) canvas.saveLayer(rect, Paint()..invertColors = true);
+      canvas.saveLayer(rect, paint..invertColors = glow);
       // A little larger, so a blurred edge never shows.
       final grow = 1 + blur * .03;
       _draw(canvas, source, Rect.fromCenter(center: rect.center, width: size.width * grow, height: size.height * grow));
       canvas.restore();
-      if (style == PhotoStyle.glow) {
+      if (glow) {
         final shown = CallGradient.size / scale;
         canvas.drawRect(
           rect,
           Paint()
-            ..blendMode = BlendMode.screen
+            ..blendMode = BlendMode.modulate
             ..shader = ui.Gradient.radial(
               Offset.zero,
               1,
-              [for (final (colour, _) in _glowLight) colour],
+              [for (final (colour, _) in _glowLight) unlit(colour)],
               [for (final (_, stop) in _glowLight) stop],
               TileMode.clamp,
               (Matrix4.translationValues(
@@ -262,6 +265,7 @@ class CallPhoto {
               )..scaleByDouble(shown.width * .9, shown.height * .46, 1, 1)).storage,
             ),
         );
+        canvas.restore();
       }
     });
     source.dispose();

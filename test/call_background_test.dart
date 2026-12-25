@@ -154,6 +154,16 @@ void main() {
     expect(grey.map((c) => HSLColor.fromColor(c).saturation), everyElement(lessThan(.01)));
   });
 
+  test("a light multiplied into an inverted picture is BlendMode.screen's", () {
+    const under = Color(0xFF406080), light = Color.from(alpha: .62, red: 1, green: .77, blue: .51);
+    double screened(double under, double light) => under + light * .62 - under * light * .62;
+    final left = unlit(light);
+    expect(1 - (1 - under.r) * left.r, closeTo(screened(under.r, light.r), 1e-6));
+    expect(1 - (1 - under.g) * left.g, closeTo(screened(under.g, light.g), 1e-6));
+    expect(1 - (1 - under.b) * left.b, closeTo(screened(under.b, light.b), 1e-6));
+    expect(unlit(light.withValues(alpha: 0)), const Color(0xFFFFFFFF), reason: 'no light changes nothing');
+  });
+
   test("a photo tints the call as far as it has colour", () {
     const grey = [140, 138, 136], black = [6, 5, 5], orange = [240, 120, 30];
 

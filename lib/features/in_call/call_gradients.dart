@@ -323,6 +323,11 @@ class CallPalette {
   };
 }
 
+/// What a light of colour [c] leaves of an inverted picture. Multiplied into one, lights add up as
+/// `BlendMode.screen` would have them. That blend itself drew a thin line from corner to corner: Impeller
+/// reads the picture back for it, and does so twice where a rectangle's two triangles meet.
+Color unlit(Color c) => Color.from(alpha: 1, red: 1 - c.r * c.a, green: 1 - c.g * c.a, blue: 1 - c.b * c.a);
+
 /// A finished gradient background: a still picture, painted once (see `CallPictures`).
 @immutable
 class CallGradient {
@@ -413,19 +418,22 @@ class CallGradient {
           ],
           ribbon: _mix(p.main, const Color(0xFFFFFFFF), .25),
         );
-    _fill(canvas, _down(layout.base, const [0, .5, 1]));
+    List<Color> light(Color c, List<double> alphas) => [for (final alpha in alphas) unlit(_a(c, alpha))];
+    canvas.saveLayer(Offset.zero & size, Paint()..invertColors = true);
+    _fill(canvas, _down([for (final c in layout.base) unlit(c)], const [0, .5, 1]));
     for (final (c, x, y, r) in layout.glows) {
       _fill(
         canvas,
-        _glow(x * size.width, y * size.height, r, r, [_a(c, .85), _a(c, .4), _a(c, 0)], const [0, .48, 1]),
-        BlendMode.screen,
+        _glow(x * size.width, y * size.height, r, r, light(c, const [.85, .4, 0]), const [0, .48, 1]),
+        BlendMode.modulate,
       );
     }
     _fill(
       canvas,
-      _glow(210, 355, 360, 105, [_a(layout.ribbon, .3), _a(layout.ribbon, 0)], const [0, 1], -24 * math.pi / 180),
-      BlendMode.screen,
+      _glow(210, 355, 360, 105, light(layout.ribbon, const [.3, 0]), const [0, 1], -24 * math.pi / 180),
+      BlendMode.modulate,
     );
+    canvas.restore();
     final low = layout.base.last;
     _fill(
       canvas,
