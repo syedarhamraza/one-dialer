@@ -7,6 +7,7 @@ import '../../core/haptics/haptics.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/one_ui_scroll.dart';
 import '../../theme/one_ui_theme.dart';
+import '../../widgets/pick_ring.dart';
 import '../../widgets/rise_route.dart';
 import '../../widgets/round_header_controls.dart';
 import '../../widgets/step_slider.dart';
@@ -196,7 +197,7 @@ class _EffectsSheetState extends State<_EffectsSheet> {
               _Choice(
                 key: colour == widget.background.colour ? _picked : null,
                 label: label,
-                size: const Size(58, 72),
+                size: const Size(64, 78),
                 selected: _now.colour == colour,
                 onTap: () => _set(_now.copyWith(colour: colour)),
                 child: CustomPaint(
@@ -241,7 +242,7 @@ class _EffectsSheetState extends State<_EffectsSheet> {
           ])
             _Choice(
               label: label,
-              size: const Size.square(76),
+              size: const Size.square(82),
               selected: _now.style == style,
               onTap: () => _set(_now.copyWith(style: style)),
               child: RawImage(image: _styles[style], fit: BoxFit.cover),
@@ -289,31 +290,22 @@ class _Choice extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: tap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2),
+          padding: const EdgeInsets.fromLTRB(4, 2, 4, 0),
           child: Column(
             children: [
-              DecoratedBox(
-                position: DecorationPosition.foreground,
-                decoration: ShapeDecoration(
-                  shape: SquircleBorder(
-                    side: BorderSide(color: selected ? Colors.white : Colors.transparent, width: 3),
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(5),
-                  child: ClipRSuperellipse(
-                    borderRadius: BorderRadius.circular(19),
-                    child: ColoredBox(
-                      color: const Color(0xFFD8D5DF),
-                      child: SizedBox.fromSize(size: size, child: child),
-                    ),
-                  ),
+              SizedBox.fromSize(
+                size: size,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(end: selected ? 1 : 0),
+                  duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 280),
+                  curve: Curves.fastOutSlowIn,
+                  builder: (context, picked, child) => PickRing(picked, radius: 22, child: child!),
+                  child: ColoredBox(color: const Color(0xFFD8D5DF), child: child),
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 6),
               ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: size.width + 14),
+                constraints: BoxConstraints(maxWidth: size.width + 8),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(

@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-enum EditorIcon { resize, twoButtons, oneButton, effects, preview, reset, rotate }
+enum EditorIcon { photo, resize, twoButtons, oneButton, effects, preview, reset, rotate }
 
 /// A photo editor's icon: solid white shapes over a dimmer layer, with a gap where they'd touch.
 class EditorGlyph extends StatelessWidget {
@@ -39,6 +39,22 @@ class _GlyphPainter extends CustomPainter {
   static const _white = Colors.white, _dim = Color(0x73FFFFFF);
 
   static List<(Path, Paint)> _make(EditorIcon icon) => switch (icon) {
+    // A photo on the phone: the sun over two hills.
+    EditorIcon.photo => [
+      ..._body,
+      (_disc(16.6, 9.3, 1.95), _fill(_white)),
+      (
+        Path.combine(
+          PathOperation.intersect,
+          _screen,
+          Path()..addPolygon(const [
+            Offset(6, 20.4), Offset(11.3, 13.6), Offset(14.9, 18.2), Offset(16.7, 16.2), Offset(22, 21.8), //
+            Offset(22, 26), Offset(6, 26),
+          ], true),
+        ),
+        _fill(_white),
+      ),
+    ],
     // The framed part, grown out of the corner of the whole photo.
     EditorIcon.resize => [
       (_without(_box(2, 2, 24, 24, 6.5), _box(.2, 10.8, 17, 17, 6)), _fill(_dim)),
@@ -115,10 +131,17 @@ class _GlyphPainter extends CustomPainter {
     ],
   };
 
-  /// A phone showing a call: the caller's lines at the top.
-  static final _phone = [
-    (_box(7.9, 4.1, 12.2, 19.8, 2.5), _fill(const Color(0x40FFFFFF))),
+  static final _screen = _box(7.9, 4.1, 12.2, 19.8, 2.5);
+
+  /// A phone, its screen dim.
+  static final _body = [
+    (_screen, _fill(const Color(0x40FFFFFF))),
     (_box(5.95, 2.15, 16.1, 23.7, 4.45), _stroke(_white, 2.3)),
+  ];
+
+  /// One showing a call: the caller's lines at the top.
+  static final _phone = [
+    ..._body,
     (_box(9.2, 6.4, 9.6, 2.4, 1.2), _fill(_white)),
     (_box(9.2, 10.3, 6, 2, 1), _fill(_dim)),
   ];

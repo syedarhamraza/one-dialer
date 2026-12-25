@@ -12,6 +12,7 @@ import 'package:dialer/features/settings/call_background_screen.dart';
 import 'package:dialer/features/settings/call_preview_screen.dart';
 import 'package:dialer/widgets/call_glass.dart';
 import 'package:dialer/widgets/editor_chrome.dart';
+import 'package:dialer/widgets/pick_ring.dart';
 import 'package:dialer/widgets/press_glow.dart';
 import 'package:dialer/widgets/round_header_controls.dart';
 import 'package:flutter/material.dart';
@@ -195,16 +196,69 @@ void main() {
     expect(find.byTooltip('Preview'), findsOneWidget);
     await goTo(tester, 'Your photo');
     expect(find.byTooltip('Preview'), findsNothing); // nothing to see yet
-    expect(find.descendant(of: add, matching: find.byIcon(Icons.add_rounded)), findsOneWidget);
-    expect(find.descendant(of: add, matching: find.byType(Image)), findsNothing);
+    expect(find.descendant(of: add, matching: find.byType(PickRing)), findsNothing); // only its icon
     await addPhoto(tester);
     await BackgroundApp.settle(tester);
     expect(add, findsNothing);
     expect(find.byTooltip('Preview'), findsOneWidget);
     expect(find.descendant(of: change, matching: find.byType(Image)), findsOneWidget);
+    expect(find.descendant(of: change, matching: find.byIcon(Icons.add_rounded)), findsOneWidget);
     await goTo(tester, 'Gradient');
     expect(change, findsNothing);
     expect(find.text('Resize'), findsNothing);
+  });
+
+  /// How far along each ring is, every 20 ms for a second and a half.
+  Future<List<List<double>>> rings(WidgetTester tester, {void Function(double picked)? each}) async => [
+    for (var i = 0; i < 75; i++)
+      await () async {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 4)));
+        await tester.pump(const Duration(milliseconds: 20));
+        final now = [for (final ring in tester.widgetList<PickRing>(find.byType(PickRing))) ring.picked];
+        for (final picked in now) {
+          each?.call(picked);
+        }
+        return now;
+      }(),
+  ];
+
+  testWidgets('a picked photo fills its button once Move and scale is gone, then its ring forms', (tester) async {
+    final app = await start(tester);
+    await open(tester, app);
+    await goTo(tester, 'Your photo');
+    await tester.tap(find.bySemanticsLabel('Add photo'));
+    await BackgroundApp.settle(tester);
+    await tester.tap(find.widgetWithText(HeaderTextPill, 'Done'));
+    final drawn = (await rings(
+      tester,
+      each: (_) => expect(cropPage, findsNothing, reason: 'nobody would see it'),
+    )).where((now) => now.isNotEmpty).map((now) => now.single).toList();
+    expect((drawn.first, drawn.last), (0, 1));
+    expect(drawn.where((picked) => picked > 0 && picked < 1).length, greaterThan(8), reason: 'smoothly');
+    for (var i = 1; i < drawn.length; i++) {
+      expect(drawn[i], greaterThanOrEqualTo(drawn[i - 1]));
+    }
+
+    // Saved, it's just there.
+    await apply(tester);
+    await tester.tap(find.text('Open the page'));
+    final saved = (await rings(tester)).expand((now) => now);
+    expect(saved, isNotEmpty);
+    expect(saved, everyElement(1));
+  });
+
+  testWidgets('a colour picked in Effects takes the ring from the one before', (tester) async {
+    final app = await start(tester);
+    await open(tester, app);
+    await tester.tap(find.text('Effects'));
+    final opening = await rings(tester);
+    expect(opening.expand((now) => now), everyElement(anyOf(0, 1)), reason: 'nothing moves until a tap');
+    expect(opening.last.where((picked) => picked == 1), hasLength(1));
+    await tester.tap(find.text('Dusk'));
+    final changing = await rings(tester);
+    expect(changing[4].where((picked) => picked > 0 && picked < 1), hasLength(2));
+    expect(changing.last.where((picked) => picked == 1), hasLength(1));
+    expect(changing.last.indexOf(1), isNot(opening.last.indexOf(1)));
   });
 
   testWidgets('a swipe builds no card again', (tester) async {

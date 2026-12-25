@@ -16,6 +16,7 @@ import '../../theme/one_ui_theme.dart';
 import '../../widgets/call_glass.dart';
 import '../../widgets/editor_chrome.dart';
 import '../../widgets/editor_glyphs.dart';
+import '../../widgets/pick_ring.dart';
 import '../../widgets/one_ui_toast.dart';
 import '../in_call/call_background.dart';
 import '../in_call/call_pictures.dart';
@@ -488,10 +489,14 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
 
   List<EditorTool> _tools(AppLocalizations l10n, {required bool preview}) => [
     EditorTool(
-      icon: _PhotoGlyph(switch (_photo) {
-        final photo? => _lookOf(photo).photo,
-        null => null,
-      }),
+      icon: _PhotoGlyph(
+        switch (_photo) {
+          final photo? => _lookOf(photo).photo,
+          null => null,
+        },
+        // A saved photo is just there: another button once everything's read.
+        key: ValueKey(_caller == null),
+      ),
       label: _photo == null ? l10n.callBackgroundAddPhoto : l10n.callBackgroundChangePhoto,
       shown: _kind == BackgroundKind.photo,
       onTap: _pick,
@@ -687,81 +692,105 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
   );
 }
 
-/// Add or Change photo: the [photo] small under a +, in a white ring that draws itself around it.
-class _PhotoGlyph extends StatelessWidget {
-  const _PhotoGlyph(this.photo);
+/// Add or Change photo: a picture's icon, or the [photo] small under a +, in a ring. A new photo
+/// fills the button before the ring forms.
+class _PhotoGlyph extends StatefulWidget {
+  const _PhotoGlyph(this.photo, {super.key});
   final ImageProvider? photo;
 
   @override
-  Widget build(BuildContext context) {
-    final still = MediaQuery.disableAnimationsOf(context);
-    final small = (EditorTool.size * MediaQuery.devicePixelRatioOf(context)).ceil();
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: still ? Duration.zero : const Duration(milliseconds: 550),
-      curve: Curves.fastOutSlowIn,
-      builder: (context, drawn, child) => CustomPaint(painter: _RingPainter(drawn), child: child),
-      child: Padding(
-        padding: const EdgeInsets.all(_RingPainter.width * 2),
-        child: ClipOval(
+  State<_PhotoGlyph> createState() => _PhotoGlyphState();
+}
+
+class _PhotoGlyphState extends State<_PhotoGlyph> with SingleTickerProviderStateMixin {
+  late final _drawn = AnimationController(vsync: this, duration: const Duration(milliseconds: 420), value: 1);
+  static const _fills = Interval(0, .2), _rings = Interval(.3, 1, curve: Curves.fastOutSlowIn);
+
+  /// What shows, and what it's filling over.
+  late ImageProvider? _photo = widget.photo;
+  ImageProvider? _before;
+
+  @override
+  void didUpdateWidget(_PhotoGlyph old) {
+    super.didUpdateWidget(old);
+    if (old.photo != widget.photo) unawaited(_take(widget.photo));
+  }
+
+  @override
+  void dispose() {
+    _drawn.dispose();
+    super.dispose();
+  }
+
+  ImageProvider _small(ImageProvider photo) =>
+      ResizeImage(photo, width: (EditorTool.size * MediaQuery.devicePixelRatioOf(context)).ceil());
+
+  Future<void> _take(ImageProvider? photo) async {
+    final above = ModalRoute.of(context)?.secondaryAnimation;
+    if (photo != null) await precacheImage(_small(photo), context, onError: (_, _) {});
+    // Move and scale is still closing over it.
+    if (above != null && !above.isDismissed) {
+      final closed = Completer<void>();
+      void check(AnimationStatus status) {
+        if (!status.isDismissed) return;
+        above.removeStatusListener(check);
+        closed.complete();
+      }
+
+      above.addStatusListener(check);
+      await closed.future;
+    }
+    if (!mounted || photo != widget.photo) return;
+    setState(() {
+      _before = _photo;
+      _photo = photo;
+    });
+    unawaited(_drawn.forward(from: MediaQuery.disableAnimationsOf(context) ? 1 : 0));
+  }
+
+  Widget _face(ImageProvider? photo, double ring) => photo == null
+      ? const Center(child: EditorGlyph(EditorIcon.photo))
+      : PickRing(
+          ring,
           child: Stack(
             fit: StackFit.expand,
             children: [
-              AnimatedSwitcher(
-                duration: still ? Duration.zero : const Duration(milliseconds: 380),
-                child: switch (photo) {
-                  final photo? => SizedBox.expand(
-                    key: ValueKey(photo),
-                    child: DecoratedBox(
-                      position: DecorationPosition.foreground,
-                      // Darker behind the +, so it shows on a white photo.
-                      decoration: const BoxDecoration(
-                        gradient: RadialGradient(
-                          colors: [Color(0x8C000000), Color(0x80000000), Color(0x00000000)],
-                          stops: [0, .4, 1],
-                        ),
-                      ),
-                      child: Image(
-                        image: ResizeImage(photo, width: small),
-                        fit: BoxFit.cover,
-                        excludeFromSemantics: true,
-                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                      ),
+              Image(
+                image: _small(photo),
+                fit: BoxFit.cover,
+                excludeFromSemantics: true,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+              Opacity(
+                opacity: ring,
+                child: const DecoratedBox(
+                  // Darker behind the +, so it shows on a white photo.
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      colors: [Color(0x8C000000), Color(0x80000000), Color(0x00000000)],
+                      stops: [0, .4, 1],
                     ),
                   ),
-                  null => null,
-                },
+                  child: Icon(Icons.add_rounded, size: 26, color: Colors.white),
+                ),
               ),
-              const Icon(Icons.add_rounded, size: 26, color: Colors.white),
             ],
           ),
+        );
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _drawn,
+    builder: (context, _) => Stack(
+      fit: StackFit.expand,
+      children: [
+        if (_drawn.value < 1) _face(_before, 1),
+        Opacity(
+          key: const ValueKey('now'),
+          opacity: _fills.transform(_drawn.value),
+          child: _face(_photo, _rings.transform(_drawn.value)),
         ),
-      ),
-    );
-  }
-}
-
-class _RingPainter extends CustomPainter {
-  const _RingPainter(this.drawn);
-
-  /// How far round it is, from the top.
-  final double drawn;
-
-  static const width = 2.6;
-
-  @override
-  void paint(Canvas canvas, Size size) => canvas.drawArc(
-    (Offset.zero & size).deflate(width / 2),
-    -math.pi / 2,
-    2 * math.pi * drawn,
-    false,
-    Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = width
-      ..strokeCap = StrokeCap.round
-      ..color = Colors.white,
+      ],
+    ),
   );
-
-  @override
-  bool shouldRepaint(_RingPainter old) => old.drawn != drawn;
 }
