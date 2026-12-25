@@ -703,8 +703,13 @@ class _PhotoGlyph extends StatefulWidget {
 }
 
 class _PhotoGlyphState extends State<_PhotoGlyph> with SingleTickerProviderStateMixin {
-  late final _drawn = AnimationController(vsync: this, duration: const Duration(milliseconds: 420), value: 1);
-  static const _fills = Interval(0, .2), _rings = Interval(.3, 1, curve: Curves.fastOutSlowIn);
+  // ColorOS's own timing: the photo is there in 30 ms, waits 40, then the ring takes 150.
+  late final _drawn = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 70) + PickRing.duration,
+    value: 1,
+  );
+  static const _fills = Interval(0, 30 / 220), _rings = Interval(70 / 220, 1, curve: PickRing.curve);
 
   /// What shows, and what it's filling over.
   late ImageProvider? _photo = widget.photo;

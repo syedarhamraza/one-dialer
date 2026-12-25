@@ -47,8 +47,9 @@ the middle is the choice. Until a photo is picked, Your photo shows the made-up 
 nothing of their own. Nothing is saved until Apply. A tap on the middle card opens Preview, as does
 the button in its top right corner, which is among the others where it would cover the caller
 (`_cornerFits`: a foldable's inside, a short window). The editor's icons (`EditorGlyph`, also on Move
-and scale) are our own: solid white over a dimmer layer, about half as wide as their button. What's
-picked (a photo, a colour, a style) fills its shape, then draws in as a white ring forms (`PickRing`).
+and scale) are our own: solid white over a dimmer layer, about half as wide as their button. A
+picked photo fills its button, then draws in as a white ring forms, with ColorOS's own timing
+(`PickRing`); a picked colour or style keeps its size and the ring grows around it.
 
 - **What is saved** (`CallBackground`, one string per contact id or `all` in `DialerPrefs`):
   `gradient:<pattern>,<colour>`, `contact:<blur>,<style>` or `photo:<file>,<blur>,<style>[,<framing>]`.

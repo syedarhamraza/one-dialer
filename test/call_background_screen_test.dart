@@ -234,7 +234,7 @@ void main() {
       each: (_) => expect(cropPage, findsNothing, reason: 'nobody would see it'),
     )).where((now) => now.isNotEmpty).map((now) => now.single).toList();
     expect((drawn.first, drawn.last), (0, 1));
-    expect(drawn.where((picked) => picked > 0 && picked < 1).length, greaterThan(8), reason: 'smoothly');
+    expect(drawn.where((picked) => picked > 0 && picked < 1).length, greaterThan(4), reason: 'smoothly');
     for (var i = 1; i < drawn.length; i++) {
       expect(drawn[i], greaterThanOrEqualTo(drawn[i - 1]));
     }
@@ -254,8 +254,11 @@ void main() {
     final opening = await rings(tester);
     expect(opening.expand((now) => now), everyElement(anyOf(0, 1)), reason: 'nothing moves until a tap');
     expect(opening.last.where((picked) => picked == 1), hasLength(1));
+    final pictures = find.descendant(of: find.byType(PickRing), matching: find.byType(ClipRSuperellipse));
+    List<Rect> places() => [for (final e in pictures.evaluate()) tester.getRect(find.byWidget(e.widget))];
+    final before = places();
     await tester.tap(find.text('Dusk'));
-    final changing = await rings(tester);
+    final changing = await rings(tester, each: (_) => expect(places(), before, reason: 'only the ring moves'));
     expect(changing[4].where((picked) => picked > 0 && picked < 1), hasLength(2));
     expect(changing.last.where((picked) => picked == 1), hasLength(1));
     expect(changing.last.indexOf(1), isNot(opening.last.indexOf(1)));

@@ -197,7 +197,7 @@ class _EffectsSheetState extends State<_EffectsSheet> {
               _Choice(
                 key: colour == widget.background.colour ? _picked : null,
                 label: label,
-                size: const Size(64, 78),
+                size: const Size(58, 72),
                 selected: _now.colour == colour,
                 onTap: () => _set(_now.copyWith(colour: colour)),
                 child: CustomPaint(
@@ -242,7 +242,7 @@ class _EffectsSheetState extends State<_EffectsSheet> {
           ])
             _Choice(
               label: label,
-              size: const Size.square(82),
+              size: const Size.square(76),
               selected: _now.style == style,
               onTap: () => _set(_now.copyWith(style: style)),
               child: RawImage(image: _styles[style], fit: BoxFit.cover),
@@ -290,22 +290,22 @@ class _Choice extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: tap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(4, 2, 4, 0),
+          padding: const EdgeInsets.symmetric(horizontal: .5),
           child: Column(
             children: [
               SizedBox.fromSize(
-                size: size,
+                size: size + const Offset(PickRing.room * 2, PickRing.room * 2),
                 child: TweenAnimationBuilder<double>(
                   tween: Tween(end: selected ? 1 : 0),
-                  duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 280),
-                  curve: Curves.fastOutSlowIn,
-                  builder: (context, picked, child) => PickRing(picked, radius: 22, child: child!),
+                  duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : PickRing.duration,
+                  curve: PickRing.curve,
+                  builder: (context, picked, child) => PickRing(picked, radius: 25.5, still: true, child: child!),
                   child: ColoredBox(color: const Color(0xFFD8D5DF), child: child),
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 2),
               ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: size.width + 8),
+                constraints: BoxConstraints(maxWidth: size.width + 14),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
