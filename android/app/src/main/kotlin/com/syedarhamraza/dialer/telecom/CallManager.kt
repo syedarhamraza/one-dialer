@@ -223,6 +223,9 @@ object CallManager {
     /** Top-level calls: a conference stands in for its members. */
     fun all(): List<Pair<String, Call>> = calls.filter { it.value.parent == null }.map { it.key to it.value }
 
+    /** The call that's ringing, with its id; null when none is. */
+    val ringing: Pair<String, Call>? get() = all().firstOrNull { stateOf(it.second) == Call.STATE_RINGING }
+
     fun idOf(call: Call): String? = ids[call]
 
     fun addListener(listener: () -> Unit) = listeners.add(listener)

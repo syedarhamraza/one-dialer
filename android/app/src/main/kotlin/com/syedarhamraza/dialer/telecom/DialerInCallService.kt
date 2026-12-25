@@ -45,7 +45,9 @@ class DialerInCallService : InCallService() {
     private val onUnlocked = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (InCallActivity.isFullScreen || InCallActivity.isOpening) return
-            val (id, call) = CallManager.all().firstOrNull { CallManager.stateOf(it.second) == Call.STATE_RINGING } ?: return
+            val (id, call) = CallManager.ringing ?: return
+            // Shown before: it may be on its way back up with the unlock, so look once it had time to.
+            if (InCallActivity.isOpen) return RingWatch.lookIn(1000)
             val service = this@DialerInCallService
             val openScreen = CallPrefs.read(service)["incomingStyle"] == "full" || !CallNotifications.popsUp(service, unlocked = true)
             CallNotifications.showIncoming(service, id, call, screenOpening = openScreen)
@@ -79,6 +81,7 @@ class DialerInCallService : InCallService() {
         CallFlash.stop()
         CallAnnouncer.release(this)
         handler.removeCallbacksAndMessages(null)
+        RingWatch.stop()
         CallManager.removeListener(onCallsChanged)
         RecorderCompanion.unwatch(this)
         unregisterReceiver(onUnlocked)
@@ -126,6 +129,7 @@ class DialerInCallService : InCallService() {
                 openIfLockScreenWont(call)
             }
             if (!unlocked && !InCallActivity.isFullScreen) noteIfLockScreenRefuses(call)
+            RingWatch.start(this)
             CallAnnouncer.start(this, call)
             if (prefs["autoAnswer"] == true && CallManager.all().size == 1 && headsetConnected()) {
                 handler.postDelayed({
@@ -231,9 +235,10 @@ class DialerInCallService : InCallService() {
     private fun headsetConnected() = getSystemService(AudioManager::class.java)
         .getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { CallPrefs.isHeadset(it.type) }
 
-    /** The user silenced the ringer (a volume or power key): the announcement goes quiet too. */
+    /** The user silenced the ringer (a volume or power key): the announcement and the banner go quiet too. */
     override fun onSilenceRinger() {
         CallAnnouncer.stop(this)
+        RingWatch.silence()
     }
 
     /** TelecomManager.showInCallScreen (the return-to-call banner) lands here; without it nothing opens. */
@@ -245,11 +250,6 @@ class DialerInCallService : InCallService() {
     override fun onCallAudioStateChanged(audioState: CallAudioState) {
         CallManager.notifyChanged()
     }
-
-    /** One of our activities is the one on screen. */
-    private fun appInFront() = ActivityManager.RunningAppProcessInfo().also {
-        ActivityManager.getMyMemoryState(it)
-    }.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
 
     /** Screen off at the ear; see [proximityWanted]. */
     fun updateProximity() {
@@ -266,6 +266,11 @@ class DialerInCallService : InCallService() {
         if (!wanted && lock.isHeld) lock.release(PowerManager.RELEASE_FLAG_WAIT_FOR_NO_PROXIMITY)
     }
 }
+
+/** One of our activities is the one on screen. */
+internal fun appInFront() = ActivityManager.RunningAppProcessInfo().also {
+    ActivityManager.getMyMemoryState(it)
+}.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
 
 /**
  * Whether a locked phone refused the call screen, or null when this call can't tell: it stopped

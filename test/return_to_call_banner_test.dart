@@ -6,10 +6,11 @@ void main() {
   Map<String, Object?> call(String id, String state) => {'id': id, 'state': state, 'number': '5550100'};
   CallInfo? ongoing(List<Map<String, Object?>> calls) => ongoingCall(CallSnapshot.fromMap({'calls': calls}));
 
-  test('return to call shows for ongoing calls only, the active one first', () {
+  test('return to call shows for ringing and ongoing calls, the ringing one first', () {
     expect(ongoingCall(null), isNull);
     expect(ongoing([]), isNull);
-    expect(ongoing([call('a', 'ringing')]), isNull);
+    expect(ongoing([call('a', 'ringing')])?.id, 'a');
+    expect(ongoing([call('a', 'active'), call('b', 'ringing')])?.id, 'b');
     expect(ongoing([call('a', 'dialing')])?.id, 'a');
     expect(ongoing([call('a', 'holding'), call('b', 'active')])?.id, 'b');
     expect(ongoing([call('a', 'disconnected')]), isNull);

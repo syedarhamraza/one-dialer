@@ -154,8 +154,8 @@ class _IncomingCallRemindersScreenState extends State<IncomingCallRemindersScree
   static const _ownFlash = ['vivo', 'iqoo', 'oppo', 'oneplus', 'realme', 'samsung', 'xiaomi', 'honor', 'huawei'];
   bool _systemFlash = false;
 
-  /// vivo's island or (Android 16+) ColorOS's Live Alerts can hold an answered call, as
-  /// CallNotifications' `vivo` / `oplusCapsule` decide.
+  /// vivo's island and ColorOS's Live Alerts can hold an answered call, both from Android 16, as
+  /// CallNotifications' `vivoIsland` / `oplusCapsule` decide.
   bool _keepsAnswered = false;
 
   /// Only some realme models' Live Alerts take other apps, so there the row says so (opt-in, off by default).
@@ -170,9 +170,7 @@ class _IncomingCallRemindersScreenState extends State<IncomingCallRemindersScree
       if (mounted) {
         setState(() {
           _systemFlash = _ownFlash.any(brand.contains);
-          _keepsAnswered =
-              maker == 'vivo' ||
-              (['oppo', 'oneplus', 'realme'].contains(maker) && info.version.sdkInt >= 36);
+          _keepsAnswered = ['vivo', 'oppo', 'oneplus', 'realme'].contains(maker) && info.version.sdkInt >= 36;
           _realme = brand.contains('realme');
         });
       }

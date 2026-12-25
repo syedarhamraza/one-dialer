@@ -125,6 +125,26 @@ its travel; the other ball also blurs as it goes (up to 8 px, not with call scre
   action as the tap and the down one as a custom action. `IncomingControls` is keyed per call, as
   the cached engine keeps the screen between calls.
 
+### Staying reachable while it rings
+
+A banner can go before the call does: Android hides ordinary ones after about 5 s, some phones hide
+any of them, and no app is told. So `telecom/RingWatch.kt` looks again every 6 s until the call stops
+ringing (`ringStep` decides, `RingWatchTest` covers it):
+
+- Unlocked, with the call screen not in front: the banner is posted again. That includes one the user
+  swiped away, since Android doesn't say which it was.
+- Where no banner can show (notifications off, or their pop-up turned down): the call screen opens,
+  until it has been in front once for this call.
+- Ringer silenced with a key, or Do Not Disturb keeping the call quiet: only a missing notification is
+  put back. The notification names its caller's number (never a hidden or vault one), so Do Not Disturb
+  lets the banner through by the same rule as the ring.
+- Locked, or in vivo's island: nothing, as those stay up by themselves.
+
+Opening One Dialer goes to the ringing call (`MainActivity.onStart`), except within 2 s of leaving the
+call screen, and the nav bar's green button shows for a ringing call too. Leaving the call screen while
+it rings brings the banner back. Answer keeps the call in the banner only where it has somewhere to
+stay (`keepsAnswered`: vivo's island, or a Live Alert); anywhere else it opens the call screen.
+
 ## Connected and keypad
 
 Controls crossfade between incoming, connected and ended (350 ms). The header fades in
