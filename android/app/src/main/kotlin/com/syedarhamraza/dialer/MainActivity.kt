@@ -131,6 +131,32 @@ class MainActivity : FlutterActivity() {
     /** Dart leaving the app (the lock screen's Back, the root page's Back before Android 13) keeps it in memory. */
     override fun popSystemNavigator(): Boolean = moveTaskToBack(true)
 
+    /**
+     * Whether a back swipe has started and not ended. A second start before the end (what a OnePlus
+     * on Android 14 looks to send) is dropped: Flutter counts starts against ends and ignores every
+     * touch while one is open, so an extra start left the app dead to touch after the swipe.
+     */
+    private var backSwipeOpen = false
+
+    @androidx.annotation.RequiresApi(34)
+    override fun startBackGesture(backEvent: android.window.BackEvent) {
+        if (backSwipeOpen) return
+        backSwipeOpen = true
+        super.startBackGesture(backEvent)
+    }
+
+    @androidx.annotation.RequiresApi(34)
+    override fun commitBackGesture() {
+        backSwipeOpen = false
+        super.commitBackGesture()
+    }
+
+    @androidx.annotation.RequiresApi(34)
+    override fun cancelBackGesture() {
+        backSwipeOpen = false
+        super.cancelBackGesture()
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MainEngine.attached = true
