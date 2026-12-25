@@ -158,7 +158,8 @@ Normalise to upper case and match the first pattern. In the "Basis" column, **V*
 | **Reduced** | `SM6450`, `SM6475`, `SM7435`, `SM7325`, `SM7350`, `SM7450` | `parrot`, `lahaina`, `taro` | SD6 Gen 1/6 Gen 3/7s Gen 2 → Adreno 710; 778G/780G → 642L/642; 7 Gen 1 → 662 | V (codenames), F (SM6450) |
 | **Reduced** | `S5E8535`, `S5E8825`, `S5E8835`, `S5E8845`, `EXYNOS 1[2-4]80`, `EXYNOS 1330` | — | Exynos 1330 → G68 MP2; 1280 → G68 MP4; 1380 → G68 MP5; 1480 → Xclipse 530 | V (1280/1330), K (rest) |
 | **Full** | `MT689[5-9]`, `MT698x`, `MT699x`, `MT879x` | same | Dimensity 8100–8450, 9000–9500 → Mali-G610 MC6 and up, Immortalis | V; V2413 (MT6991) verified via adb |
-| **Full** | `SM7475`, `SM7550`, `SM7635`, `SM6650`, `SM7675`, `SM7750`, `SM8xxx` | `crow`, `volcano`, `milos`, `kalama`, `pineapple`, ... | SD7+ Gen 2/7 Gen 3/7s Gen 3–4/6 Gen 4/7+ Gen 3/8-series → Adreno 720+/810 | V (crow, milos), F (SM7550) |
+| **Reduced** (was Full until December 2026, see [README](README.md)) | `SM6650`, `SM7635` | `volcano`, `milos` | SD6 Gen 4/7s Gen 3–4 → Adreno 810 | V (milos), F |
+| **Full** | `SM7475`, `SM7550`, `SM7675`, `SM7750`, `SM8xxx` | `crow`, `kalama`, `pineapple`, ... | SD7+ Gen 2/7 Gen 3/7+ Gen 3/8-series → Adreno 720+ | V (crow), F (SM7550) |
 | **Full** | `S5E8855`, `EXYNOS 1580`, `S5E99xx`, `TENSOR` | — | Exynos 1580 → Xclipse 540; flagships | V (1580 GPU) |
 
 Two placements are judgment calls:
@@ -170,7 +171,7 @@ Order the decision as follows:
 
 1. `isLowRamDevice` or RAM ≤ 3 GB → Off, whatever the chip.
 2. Otherwise the table above.
-3. An unmatched string with a known GPU name → classify by GPU family (GE83xx/G52/G57 MP1/Adreno ≤ 612 → Off; G57 MC2 to G68/G615 MC2/Adreno 613–710 → Reduced; higher → Full).
+3. An unmatched string with a known GPU name → classify by GPU family (GE83xx/G52/G57 MP1/Adreno ≤ 612 → Off; G57 MC2 to G68/G615 MC2/Adreno 613–710 and 810 → Reduced; higher → Full).
 4. Fully unknown → MPC ≥ 33 → Full, else Reduced.
 
 Keep today's first-launch-only rule, so a user's saved choice is never overridden.
