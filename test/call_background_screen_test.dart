@@ -557,8 +557,6 @@ void main() {
     await backGesture(tester, 'updateBackGestureProgress', .3);
     await backGesture(tester, 'commitBackGesture');
     final swiped = await film(opening: false);
-    debugPrint('SWIPED ${[for (final p in swiped) p.toStringAsFixed(2)].join(' ')}');
-    debugPrint('TAPPED ${[for (final p in closing) p.toStringAsFixed(2)].join(' ')}');
     expect(swiped.first, closeTo(.7, .01), reason: 'not back to full size first');
     for (var i = 1; i < swiped.length; i++) {
       expect(swiped[i], lessThanOrEqualTo(swiped[i - 1] + 1e-6), reason: 'it never goes back');

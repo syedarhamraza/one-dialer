@@ -21,8 +21,31 @@ final kSheetRise = GlassSpringCurve(
 );
 const kSheetDrop = Cubic(0.3, 0, 0.8, 0.15);
 
+/// A page that Android's back swipe holds partway, following the finger, and that closes on from there.
+/// Flutter's own end of a swipe starts over from fully open, at one speed.
+mixin _SwipedBack<T> on PageRoute<T> {
+  /// How far open the swipe left it.
+  double? _left;
+
+  @override
+  void handleCommitBackGesture() {
+    final navigator = this.navigator!;
+    if (isCurrent) {
+      _left = animation!.value;
+      navigator.pop();
+    }
+    navigator.didStopUserGesture();
+  }
+
+  /// How far open a swipe has it, closing by [close] once let go; null without one.
+  double? swiped(Curve close) => switch (_left) {
+    final left? when left > 0 => left * close.transform(animation!.value / left),
+    _ => popGestureInProgress ? animation!.value : null,
+  };
+}
+
 /// A page that slides up from the bottom like the keypad sheet, and back down when closed.
-class RisePageRoute<T> extends PageRoute<T> {
+class RisePageRoute<T> extends PageRoute<T> with _SwipedBack<T> {
   RisePageRoute({required this.builder});
 
   final WidgetBuilder builder;
@@ -66,12 +89,14 @@ class RisePageRoute<T> extends PageRoute<T> {
     child = _BackGesture(route: this, child: child);
     if (MediaQuery.disableAnimationsOf(context)) return FadeTransition(opacity: animation, child: child);
     return SlideTransition(
-      // Linear during Android's back swipe, so the page follows the finger down.
-      position:
-          (popGestureInProgress
-                  ? animation
-                  : CurvedAnimation(parent: animation, curve: kSheetRise, reverseCurve: kSheetDrop.flipped))
-              .drive(Tween(begin: const Offset(0, 1), end: Offset.zero)),
+      position: switch (swiped(kSheetDrop.flipped)) {
+        final p? => AlwaysStoppedAnimation(Offset(0, 1 - p)),
+        null => CurvedAnimation(
+          parent: animation,
+          curve: kSheetRise,
+          reverseCurve: kSheetDrop.flipped,
+        ).drive(Tween(begin: const Offset(0, 1), end: Offset.zero)),
+      },
       child: child,
     );
   }
@@ -224,7 +249,7 @@ class GrowPageRoute<T> extends PageRoute<T> {
 /// A page that grows out of a small drawing of itself, the card at [from], and shrinks back into it:
 /// quick at first, then slowing as it fills the screen. While it moves the page draws itself from a
 /// [SnapshotWidget] with [picture], covering all of it (a blur under a moving scale is slow on Adreno).
-class CardPageRoute<T> extends PageRoute<T> {
+class CardPageRoute<T> extends PageRoute<T> with _SwipedBack<T> {
   CardPageRoute({required this.builder, required this.from, required this.corner, super.settings});
 
   final WidgetBuilder builder;
@@ -250,20 +275,6 @@ class CardPageRoute<T> extends PageRoute<T> {
     _grown.dispose();
     super.dispose();
     picture.dispose();
-  }
-
-  /// How far open a back swipe left it.
-  double? _left;
-
-  /// Shrinks on from there. Flutter's own end of a swipe starts over from fully open, at one speed.
-  @override
-  void handleCommitBackGesture() {
-    final navigator = this.navigator!;
-    if (isCurrent) {
-      _left = animation!.value;
-      navigator.pop();
-    }
-    navigator.didStopUserGesture();
   }
 
   bool get _still => navigator != null && MediaQuery.maybeDisableAnimationsOf(navigator!.context) == true;
@@ -305,11 +316,7 @@ class CardPageRoute<T> extends PageRoute<T> {
       picture.opacity = 1;
       return FadeTransition(opacity: animation, child: page);
     }
-    // Android's back swipe holds the page partway, following the finger.
-    final p = switch (_left) {
-      final left? when left > 0 => left * kGrowBack.flipped.transform(animation.value / left),
-      _ => popGestureInProgress ? animation.value : _grown.value,
-    };
+    final p = swiped(kGrowBack.flipped) ?? _grown.value;
     final moving = !animation.isCompleted;
     final card = Rect.lerp(from, Offset.zero & size, p)!;
     final scale = math.max(card.width / size.width, card.height / size.height);
