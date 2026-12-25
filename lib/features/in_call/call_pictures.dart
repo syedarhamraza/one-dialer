@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/widgets.dart' show Matrix4, WidgetsBinding;
 
 import '../../core/crash_reporting.dart';
@@ -20,7 +21,7 @@ class CallLook {
   /// Also what shows while [photo] loads, or when it can't.
   final CallGradient gradient;
 
-  /// A [FileImage] or [MemoryImage].
+  /// A [FileImage], [MemoryImage] or [AssetImage].
   final ImageProvider? photo;
 
   /// 0 (sharp) to 5.
@@ -461,6 +462,7 @@ class CallPictures extends ChangeNotifier {
   static Future<ui.ImmutableBuffer> _bytes(ImageProvider photo) => switch (photo) {
     FileImage(:final file) => ui.ImmutableBuffer.fromFilePath(file.path),
     MemoryImage(:final bytes) => ui.ImmutableBuffer.fromUint8List(bytes),
+    AssetImage(:final keyName) => rootBundle.loadBuffer(keyName),
     _ => throw UnsupportedError('photo'),
   };
 

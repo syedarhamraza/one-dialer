@@ -2318,10 +2318,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Para todas las llamadas, se guarda al momento';
 
   @override
-  String get sampleCallerName => 'Sana Malik';
+  String get sampleCallerName => 'Christina';
 
   @override
-  String get sampleCallerPlace => 'Pakistán';
+  String get sampleCallerPlace => 'Estados Unidos';
 
   @override
   String get backUpRestore => 'Copia de seguridad y restauración';

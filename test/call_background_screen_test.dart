@@ -3,7 +3,9 @@ import 'dart:io';
 
 import 'package:dialer/core/crash_reporting.dart';
 import 'package:dialer/core/prefs/dialer_prefs.dart';
+import 'package:dialer/features/in_call/call_backdrop.dart';
 import 'package:dialer/features/in_call/call_background.dart';
+import 'package:dialer/features/in_call/call_pictures.dart';
 import 'package:dialer/features/in_call/call_sample.dart';
 import 'package:dialer/features/photo_crop/photo_crop_screen.dart';
 import 'package:dialer/features/settings/call_background_screen.dart';
@@ -476,7 +478,7 @@ void main() {
     final app = await start(tester);
     final size = DialerPrefs.instance.displaySize;
     addTearDown(() => size.value = 1);
-    final name = find.text('Sana Malik');
+    final name = find.text('Christina');
     (double, double)? card;
     Rect? full;
     for (final pages in [1.0, .9, 1.2]) {
@@ -582,13 +584,52 @@ void main() {
     expect(tester.getRect(find.byType(CallMiniature).first), card);
   });
 
-  testWidgets('an empty Your photo asks for a photo instead of growing', (tester) async {
+  for (final scope in ['all', '7']) {
+    testWidgets('an empty Your photo shows the sample photo ($scope), but asks for one', (tester) async {
+      final app = await start(tester);
+      await open(tester, app, scope: scope);
+      await goTo(tester, 'Your photo');
+      final look = tester
+          .widgetList<CallBackdrop>(find.byType(CallBackdrop))
+          .map((b) => b.look!)
+          .singleWhere((look) => look.photo is AssetImage);
+      expect(CallPictures.instance.photo(look), isNotNull, reason: 'it could be read');
+      expect(reports.where((r) => r.contains(': ')), isEmpty);
+      await tester.tapAt(const Offset(210, 450));
+      await says(tester, 'Add a photo first');
+      expect(find.byType(CallPreviewScreen), findsNothing);
+      await tester.tap(find.text('Apply'));
+      await says(tester, 'Add a photo first');
+      expect(await saved(scope), isNull);
+      expect(files(app), isEmpty);
+    });
+  }
+
+  testWidgets('Buttons changes the card without a word, except to a screen reader', (tester) async {
+    final handle = tester.ensureSemantics();
     final app = await start(tester);
     await open(tester, app);
-    await goTo(tester, 'Your photo');
-    await tester.tapAt(const Offset(210, 450));
-    await says(tester, 'Add a photo first');
-    expect(find.byType(CallPreviewScreen), findsNothing);
+    String now() => tester.getSemantics(find.bySemanticsLabel('Buttons')).value;
+    expect(now(), '2 buttons');
+    for (final style in ['1 button', '2 buttons']) {
+      await tester.tap(find.bySemanticsLabel('Buttons'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text(style), findsNothing);
+      expect(now(), style);
+      expect(tester.takeAnnouncements().map((a) => a.message), [style]);
+    }
+    await BackgroundApp.settle(tester);
+    handle.dispose();
+  });
+
+  testWidgets('the On call preview has no running time', (tester) async {
+    final app = await start(tester);
+    await open(tester, app);
+    await preview(tester);
+    await tap(tester, 'On call');
+    expect(find.text('Connected'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.textContaining(RegExp(r'\d:\d\d')), findsNothing);
   });
 
   for (final photo in [false, true]) {

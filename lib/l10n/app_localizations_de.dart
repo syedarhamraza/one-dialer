@@ -2319,10 +2319,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get callEffectsSavedNow => 'Für alle Anrufe, sofort gespeichert';
 
   @override
-  String get sampleCallerName => 'Sana Malik';
+  String get sampleCallerName => 'Christina';
 
   @override
-  String get sampleCallerPlace => 'Pakistan';
+  String get sampleCallerPlace => 'Vereinigte Staaten';
 
   @override
   String get backUpRestore => 'Sichern & wiederherstellen';

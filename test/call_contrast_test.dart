@@ -188,6 +188,9 @@ void main() {
   const wild = {
     'yellow': [Color(0xFFFFFF00)],
     'white': [Color(0xFFFFFFFF)],
+    'sunny': [Color(0xFFFF8000), Color(0xFFFFFF00)],
+    'lime': [Color(0xFF80FF00), Color(0xFFFFFF00)],
+    'sea': [Color(0xFF00FF80), Color(0xFF00FFFF)],
     'neon': [Color(0xFF00FF40), Color(0xFFFFEE00), Color(0xFFFF00C8), Color(0xFF00E5FF)],
   };
   for (final pattern in GradientPattern.values) {

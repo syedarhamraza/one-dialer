@@ -43,7 +43,7 @@ is split across four files:
 
 Settings › Call settings › Call background and each contact's page open the same page
 (`CallBackgroundScreen`): three cards, Gradient, Contact photo and Your photo, and the one in
-the middle is the choice. A contact's page has a card before them, Same as all calls, which saves
+the middle is the choice. Until a photo is picked, Your photo shows the made-up caller's. A contact's page has a card before them, Same as all calls, which saves
 nothing of their own. Nothing is saved until Apply. A tap on the middle card opens Preview, as does
 the button in its top right corner, which is among the others where it would cover the caller
 (`_cornerFits`: a foldable's inside, a short window). The editor's icons (`EditorGlyph`, also on Move
@@ -55,7 +55,8 @@ and scale) are our own: solid white over a dimmer layer, about half as wide as t
   `color:<argb>` is Aurora in that exact colour, `auto:` Aurora in Auto, and Blur & dim
   (`contact:soft`, `soft:<file>`) blur step 4.
 - **What a call shows** (`callLook`): the contact's own choice, else the one for all calls, else
-  Aurora in Auto. Auto takes the caller's own colours, from their photo or else their avatar, and
+  Aurora in Auto. Auto takes the caller's own colour, from their photo or else their avatar, with a
+  second one from the photo only if it's a neighbour, so it stays in one family as the named colours do and
   also stands in for a photo that is missing or can't be read.
 - **Answer buttons**: Buttons on all calls' page is Settings › Answer buttons. On a contact's page
   it's theirs alone (`answer_style_<contact id>`), kept only while it differs from all calls', and

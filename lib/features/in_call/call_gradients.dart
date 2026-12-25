@@ -39,46 +39,25 @@ class CallPalette {
   static Color _mix(Color a, Color b, double t) => Color.lerp(a, b, t)!;
 
   /// A whole palette from [colours]: one (an avatar's, a saved swatch's) or a photo's main ones,
-  /// the strongest first. Only hue and saturation count, so white text reads on any of them.
+  /// the strongest first. That one leads and only a neighbour of it joins in, so Auto stays in one
+  /// family as the named palettes do, and suits the buttons tinted from [main]. Only hue and
+  /// saturation count, so white text reads on any of them.
   factory CallPalette.from(List<Color> colours) {
-    final tones = [for (final c in colours.take(4)) HSLColor.fromColor(c)];
-    final first = tones.first;
+    final first = HSLColor.fromColor(colours.first);
     final h = first.hue;
     // A grey photo stays grey: its colours fade out together below a quarter saturation.
     final k = (first.saturation / .25).clamp(0.0, 1.0);
-    Color foot(double hue) =>
-        _mix(_hsl(hue, .2 * k, .45), Color.lerp(const Color(0xFF72757A), const Color(0xFF6B7381), k)!, .7);
-    if (tones.length == 1) {
-      return CallPalette(
-        _hsl(h, .55 * k, .05),
-        _hsl(h - 14, .62 * k, .18),
-        _hsl(h, .58 * k, .43),
-        _hsl(h + 22, .74 * k, .62),
-        _hsl(h + 10, .32 * k, .70),
-        foot(h),
-      );
-    }
-    // Several: each gets its own part of the picture, the strongest the widest.
-    final second = tones[1].hue;
-    final third = tones.length > 2 ? tones[2].hue : h - 40;
-    final fourth = tones.length > 3 ? tones[3].hue : h - 60;
+    final second = colours
+        .skip(1)
+        .map((c) => HSLColor.fromColor(c).hue)
+        .firstWhere((hue) => 180 - ((hue - h).abs() - 180).abs() <= 60, orElse: () => h + 22);
     return CallPalette(
-      _hsl(h - 20, .5, .06),
-      _hsl(h - 14, .5, .2),
-      _hsl(h, .5, .5),
-      _hsl(second, .72, .64),
-      _hsl(h + 10, .32, .72),
-      foot(third),
-      layout: (
-        base: [_hsl(h - 30, .4, .22), _hsl(h - 36, .44, .13), _hsl(h - 36, .5, .04)],
-        glows: [
-          (_hsl(second, .74, .64), .18, .08, 330),
-          (_hsl(h, .5, .54), .94, .36, 360),
-          (_hsl(third, .66, .36), .20, .72, 390),
-          (_hsl(fourth, .6, .52), .90, .90, 300),
-        ],
-        ribbon: _hsl(second, .8, .78),
-      ),
+      _hsl(h, .55 * k, .05),
+      _hsl(h - 14, .62 * k, .18),
+      _hsl(h, .58 * k, .43),
+      _hsl(second, .74 * k, .62),
+      _hsl(h + 10, .32 * k, .70),
+      _mix(_hsl(h, .2 * k, .45), Color.lerp(const Color(0xFF72757A), const Color(0xFF6B7381), k)!, .7),
     );
   }
 

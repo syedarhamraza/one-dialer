@@ -21,7 +21,7 @@ class SampleCaller {
   /// The made-up one, for what every call will look like.
   SampleCaller.madeUp(AppLocalizations l10n, this.photo)
     : name = l10n.sampleCallerName,
-      number = '0300 1234567',
+      number = '(202) 555-0143', // kept for fiction: nobody's
       place = l10n.sampleCallerPlace;
 
   final String name;
@@ -64,19 +64,10 @@ class CallScene extends StatefulWidget {
     this.onCall = false,
     this.still = false,
     this.link,
-    this.empty = const BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Color(0xFF1B1B1D), Color(0xFF1D1D1F), Color(0xFF000000)],
-        stops: [0, .35, .85],
-      ),
-    ),
   });
 
-  /// Null draws [empty] instead: a plain dark screen, for no photo picked yet.
+  /// Null draws only the fades over a photo, for Move and scale's own photo under them.
   final CallLook? look;
-  final Decoration empty;
   final SampleCaller caller;
   final String answerStyle;
 
@@ -96,19 +87,6 @@ class CallScene extends StatefulWidget {
 
 class _CallSceneState extends State<CallScene> {
   final _keypad = ValueNotifier<double>(0);
-  DateTime? _since;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.onCall) _since = DateTime.now();
-  }
-
-  @override
-  void didUpdateWidget(CallScene old) {
-    super.didUpdateWidget(old);
-    if (old.onCall != widget.onCall) _since = widget.onCall ? DateTime.now() : null;
-  }
 
   @override
   void dispose() {
@@ -126,7 +104,6 @@ class _CallSceneState extends State<CallScene> {
       number: caller.number,
       formattedNumber: caller.number,
       location: caller.place,
-      connectTime: _since,
       canHold: true,
     );
     final session = SafeArea(
@@ -157,7 +134,10 @@ class _CallSceneState extends State<CallScene> {
                       link: widget.link,
                       child: switch (widget.look) {
                         final look? => CallBackdrop(look: look, connected: widget.onCall, dim: _keypad, child: session),
-                        null => DecoratedBox(decoration: widget.empty, child: session),
+                        null => DecoratedBox(
+                          decoration: BoxDecoration(gradient: photoFades),
+                          child: session,
+                        ),
                       },
                     ),
                   ),

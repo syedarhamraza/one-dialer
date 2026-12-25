@@ -2314,10 +2314,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get callEffectsSavedNow => 'Per tutte le chiamate, salvato subito';
 
   @override
-  String get sampleCallerName => 'Sana Malik';
+  String get sampleCallerName => 'Christina';
 
   @override
-  String get sampleCallerPlace => 'Pakistan';
+  String get sampleCallerPlace => 'Stati Uniti';
 
   @override
   String get backUpRestore => 'Backup e ripristino';

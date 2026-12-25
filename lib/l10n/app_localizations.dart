@@ -4121,13 +4121,13 @@ abstract class AppLocalizations {
   /// No description provided for @sampleCallerName.
   ///
   /// In en, this message translates to:
-  /// **'Sana Malik'**
+  /// **'Christina'**
   String get sampleCallerName;
 
   /// No description provided for @sampleCallerPlace.
   ///
   /// In en, this message translates to:
-  /// **'Pakistan'**
+  /// **'United States'**
   String get sampleCallerPlace;
 
   /// No description provided for @backUpRestore.

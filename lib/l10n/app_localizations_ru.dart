@@ -2341,10 +2341,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get callEffectsSavedNow => 'Для всех вызовов, сохраняется сразу';
 
   @override
-  String get sampleCallerName => 'Сана Малик';
+  String get sampleCallerName => 'Кристина';
 
   @override
-  String get sampleCallerPlace => 'Пакистан';
+  String get sampleCallerPlace => 'США';
 
   @override
   String get backUpRestore => 'Резервное копирование';

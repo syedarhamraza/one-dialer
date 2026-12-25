@@ -2298,10 +2298,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get callEffectsSavedNow => 'Tüm aramalar için, hemen kaydedilir';
 
   @override
-  String get sampleCallerName => 'Sana Malik';
+  String get sampleCallerName => 'Christina';
 
   @override
-  String get sampleCallerPlace => 'Pakistan';
+  String get sampleCallerPlace => 'Amerika Birleşik Devletleri';
 
   @override
   String get backUpRestore => 'Yedekle ve geri yükle';

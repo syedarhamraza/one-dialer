@@ -2312,10 +2312,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get callEffectsSavedNow => 'لكل المكالمات، ويُحفظ فورًا';
 
   @override
-  String get sampleCallerName => 'سنا مالك';
+  String get sampleCallerName => 'كريستينا';
 
   @override
-  String get sampleCallerPlace => 'باكستان';
+  String get sampleCallerPlace => 'الولايات المتحدة';
 
   @override
   String get backUpRestore => 'النسخ الاحتياطي والاستعادة';

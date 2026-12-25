@@ -131,6 +131,30 @@ void main() {
     }
   });
 
+  test("Auto keeps to one family: the photo's strongest colour, and only a neighbour beside it", () {
+    Color hue(double h) => HSLColor.fromAHSL(1, h, .6, .4).toColor();
+    CallPalette auto(List<double> hues) => CallPalette.from([for (final h in hues) hue(h)]);
+    double apart(Color c, double h) => 180 - ((HSLColor.fromColor(c).hue - h).abs() - 180).abs();
+    List<Color> all(CallPalette p) => [p.top, p.deep, p.main, p.second, p.soft, p.foot];
+    // Navy, a yellow shirt and purple hair: the yellow stays out.
+    final sample = auto([232, 35, 279, 312]);
+    expect(apart(sample.main, 232), lessThan(2));
+    expect(apart(sample.second, 279), lessThan(2));
+    // No neighbour: as from the one colour.
+    expect(all(auto([16, 186, 100])), all(auto([16])));
+    // Around the end of the wheel too.
+    expect(apart(auto([350, 20]).second, 20), lessThan(2));
+    for (var h = 0.0; h < 360; h += 15) {
+      for (var other = 0.0; other < 360; other += 15) {
+        final p = auto([h, other]);
+        expect(p.layout, isNull, reason: 'the pattern itself is the same for all');
+        for (final c in [p.top, p.deep, p.main, p.second, p.soft]) {
+          expect(apart(c, h), lessThan(63), reason: '$h with $other');
+        }
+      }
+    }
+  });
+
   test("photoTones: the main colours, not their average; grey stays grey", () {
     // 16x16: red on the left half, blue on the right.
     final rgba = Uint8List(16 * 16 * 4);

@@ -89,7 +89,7 @@ void main() {
     await tester.tap(find.text('Buttons'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('1 button'), findsOneWidget);
+    expect(find.text('1 button'), findsNothing, reason: 'the card shows it');
     await app.capture(tester, 'screens/09-one-button');
     await tester.pump(const Duration(seconds: 3));
   });

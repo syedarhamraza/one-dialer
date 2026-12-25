@@ -2318,10 +2318,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get callEffectsSavedNow => 'Pour tous les appels, enregistré aussitôt';
 
   @override
-  String get sampleCallerName => 'Sana Malik';
+  String get sampleCallerName => 'Christina';
 
   @override
-  String get sampleCallerPlace => 'Pakistan';
+  String get sampleCallerPlace => 'États-Unis';
 
   @override
   String get backUpRestore => 'Sauvegarde et restauration';

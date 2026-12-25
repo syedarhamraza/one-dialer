@@ -2289,10 +2289,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get callEffectsSavedNow => 'For all calls, saved right away';
 
   @override
-  String get sampleCallerName => 'Sana Malik';
+  String get sampleCallerName => 'Christina';
 
   @override
-  String get sampleCallerPlace => 'Pakistan';
+  String get sampleCallerPlace => 'United States';
 
   @override
   String get backUpRestore => 'Back up & restore';

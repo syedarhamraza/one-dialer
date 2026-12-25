@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/crash_reporting.dart';
@@ -16,7 +17,6 @@ import '../../widgets/call_glass.dart';
 import '../../widgets/editor_chrome.dart';
 import '../../widgets/editor_glyphs.dart';
 import '../../widgets/one_ui_toast.dart';
-import '../in_call/call_backdrop.dart';
 import '../in_call/call_background.dart';
 import '../in_call/call_pictures.dart';
 import '../in_call/call_sample.dart';
@@ -63,6 +63,9 @@ class CallBackgroundScreen extends StatefulWidget {
 class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
   final _backgrounds = CallBackgrounds.instance;
 
+  /// The made-up caller's photo, which also fills Your photo until one is picked.
+  static const _sample = AssetImage('assets/images/sample_caller.jpg');
+
   /// The cards in order. Null, first on a contact's page, is the same as all calls.
   late final List<BackgroundKind?> _cards = [if (!_all) null, ...BackgroundKind.values];
 
@@ -85,10 +88,6 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
   /// The picked photo being made smaller to keep: Apply waits for it.
   Future<void>? _reducing;
   bool _picking = false, _applying = false;
-
-  /// Names the answer style for a moment after Buttons is tapped.
-  bool _naming = false;
-  Timer? _named;
 
   PageController? _pages;
 
@@ -135,7 +134,7 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
     final SampleCaller caller;
     List<Color>? tones;
     if (_all) {
-      final photo = Uint8List.sublistView(await rootBundle.load('assets/images/sample_caller.jpg'));
+      final photo = Uint8List.sublistView(await rootBundle.load(_sample.assetName));
       caller = SampleCaller.madeUp(l10n, photo);
       tones = await CallBackgrounds.tonesOf(photo);
     } else {
@@ -170,7 +169,6 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
 
   @override
   void dispose() {
-    _named?.cancel();
     _pages?.dispose();
     // Up to a screen each; the app draws them again when needed.
     CallPictures.instance.clear();
@@ -210,16 +208,13 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
 
   // --- Tools -------------------------------------------------------------------
 
+  String _styleName(AppLocalizations l10n) => _answerStyle == 'one' ? l10n.oneButton : l10n.twoButtons;
+
   void _toggleButtons() {
     Haptics.tap();
-    _named?.cancel();
-    _named = Timer(const Duration(milliseconds: 1800), () {
-      if (mounted) setState(() => _naming = false);
-    });
-    setState(() {
-      _answerStyle = _answerStyle == 'one' ? 'two' : 'one';
-      _naming = true;
-    });
+    setState(() => _answerStyle = _answerStyle == 'one' ? 'two' : 'one');
+    // The card shows it; TalkBack has to say it.
+    SemanticsService.sendAnnouncement(View.of(context), _styleName(context.l10n), Directionality.of(context));
   }
 
   /// Says what's missing when the middle card has no photo to work on.
@@ -320,13 +315,7 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
           max: math.max(1440, View.of(context).display.size.longestSide.round()),
           start: start,
           over: CallMiniature(
-            child: CallScene(
-              look: null,
-              empty: BoxDecoration(gradient: photoFades),
-              caller: _caller!,
-              answerStyle: _answerStyle,
-              still: true,
-            ),
+            child: CallScene(look: null, caller: _caller!, answerStyle: _answerStyle, still: true),
           ),
           onPreview: (context, jpeg, frame, corner) => _previewOf(
             context,
@@ -516,6 +505,7 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
     EditorTool(
       icon: EditorGlyph(_answerStyle == 'one' ? EditorIcon.oneButton : EditorIcon.twoButtons),
       label: l10n.callBackgroundButtons,
+      value: _styleName(l10n),
       shown: _kind != null,
       onTap: _toggleButtons,
     ),
@@ -632,30 +622,6 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
             ),
           ),
         ),
-        if (middle && _naming && kind != null)
-          Positioned(
-            left: 8,
-            right: 8,
-            // Over the SMS reply chip.
-            bottom: width * .08,
-            child: IgnorePointer(
-              child: Center(
-                child: Semantics(
-                  liveRegion: true,
-                  child: DecoratedBox(
-                    decoration: const ShapeDecoration(color: Color(0xE61C1C1E), shape: StadiumBorder()),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      child: Text(
-                        _answerStyle == 'one' ? l10n.oneButton : l10n.twoButtons,
-                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
       ],
     );
   }
@@ -663,7 +629,9 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
   /// The call screen on card [index], the same widget for as long as it shows the same.
   Widget _scene(int index) {
     final background = _of(_cards[index]);
-    final look = background == null ? null : _lookOf(background, saved: _cards[index] == null);
+    final look = background == null
+        ? CallLook(_lookOf(const CallBackground.gradient()).gradient, photo: _sample)
+        : _lookOf(background, saved: _cards[index] == null);
     final fills = _fills(background);
     final buttons = _buttonsOf(_cards[index]);
     final shows = (look, _caller, fills, buttons);

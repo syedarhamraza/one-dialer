@@ -216,13 +216,23 @@ class EditorFrame extends StatelessWidget {
 /// A round glass button with its name under it. One that's not always there stays in
 /// [EditorChrome.tools] with [shown] false, so it comes and goes smoothly.
 class EditorTool extends StatelessWidget {
-  const EditorTool({super.key, required this.icon, required this.label, required this.onTap, this.shown = true});
+  const EditorTool({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.value,
+    this.shown = true,
+  });
 
   static const size = 56.0;
   static const _text = 12.0;
 
   final Widget icon;
   final String label;
+
+  /// What it's set to, which only its icon shows: for TalkBack.
+  final String? value;
   final VoidCallback onTap;
   final bool shown;
 
@@ -231,6 +241,7 @@ class EditorTool extends StatelessWidget {
     container: true,
     button: true,
     label: label,
+    value: value,
     excludeSemantics: true,
     // Again here: excluding the child's semantics drops its tap too.
     onTap: onTap,
