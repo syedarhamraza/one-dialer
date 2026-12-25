@@ -14,6 +14,7 @@ import '../../l10n/l10n.dart';
 import '../../theme/one_ui_theme.dart';
 import '../../widgets/call_glass.dart';
 import '../../widgets/editor_chrome.dart';
+import '../../widgets/editor_glyphs.dart';
 import '../../widgets/one_ui_toast.dart';
 import '../../widgets/round_header_controls.dart';
 import 'crop_math.dart';
@@ -362,11 +363,11 @@ class _PhotoCropScreenState extends State<PhotoCropScreen> with SingleTickerProv
             done: l10n.done,
             onDone: _ready ? _use : null,
             tools: [
-              EditorTool(icon: const Icon(Icons.replay_rounded, size: 26), label: l10n.photoReset, onTap: _reset),
-              EditorTool(icon: const Icon(Icons.refresh_rounded, size: 26), label: l10n.photoRotate, onTap: _rotate),
+              EditorTool(icon: const EditorGlyph(EditorIcon.reset), label: l10n.photoReset, onTap: _reset),
+              EditorTool(icon: const EditorGlyph(EditorIcon.rotate), label: l10n.photoRotate, onTap: _rotate),
               if (widget.onPreview case final preview?)
                 EditorTool(
-                  icon: const Icon(Icons.visibility_outlined, size: 26),
+                  icon: const EditorGlyph(EditorIcon.preview),
                   label: l10n.callBackgroundPreview,
                   onTap: () => _cut((cut) => preview(context, cut.jpeg, frame, corner)),
                 ),

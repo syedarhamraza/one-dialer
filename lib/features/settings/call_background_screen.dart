@@ -14,6 +14,7 @@ import '../../l10n/l10n.dart';
 import '../../theme/one_ui_theme.dart';
 import '../../widgets/call_glass.dart';
 import '../../widgets/editor_chrome.dart';
+import '../../widgets/editor_glyphs.dart';
 import '../../widgets/one_ui_toast.dart';
 import '../in_call/call_backdrop.dart';
 import '../in_call/call_background.dart';
@@ -507,20 +508,25 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
       onTap: _pick,
     ),
     EditorTool(
-      icon: const Icon(Icons.open_in_full_rounded),
+      icon: const EditorGlyph(EditorIcon.resize),
       label: l10n.callBackgroundResize,
       shown: _kind == BackgroundKind.photo && _photo != null,
       onTap: _resize,
     ),
     EditorTool(
-      icon: AnswerButtonsGlyph(one: _answerStyle == 'one'),
+      icon: EditorGlyph(_answerStyle == 'one' ? EditorIcon.oneButton : EditorIcon.twoButtons),
       label: l10n.callBackgroundButtons,
       shown: _kind != null,
       onTap: _toggleButtons,
     ),
-    EditorTool(icon: const EffectsGlyph(), label: l10n.callBackgroundEffects, shown: _kind != null, onTap: _effects),
     EditorTool(
-      icon: const Icon(Icons.visibility_outlined, size: 26),
+      icon: const EditorGlyph(EditorIcon.effects),
+      label: l10n.callBackgroundEffects,
+      shown: _kind != null,
+      onTap: _effects,
+    ),
+    EditorTool(
+      icon: const EditorGlyph(EditorIcon.preview),
       label: l10n.callBackgroundPreview,
       shown: preview && _chosen != null,
       onTap: _preview,
@@ -616,7 +622,7 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
                             onTap: _preview,
                             child: const SizedBox.square(
                               dimension: 40,
-                              child: Icon(Icons.visibility_outlined, size: 22),
+                              child: Center(child: EditorGlyph(EditorIcon.preview, size: 22)),
                             ),
                           ),
                         ),

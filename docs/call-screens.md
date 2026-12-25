@@ -46,7 +46,8 @@ Settings › Call settings › Call background and each contact's page open the 
 the middle is the choice. A contact's page has a card before them, Same as all calls, which saves
 nothing of their own. Nothing is saved until Apply. A tap on the middle card opens Preview, as does
 the button in its top right corner, which is among the others where it would cover the caller
-(`_cornerFits`: a foldable's inside, a short window).
+(`_cornerFits`: a foldable's inside, a short window). The editor's icons (`EditorGlyph`, also on Move
+and scale) are our own: solid white over a dimmer layer, about half as wide as their button.
 
 - **What is saved** (`CallBackground`, one string per contact id or `all` in `DialerPrefs`):
   `gradient:<pattern>,<colour>`, `contact:<blur>,<style>` or `photo:<file>,<blur>,<style>[,<framing>]`.
