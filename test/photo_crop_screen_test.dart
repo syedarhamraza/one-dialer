@@ -3,12 +3,12 @@ import 'dart:ui' as ui;
 
 import 'package:dialer/app/layout.dart';
 import 'package:dialer/features/contacts/editor/contact_editor_screen.dart';
-import 'package:dialer/features/in_call/call_background.dart';
+import 'package:dialer/features/photo_crop/crop_math.dart';
 import 'package:dialer/features/photo_crop/photo_crop_screen.dart';
-import 'package:dialer/features/settings/call_background_screen.dart';
 import 'package:dialer/l10n/app_localizations.dart';
 import 'package:dialer/theme/one_ui_theme.dart';
 import 'package:dialer/widgets/letter_avatar.dart';
+import 'package:dialer/widgets/editor_chrome.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -25,6 +25,10 @@ void main() {
 
   /// 800x600: red, green, blue and white quarters.
   late Uint8List photo;
+
+  /// The last call photo's result, and what its Preview was asked to show.
+  CroppedPhoto? cut;
+  final previewed = <Uint8List>[];
 
   /// What the native crop answers with (any decodable image does), or null to fail.
   Uint8List? cropped;
@@ -47,6 +51,7 @@ void main() {
     final result = small.endRecording().toImageSync(8, 8);
     cropped = (await result.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
     crops.clear();
+    previewed.clear();
     messenger.setMockMethodCallHandler(telecom, (call) async {
       switch (call.method) {
         case 'pickPhoto' || 'takePhoto':
@@ -103,7 +108,8 @@ void main() {
     WidgetTester tester, {
     double aspect = 1,
     int max = 720,
-    CropGuide guide = CropGuide.avatar,
+    bool call = false,
+    CropFraming? start,
     Locale? locale,
     double text = 1,
     TextDirection? direction,
@@ -117,8 +123,22 @@ void main() {
         Scaffold(
           body: Builder(
             builder: (context) => TextButton(
-              onPressed: () async =>
-                  results.add(await cropPhoto(context, photo, aspect: aspect, max: max, guide: guide)),
+              onPressed: () async => results.add(
+                call
+                    ? (cut = await Navigator.of(context).push<CroppedPhoto>(
+                        MaterialPageRoute(
+                          builder: (_) => PhotoCropScreen(
+                            photo: photo,
+                            aspect: aspect,
+                            max: max,
+                            start: start,
+                            over: const Placeholder(),
+                            onPreview: (_, jpeg, _, _) async => previewed.add(jpeg),
+                          ),
+                        ),
+                      ))?.jpeg
+                    : await cropPhoto(context, photo, aspect: aspect, max: max),
+              ),
               child: const Text('Open'),
             ),
           ),
@@ -186,7 +206,7 @@ void main() {
     tester,
   ) async {
     phone(tester);
-    await open(tester, aspect: 9 / 20, max: 2400, guide: CropGuide.call);
+    await open(tester, aspect: 9 / 20, max: 2400, call: true);
     final finger = await tester.startGesture(tester.getCenter(find.byType(PhotoCropScreen)));
     await finger.moveBy(const Offset(0, 40));
     await tester.pump(const Duration(milliseconds: 16));
@@ -278,15 +298,7 @@ void main() {
   ]) {
     testWidgets('fits: $name', (tester) async {
       phone(tester, size);
-      await open(
-        tester,
-        aspect: 9 / 20,
-        max: 2400,
-        guide: CropGuide.call,
-        locale: locale,
-        text: 2,
-        direction: direction,
-      );
+      await open(tester, aspect: 9 / 20, max: 2400, call: true, locale: locale, text: 2, direction: direction);
       expect(tester.takeException(), isNull);
       await tester.tap(find.text(lookupAppLocalizations(locale).done));
       await settle(tester);
@@ -294,41 +306,73 @@ void main() {
     });
   }
 
-  testWidgets('call background: Cancel keeps the old one, Done saves the crop in the phone\'s shape', (tester) async {
+  testWidgets('a call photo opens as it was framed, zooms back out, and shows its preview', (tester) async {
     phone(tester);
-    final dir = Directory.systemTemp.createTempSync('crop_bg');
-    addTearDown(() {
-      try {
-        dir.deleteSync(recursive: true);
-      } on FileSystemException {
-        // Windows: the decoded photo keeps its file open. It's in the system's temp folder.
-      }
-    });
-    messenger.setMockMethodCallHandler(const MethodChannel('plugins.flutter.io/path_provider'), (_) async => dir.path);
-    final backgrounds = CallBackgrounds.instance;
-    await tester.runAsync(() => backgrounds.save('all', colour: CallBackgrounds.swatches.first));
-    await tester.pumpWidget(app(const CallBackgroundScreen(scope: 'all')));
+    // Small enough that this photo can be zoomed.
+    await open(tester, aspect: .5, max: 600, call: true, start: const CropFraming(.6, .5, 2, 1));
+    await tester.tap(find.text('Preview'));
     await settle(tester);
-
-    await tester.tap(find.text('Photo'));
-    await settle(tester);
+    expect(previewed, [cropped]);
     expect(find.byType(PhotoCropScreen), findsOneWidget);
-    await tester.tap(find.text('Cancel'));
+    await tester.tap(find.text('Done'));
     await settle(tester);
-    expect(backgrounds.stored('all')?.colour, CallBackgrounds.swatches.first);
+    expect(cut!.framing.stored, const CropFraming(.6, .5, 2, 1).stored);
+    // Turned, the frame is as high as half of the photo's width, twice zoomed in.
+    expect(region(crops.last).width, closeTo(.5, 1e-3));
 
-    await tester.tap(find.text('Photo'));
+    await tester.tap(find.text('Open'));
+    await settle(tester);
+    await tester.tap(find.text('Reset'));
     await settle(tester);
     await tester.tap(find.text('Done'));
     await settle(tester);
-    // Several file writes, each needing real time and then a frame.
-    for (var i = 0; i < 10 && backgrounds.stored('all')?.image == null; i++) {
+    expect(region(crops.last).height, closeTo(1, 1e-3));
+    expect(cut!.framing.stored, const CropFraming(.5, .5, 1, 0).stored);
+  });
+
+  testWidgets("a call photo never shows outside the call's frame, zoomed in too", (tester) async {
+    phone(tester);
+    await open(tester, aspect: .5, max: 600, call: true, start: const CropFraming(.5, .5, 2, 0));
+    final frame = tester.getRect(find.byType(EditorFrame));
+    final drawn = tester.renderObject<RenderRepaintBoundary>(
+      find
+          .ancestor(
+            of: find.byWidgetPredicate((w) => w is CustomPaint && w.size == Size.infinite),
+            matching: find.byType(RepaintBoundary),
+          )
+          .first,
+    );
+    final (pixels, width) = (await tester.runAsync(() async {
+      final image = await drawn.toImage();
+      return ((await image.toByteData())!, image.width);
+    }))!;
+    int alpha(Offset at) => pixels.getUint8((at.dy.floor() * width + at.dx.floor()) * 4 + 3);
+    expect(alpha(frame.center + const Offset(9, 9)), 255);
+    for (final (outside, inside) in [
+      (frame.topLeft + const Offset(4, 4), frame.centerLeft + const Offset(4, 0)),
+      (frame.topRight + const Offset(-4, 4), frame.centerRight + const Offset(-4, 0)),
+      (frame.bottomLeft + const Offset(4, -4), frame.bottomCenter + const Offset(0, -4)),
+      (frame.centerRight + const Offset(4, 0), frame.topCenter + const Offset(0, 4)),
+    ]) {
+      expect(alpha(outside), 0, reason: 'outside at $outside');
+      expect(alpha(inside), 255, reason: 'inside at $inside');
+    }
+  });
+
+  testWidgets('without touching the photo it still moves and zooms', (tester) async {
+    phone(tester);
+    final handle = tester.ensureSemantics();
+    await open(tester, aspect: .5, max: 600, call: true);
+    final node = tester.getSemantics(find.bySemanticsLabel('Drag to move · pinch to zoom').first);
+    for (final action in [SemanticsAction.increase, SemanticsAction.increase, SemanticsAction.scrollLeft]) {
+      tester.binding.renderViews.first.owner!.semanticsOwner!.performAction(node.id, action);
       await settle(tester);
     }
-    final saved = backgrounds.stored('all')!.image! as FileImage;
-    expect(saved.file.readAsBytesSync(), cropped);
-    expect((crops.single['width']! as int) / (crops.single['height']! as int), closeTo(420 / 933, 2e-3));
-    await tester.pumpWidget(const SizedBox());
+    await tester.tap(find.text('Done'));
+    await settle(tester);
+    expect(cut!.framing.zoom, closeTo(1.5625, 1e-3));
+    expect(cut!.framing.x, greaterThan(.5));
+    handle.dispose();
   });
 
   testWidgets('contact photo: gallery and camera both go through a square crop, Cancel keeps the old one', (
@@ -363,8 +407,8 @@ void main() {
 
   testWidgets('previews', skip: !const bool.fromEnvironment('CROP_PREVIEWS'), (tester) async {
     phone(tester);
-    for (final (name, guide, aspect) in [('avatar', CropGuide.avatar, 1.0), ('call', CropGuide.call, 420 / 933)]) {
-      await open(tester, guide: guide, aspect: aspect, max: 2400);
+    for (final (name, aspect) in [('avatar', 1.0), ('call', 420 / 933)]) {
+      await open(tester, call: name == 'call', aspect: aspect, max: 2400);
       await tester.runAsync(() async {
         final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
         final png = await (await layer.toImage(Offset.zero & const Size(420, 933)))

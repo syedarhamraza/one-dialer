@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -19,527 +18,7 @@ import '../../l10n/l10n.dart';
 import '../../widgets/call_glyph.dart';
 import '../../widgets/call_marks.dart';
 import 'call_background.dart';
-
-/// A wallpaper's deep colour for the call screen's lower fades: [tone]'s hue (else [hue]), dark
-/// enough under white labels and kept a little saturated so it reads as the wallpaper's colour.
-Color callShade(Color? tone, {double hue = 200}) {
-  final hsl = tone == null ? null : HSLColor.fromColor(tone);
-  return HSLColor.fromAHSL(1, hsl?.hue ?? hue, math.min(hsl?.saturation ?? .5, .6), .08).toColor();
-}
-
-/// The call backdrop: a soft aurora tinted from the caller's photo or avatar colour (or the
-/// [background] picked for the call), under black fades at the top and bottom.
-class CallBackdrop extends StatelessWidget {
-  const CallBackdrop({
-    super.key,
-    required this.child,
-    this.seed,
-    this.tones,
-    this.background,
-    this.frosted = false,
-    this.dim,
-    this.shown = true,
-  });
-  final Widget child;
-
-  /// False until the first call arrives: the window stays black, then fades straight into this
-  /// caller's tint instead of the default one first.
-  final bool shown;
-
-  /// The caller's name, tinting the aurora; null keeps it blue, teal and violet for private,
-  /// conference and unknown calls.
-  final String? seed;
-
-  /// The caller's photo colours ([photoTones]), tinting the aurora in place of [seed]'s.
-  final List<Color>? tones;
-
-  /// A colour or photo in place of the caller's tint (see [CallBackgrounds.forCall]).
-  final CallBackground? background;
-
-  /// Connected: a photo [background] frosts under the controls (ringing keeps it sharp).
-  final bool frosted;
-
-  /// The keypad's open progress (0-1): the fades ease to an even dim behind it, and a photo
-  /// [background] blurs all over.
-  final ValueListenable<double>? dim;
-
-  @override
-  Widget build(BuildContext context) {
-    final image = background?.image;
-    // Full call screen effects: the lower fades darken toward the wallpaper's own deep colour,
-    // as on ColorOS, instead of black. A photo's is measured once it decodes.
-    final ValueListenable<Color?> shade = !shown || callFlat(context)
-        ? const AlwaysStoppedAnimation(null)
-        : image != null
-        ? _PhotoFill.shadeOf(image)
-        : AlwaysStoppedAnimation(
-            callShade(background?.colour == null ? tones?.first : null, hue: _hue(seed, background)),
-          );
-    final still = MediaQuery.disableAnimationsOf(context);
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        // A new caller's tint fades in over the last one.
-        AnimatedSwitcher(
-          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 400),
-          layoutBuilder: (current, previous) => Stack(fit: StackFit.expand, children: [...previous, ?current]),
-          child: shown
-              ? KeyedSubtree(
-                  key: ValueKey((seed, tones == null ? null : Object.hashAll(tones!), background)),
-                  child: _fill(seed, tones, background, frosted, dim),
-                )
-              : const SizedBox.expand(key: ValueKey('black')),
-        ),
-        ValueListenableBuilder(
-          valueListenable: shade,
-          builder: (context, target, _) => TweenAnimationBuilder<Color?>(
-            tween: ColorTween(end: target ?? const Color(0xFF000000)),
-            duration: still ? Duration.zero : const Duration(milliseconds: 400),
-            builder: (context, base, _) => ValueListenableBuilder(
-              valueListenable: dim ?? const AlwaysStoppedAnimation(0.0),
-              builder: (context, t, _) => _fades(t, base!),
-            ),
-          ),
-        ),
-        ValueListenableBuilder(
-          valueListenable: shade,
-          builder: (context, colour, child) => CallTone(colour: colour, child: child!),
-          child: child,
-        ),
-      ],
-    );
-  }
-
-  /// The fades at the keypad's progress [t], the lower ones in [base] (black or the wallpaper's
-  /// deep colour).
-  static Widget _fades(double t, Color base) => DecoratedBox(
-    decoration: BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        stops: const [0, .22, .5, .78, 1],
-        colors: [
-          // ColorOS's black fades at the top and bottom, then an even dim behind the keypad.
-          for (final (i, (rest, keypad)) in const [
-            (Color(0x99000000), Color(0x99000000)),
-            (Color(0x33000000), Color(0x73000000)),
-            (Color(0x24000000), Color(0x80000000)),
-            (Color(0xA6000000), Color(0x8C000000)),
-            (Color(0xF2000000), Color(0xB3000000)),
-          ].indexed)
-            switch (Color.lerp(rest, keypad, t.clamp(0.0, 1.0))!) {
-              final c when i >= 2 => base.withValues(alpha: c.a),
-              final c => c,
-            },
-        ],
-      ),
-    ),
-  );
-
-  static double _hue(String? seed, CallBackground? background) => switch ((background?.colour, seed)) {
-    (final colour?, _) => HSLColor.fromColor(colour).hue,
-    (_, final seed?) => HSLColor.fromColor(LetterAvatar.colorFor(seed)).hue,
-    _ => 200.0,
-  };
-
-  static Widget _fill(
-    String? seed,
-    List<Color>? tones,
-    CallBackground? background,
-    bool frosted,
-    ValueListenable<double>? dim,
-  ) {
-    final hue = _hue(seed, background);
-    final image = background?.image;
-    // The photo's colours only for the default background: a picked colour or photo wins.
-    if (image == null) return _aurora(hue, background?.colour == null ? tones : null);
-    return _PhotoFill(image: image, fallback: _aurora(hue), frosted: frosted, soft: background!.soft, dim: dim);
-  }
-
-  /// A soft aurora: a dark base with blurred-looking blobs in hues around [hue], or in the photo's
-  /// [tones] (base, then one per blob; their saturation caps the aurora's). Painted once.
-  static Widget _aurora(double hue, [List<Color>? tones]) {
-    const shifts = [0.0, 45.0, -50.0, 20.0, -30.0];
-    // tone(0-3) are the blobs (and 0 the base's top-left), tone(4) the base: the photo's regions.
-    const region = [1, 2, 3, 4, 0];
-    Color tone(int i, double lightness, double saturation) {
-      if (tones == null) {
-        return HSLColor.fromAHSL(1, (hue + shifts[i % shifts.length]) % 360, saturation, lightness).toColor();
-      }
-      final hsl = HSLColor.fromColor(tones[region[i % 5]]);
-      return HSLColor.fromAHSL(1, hsl.hue, math.min(saturation, hsl.saturation), lightness).toColor();
-    }
-
-    Gradient blob(Alignment centre, double radius, Color color) =>
-        RadialGradient(center: centre, radius: radius, colors: [color, color.withValues(alpha: 0)]);
-    return _BakedGradients([
-      LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [tone(0, .20, .45), tone(4, .12, .40), const Color(0xFF06080B)],
-      ),
-      blob(const Alignment(-.9, -.75), .95, tone(0, .42, .62).withValues(alpha: .75)),
-      blob(const Alignment(1, -.1), .85, tone(1, .38, .62).withValues(alpha: .6)),
-      blob(const Alignment(-.5, .7), .9, tone(2, .42, .62).withValues(alpha: .7)),
-      blob(const Alignment(.8, .95), .75, tone(3, .40, .62).withValues(alpha: .6)),
-    ]);
-  }
-}
-
-/// [gradients] painted over each other into one image, once per size: Impeller has no raster
-/// cache, so drawn live they were a full-screen pass each on every frame, slow on budget PowerVR
-/// phones even at Off. Now a frame draws one image.
-class _BakedGradients extends StatefulWidget {
-  const _BakedGradients(this.gradients);
-  final List<Gradient> gradients;
-
-  @override
-  State<_BakedGradients> createState() => _BakedGradientsState();
-}
-
-class _BakedGradientsState extends State<_BakedGradients> {
-  ui.Image? _image;
-  Size? _size;
-  double? _ratio;
-
-  void _bake(Size size, double ratio) {
-    final rect = Offset.zero & size;
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder)..scale(ratio);
-    for (final gradient in widget.gradients) {
-      canvas.drawRect(rect, Paint()..shader = gradient.createShader(rect));
-    }
-    final picture = recorder.endRecording();
-    _image?.dispose();
-    _image = picture.toImageSync((size.width * ratio).ceil(), (size.height * ratio).ceil());
-    picture.dispose();
-    _size = size;
-    _ratio = ratio;
-  }
-
-  @override
-  void didUpdateWidget(_BakedGradients old) {
-    super.didUpdateWidget(old);
-    if (!listEquals(old.gradients, widget.gradients)) _size = null;
-  }
-
-  @override
-  void dispose() {
-    _image?.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final ratio = MediaQuery.devicePixelRatioOf(context);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final size = constraints.biggest;
-        if (size.isEmpty || !size.isFinite) return const SizedBox.expand();
-        if (size != _size || ratio != _ratio) _bake(size, ratio);
-        return RawImage(image: _image, width: size.width, height: size.height, fit: BoxFit.fill);
-      },
-    );
-  }
-}
-
-/// A photo filling the call screen. The controls draw no live blur of their own (the aurora is
-/// soft already), so the photo carries it: sharp while ringing, frosted toward the bottom once
-/// [frosted] (connected), and blurred all over with the keypad's [dim] progress. Both blurred
-/// copies are made once, then only cross-faded: no blur runs per frame. [fallback] shows while
-/// the photo decodes, or if it can't. [soft] (Blur & dim) shows it blurred and dimmed all over.
-class _PhotoFill extends StatefulWidget {
-  const _PhotoFill({required this.image, required this.fallback, required this.frosted, this.soft = false, this.dim});
-
-  /// Each photo's deep colour ([callShade]) for [CallBackdrop]'s fades, null until measured.
-  /// A few photos at most (the callers on screen and the picked ones), least recent first.
-  static final _shades = <ImageProvider, ValueNotifier<Color?>>{};
-
-  static ValueNotifier<Color?> shadeOf(ImageProvider image) {
-    final kept = _shades.remove(image);
-    if (_shades.length >= 8) _shades.remove(_shades.keys.first);
-    return _shades[image] = kept ?? ValueNotifier(null);
-  }
-
-  final ImageProvider image;
-  final Widget fallback;
-  final bool frosted;
-  final bool soft;
-  final ValueListenable<double>? dim;
-
-  @override
-  State<_PhotoFill> createState() => _PhotoFillState();
-}
-
-class _PhotoFillState extends State<_PhotoFill> with SingleTickerProviderStateMixin {
-  ImageStream? _stream;
-  late final _listener = ImageStreamListener(
-    (info, _) {
-      if (!mounted) return;
-      setState(() => _image = info.image);
-      _measure(info.image);
-    },
-    onError: (_, _) {
-      if (mounted) setState(() => _image = null);
-    },
-  );
-  ui.Image? _image;
-  _PhotoPainter? _painter;
-
-  /// The photo's main colour, from a small copy, for [_PhotoFill.shadeOf].
-  Future<void> _measure(ui.Image image) async {
-    final shade = _PhotoFill.shadeOf(widget.image);
-    if (shade.value != null) return;
-    const side = 24;
-    final recorder = ui.PictureRecorder();
-    Canvas(recorder).drawImageRect(
-      image,
-      Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
-      const Rect.fromLTWH(0, 0, side + .0, side + .0),
-      Paint()..filterQuality = FilterQuality.medium,
-    );
-    final picture = recorder.endRecording();
-    final small = picture.toImageSync(side, side);
-    picture.dispose();
-    final pixels = await small.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
-    small.dispose();
-    if (pixels == null) return;
-    shade.value = callShade(photoTones(pixels.buffer.asUint8List(), side, side).first);
-  }
-
-  late final _frost = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 450),
-    value: widget.frosted ? 1 : 0,
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _resolve();
-  }
-
-  @override
-  void didUpdateWidget(_PhotoFill old) {
-    super.didUpdateWidget(old);
-    if (old.image != widget.image) _resolve();
-    if (old.frosted != widget.frosted) {
-      final target = widget.frosted ? 1.0 : 0.0;
-      if (MediaQuery.disableAnimationsOf(context)) {
-        _frost.value = target;
-      } else {
-        _frost.animateTo(target, curve: Curves.easeOut);
-      }
-    }
-  }
-
-  void _resolve() {
-    final stream = widget.image.resolve(createLocalImageConfiguration(context));
-    if (stream.key == _stream?.key) return;
-    _stream?.removeListener(_listener);
-    _stream = stream..addListener(_listener);
-  }
-
-  @override
-  void dispose() {
-    _stream?.removeListener(_listener);
-    _painter?.dispose();
-    _frost.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final image = _image;
-    if (image != null) {
-      final ratio = MediaQuery.devicePixelRatioOf(context);
-      final old = _painter;
-      final tint = !callFlat(context);
-      if (old == null ||
-          old.image != image ||
-          old.ratio != ratio ||
-          old.dim != widget.dim ||
-          old.soft != widget.soft ||
-          old.tint != tint) {
-        old?.dispose();
-        _painter = _PhotoPainter(image, ratio, _frost, widget.dim, soft: widget.soft, tint: tint);
-      }
-    }
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        // The photo itself, as Image draws it: full quality, never through the baked copies.
-        RepaintBoundary(
-          child: Image(
-            image: widget.image,
-            fit: BoxFit.cover,
-            gaplessPlayback: true,
-            // A little darker all over, so white text reads on bright photos between the fades.
-            color: const Color(0x33000000),
-            colorBlendMode: BlendMode.srcATop,
-            frameBuilder: (_, child, frame, sync) => frame == null && !sync ? widget.fallback : child,
-            // A deleted or unreadable photo falls back to the tint.
-            errorBuilder: (_, _, _) => widget.fallback,
-          ),
-        ),
-        if (image != null)
-          RepaintBoundary(
-            child: CustomPaint(painter: _painter, size: Size.infinite),
-          ),
-      ],
-    );
-  }
-}
-
-/// The blurred copies laid over the photo: frosted under the controls ([frost]) and all over
-/// ([dim], the keypad). Made once per size (the keypad one on first use), then only drawn at their
-/// opacities. [soft] draws only a dimmer all-over copy, always.
-class _PhotoPainter extends CustomPainter {
-  _PhotoPainter(this.image, this.ratio, this.frost, this.dim, {this.soft = false, this.tint = false})
-    : super(repaint: soft ? null : Listenable.merge([frost, ?dim]));
-  final ui.Image image;
-  final double ratio;
-  final Animation<double> frost;
-  final ValueListenable<double>? dim;
-  final bool soft;
-
-  /// Full call screen effects: the frosted copy is washed in the photo's own deep colour.
-  final bool tint;
-
-  /// How soft the blurred copies are.
-  static const _sigma = 22.0;
-
-  /// Saturation 1.3x, then 30% brightness: the photo's colour, deep like stock's wine, so the milky buttons stand out.
-  static final _deepen = () {
-    const s = 1.3, k = .3, l = [.2126, .7152, .0722];
-    return <double>[
-      for (var row = 0; row < 3; row++) ...[
-        for (var c = 0; c < 3; c++) k * (l[c] * (1 - s) + (row == c ? s : 0)),
-        0,
-        0,
-      ],
-      0,
-      0,
-      0,
-      1,
-      0,
-    ];
-  }();
-
-  Size? _size;
-  ui.Image? _frosted, _blurred;
-
-  /// The photo blurred all over or, with [fade], only from just above the controls down; darkened
-  /// like the [Image] under it.
-  ui.Image _bake(Size size, {required bool fade}) {
-    final rect = Offset.zero & size;
-    // Tinted, the controls' frost is twice as soft: the glass is see-through, and the photo's
-    // sharp shapes showed through the top row where the tint is still fading in.
-    final sigma = fade && tint ? _sigma * 2 : _sigma;
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder)..scale(ratio);
-    canvas.saveLayer(rect, Paint());
-    canvas.saveLayer(
-      rect,
-      Paint()..imageFilter = ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma, tileMode: TileMode.clamp),
-    );
-    paintImage(canvas: canvas, rect: rect, image: image, fit: BoxFit.cover, filterQuality: FilterQuality.medium);
-    // Blur & dim: darker, as a wallpaper under the call.
-    canvas.drawRect(rect, Paint()..color = soft ? const Color(0x73000000) : const Color(0x33000000));
-    canvas.restore();
-    if (fade && tint) {
-      // Stock ColorOS: under the controls the photo melts into its own deep colour, so the
-      // buttons sit on one tint rather than on the photo's shapes. A far wider blur, more
-      // saturated and darker, nearly hiding the frosted copy.
-      canvas.saveLayer(
-        rect,
-        Paint()
-          ..imageFilter = ui.ImageFilter.blur(sigmaX: 90, sigmaY: 90, tileMode: TileMode.clamp)
-          ..colorFilter = ColorFilter.matrix(_deepen)
-          ..color = const Color(0xE6000000),
-      );
-      paintImage(canvas: canvas, rect: rect, image: image, fit: BoxFit.cover, filterQuality: FilterQuality.low);
-      // Fades in down the screen: the photo flows into it with no edge, and the top row sits on a
-      // lighter shade than the bottom row.
-      canvas.drawRect(
-        rect,
-        Paint()
-          ..blendMode = BlendMode.dstIn
-          ..shader = const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            stops: [.48, .8],
-            colors: [Color(0x00000000), Color(0xFF000000)],
-          ).createShader(rect),
-      );
-      canvas.restore();
-    }
-    if (fade) {
-      // Sharp under the name, frosted under the buttons.
-      canvas.drawRect(
-        rect,
-        Paint()
-          ..blendMode = BlendMode.dstIn
-          ..shader = const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            stops: [.48, .68], // a long, soft fade, done just above the controls (from ~67% down)
-            colors: [Color(0x00000000), Color(0xFF000000)],
-          ).createShader(rect),
-      );
-    }
-    canvas.restore();
-    final picture = recorder.endRecording();
-    final baked = picture.toImageSync((size.width * ratio).ceil(), (size.height * ratio).ceil());
-    picture.dispose();
-    return baked;
-  }
-
-  void _draw(Canvas canvas, ui.Image baked, Rect rect, double opacity) {
-    if (opacity <= 0) return;
-    canvas.drawImageRect(
-      baked,
-      Rect.fromLTWH(0, 0, baked.width.toDouble(), baked.height.toDouble()),
-      rect,
-      Paint()
-        ..filterQuality = FilterQuality.low
-        ..color = Color.fromRGBO(0, 0, 0, opacity.clamp(0.0, 1.0)),
-    );
-  }
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (size.isEmpty) return;
-    final rect = Offset.zero & size;
-    if (soft) {
-      if (_size != size) {
-        dispose();
-        _blurred = _bake(size, fade: false);
-        _size = size;
-      }
-      _draw(canvas, _blurred!, rect, 1);
-      return;
-    }
-    if (_size != size) {
-      dispose();
-      _frosted = _bake(size, fade: true);
-      _size = size;
-    }
-    _draw(canvas, _frosted!, rect, frost.value);
-    // Made only once the keypad opens: most calls never do, and each copy is a full-screen bake.
-    final dimmed = dim?.value ?? 0;
-    if (dimmed > 0) _draw(canvas, _blurred ??= _bake(size, fade: false), rect, dimmed);
-  }
-
-  void dispose() {
-    _frosted?.dispose();
-    _blurred?.dispose();
-    _frosted = _blurred = null;
-  }
-
-  @override
-  bool shouldRepaint(_PhotoPainter old) => old.image != image || old.ratio != ratio || old.soft != soft;
-}
+import 'call_sample.dart';
 
 /// Started by `inCallMain`, long before the call screen first draws (only once its activity
 /// shows): loads contacts and fetches each caller's photo as calls arrive, so [CallHeader] lays
@@ -554,7 +33,7 @@ abstract final class CallerLookup {
 
   static void start() {
     // Read now, not when the first call shows: the engine starts as a call arrives.
-    CallBackgrounds.instance.load('all').catchError((Object _) {});
+    CallBackgrounds.instance.load('all');
     TelecomBridge.instance.callState.listen(onCallState, onError: (Object _) {});
     ContactsRepository.instance.contacts.addListener(_prefetch);
   }
@@ -564,12 +43,12 @@ abstract final class CallerLookup {
   static void _prefetch() {
     final repo = ContactsRepository.instance;
     final backgrounds = CallBackgrounds.instance;
-    final calls = latest?.calls ?? const <CallInfo>[];
-    if (calls.isNotEmpty) backgrounds.load('all');
-    for (final call in calls) {
+    for (final call in latest?.calls ?? const <CallInfo>[]) {
+      backgrounds.prepare(call, backdropSeed(call));
       if (call.isPrivate || call.isConference) continue;
       repo.lookUp(call.number ?? ''); // once per number; its answer calls prefetch again
       if (repo.contactFor(call.number ?? '') case final contact?) {
+        // A contact Android found only after the call was asked for ([CallBackgrounds.prepare]).
         repo.thumbnail(contact.id);
         // The header loads the full photo anyway; the backdrop shares it.
         backgrounds.load(contact.id);
@@ -579,6 +58,21 @@ abstract final class CallerLookup {
     }
   }
 
+  /// With no call left and the call screen out of sight, this engine waits for the next one without
+  /// its pictures.
+  static void rest() {
+    final binding = WidgetsBinding.instance;
+    final seen = switch (binding.lifecycleState) {
+      AppLifecycleState.resumed || AppLifecycleState.inactive => true,
+      _ => false,
+    };
+    if (seen || (latest?.calls.isNotEmpty ?? false)) return;
+    CallBackgrounds.instance.forget();
+    PaintingBinding.instance.imageCache.clear();
+    // Hidden, no frame would come by itself, and the last one drawn holds on to them.
+    binding.scheduleForcedFrame();
+  }
+
   @visibleForTesting
   static void onCallState(CallSnapshot s) {
     latest = s;
@@ -586,12 +80,14 @@ abstract final class CallerLookup {
       // Not yet: "Call ended" still shows this caller until the screen closes, and forgetting them
       // here dropped their photo and centred the name for its last moment.
       _idle = true;
+      rest(); // the call was left in the background, or never shown
     } else if (_idle) {
       _idle = false;
       ContactsRepository.instance
         ..forgetCallers()
         ..forgetPhotos();
-      CallBackgrounds.instance.forgetPhotos();
+      // Read afresh, so a background changed in the app shows on this very call.
+      CallBackgrounds.instance.newCall();
     }
     _prefetch();
   }
@@ -641,6 +137,9 @@ class CallHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (CallSample.of(context) case final sample?) {
+      return _header(context, null, sample.photo);
+    }
     final number = call.number ?? '';
     final contact = call.isPrivate || call.isConference ? null : ContactsRepository.instance.contactFor(number);
     if (contact == null) return _header(context, null, null);
@@ -660,7 +159,8 @@ class CallHeader extends StatelessWidget {
   }
 
   Widget _header(BuildContext context, DialerContact? contact, Uint8List? photo) {
-    final name = callerName(context.l10n, call);
+    final sample = CallSample.of(context);
+    final name = sample != null ? call.name! : callerName(context.l10n, call);
     final number = call.number ?? '';
     final numberLine = shownNumber(number, call.formattedNumber);
     final sim = sims.where((s) => s.id == call.simId).firstOrNull;
@@ -692,10 +192,12 @@ class CallHeader extends StatelessWidget {
     final locationStyle = TextStyle(fontSize: 15, letterSpacing: .2, color: Colors.white);
     final ended = call.state == CallState.disconnected || call.state == CallState.disconnecting;
     // Just the photo, as on ColorOS: no ring and no ripple.
-    Widget avatar(double size) => FutureBuilder(
-      future: ContactsRepository.instance.fullPhoto(contact!.id),
-      builder: (context, full) => LetterAvatar(name: name, photo: full.data ?? photo, size: size),
-    );
+    Widget avatar(double size) => contact == null
+        ? LetterAvatar(name: name, photo: photo, size: size)
+        : FutureBuilder(
+            future: ContactsRepository.instance.fullPhoto(contact.id),
+            builder: (context, full) => LetterAvatar(name: name, photo: full.data ?? photo, size: size),
+          );
     final nameText = Align(
       alignment: line,
       child: Text(
@@ -806,7 +308,10 @@ class CallHeader extends StatelessWidget {
                 duration: ms(keypadOpen ? 180 : 380),
                 curve: Curves.fastOutSlowIn,
                 // ColorOS keeps the caller a little further from the edges than the controls.
-                child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: body),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: sample?.link == null ? body : CompositedTransformTarget(link: sample!.link!, child: body),
+                ),
               ),
             ),
             if (keypadOpen)

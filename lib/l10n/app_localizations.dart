@@ -3830,23 +3830,11 @@ abstract class AppLocalizations {
   /// **'For every call, unless a contact has its own'**
   String get callBackgroundAllSubtitle;
 
-  /// No description provided for @callBackgroundDefault.
-  ///
-  /// In en, this message translates to:
-  /// **'Default'**
-  String get callBackgroundDefault;
-
   /// No description provided for @callBackgroundColour.
   ///
   /// In en, this message translates to:
   /// **'Colour'**
   String get callBackgroundColour;
-
-  /// No description provided for @callBackgroundPhoto.
-  ///
-  /// In en, this message translates to:
-  /// **'Photo'**
-  String get callBackgroundPhoto;
 
   /// No description provided for @callBackgroundAurora.
   ///
@@ -3860,59 +3848,17 @@ abstract class AppLocalizations {
   /// **'Auto'**
   String get callBackgroundAuto;
 
-  /// No description provided for @callBackgroundAutoNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Auto: every caller gets their own colours, from their contact photo or their name.'**
-  String get callBackgroundAutoNote;
-
-  /// No description provided for @callBackgroundColourNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Every call uses this colour.'**
-  String get callBackgroundColourNote;
-
   /// No description provided for @callBackgroundChangePhoto.
   ///
   /// In en, this message translates to:
   /// **'Change photo'**
   String get callBackgroundChangePhoto;
 
-  /// No description provided for @callBackgroundPhotoBackupNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Photos are saved only on this phone. To keep them after reinstalling One Dialer or on a new phone,'**
-  String get callBackgroundPhotoBackupNote;
-
-  /// No description provided for @callBackgroundPhotoBackupLink.
-  ///
-  /// In en, this message translates to:
-  /// **'back up your settings'**
-  String get callBackgroundPhotoBackupLink;
-
-  /// No description provided for @callBackgroundSoft.
-  ///
-  /// In en, this message translates to:
-  /// **'Blur & dim'**
-  String get callBackgroundSoft;
-
-  /// No description provided for @callBackgroundSoftSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Softens the photo behind the call'**
-  String get callBackgroundSoftSubtitle;
-
   /// No description provided for @callBackgroundContactPhoto.
   ///
   /// In en, this message translates to:
-  /// **'Contact\'s photo'**
+  /// **'Contact photo'**
   String get callBackgroundContactPhoto;
-
-  /// No description provided for @callBackgroundContactPhotoSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Android keeps contact photos small; choose a photo for a sharper one'**
-  String get callBackgroundContactPhotoSubtitle;
 
   /// No description provided for @callBackgroundSameAsAll.
   ///
@@ -3920,17 +3866,299 @@ abstract class AppLocalizations {
   /// **'Same as all calls'**
   String get callBackgroundSameAsAll;
 
-  /// No description provided for @callBackgroundAllNote.
+  /// No description provided for @callBackgroundBloom.
   ///
   /// In en, this message translates to:
-  /// **'A contact with their own call background, set on their contact page, uses it instead.'**
-  String get callBackgroundAllNote;
+  /// **'Bloom'**
+  String get callBackgroundBloom;
 
-  /// No description provided for @callBackgroundContactNote.
+  /// No description provided for @callBackgroundHaze.
   ///
   /// In en, this message translates to:
-  /// **'Used for this contact instead of the call background for all calls.'**
-  String get callBackgroundContactNote;
+  /// **'Haze'**
+  String get callBackgroundHaze;
+
+  /// No description provided for @callBackgroundGradient.
+  ///
+  /// In en, this message translates to:
+  /// **'Gradient'**
+  String get callBackgroundGradient;
+
+  /// No description provided for @callBackgroundYourPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Your photo'**
+  String get callBackgroundYourPhoto;
+
+  /// No description provided for @callBackgroundPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'{index} of {total}'**
+  String callBackgroundPosition(int index, int total);
+
+  /// No description provided for @callBackgroundNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the next background'**
+  String get callBackgroundNext;
+
+  /// No description provided for @callBackgroundAddPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get callBackgroundAddPhoto;
+
+  /// No description provided for @callBackgroundAddPhotoFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a photo first'**
+  String get callBackgroundAddPhotoFirst;
+
+  /// No description provided for @callBackgroundNoContactPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'This contact has no photo, so Auto shows'**
+  String get callBackgroundNoContactPhoto;
+
+  /// No description provided for @callBackgroundSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the background. Try again.'**
+  String get callBackgroundSaveFailed;
+
+  /// No description provided for @callBackgroundApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get callBackgroundApply;
+
+  /// No description provided for @callBackgroundResize.
+  ///
+  /// In en, this message translates to:
+  /// **'Resize'**
+  String get callBackgroundResize;
+
+  /// No description provided for @callBackgroundButtons.
+  ///
+  /// In en, this message translates to:
+  /// **'Buttons'**
+  String get callBackgroundButtons;
+
+  /// No description provided for @callBackgroundEffects.
+  ///
+  /// In en, this message translates to:
+  /// **'Effects'**
+  String get callBackgroundEffects;
+
+  /// No description provided for @callBackgroundPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get callBackgroundPreview;
+
+  /// No description provided for @callBackgroundBlur.
+  ///
+  /// In en, this message translates to:
+  /// **'Blur'**
+  String get callBackgroundBlur;
+
+  /// No description provided for @photoStyleOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Original'**
+  String get photoStyleOriginal;
+
+  /// No description provided for @photoStyleGlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Glow'**
+  String get photoStyleGlow;
+
+  /// No description provided for @photoStyleMono.
+  ///
+  /// In en, this message translates to:
+  /// **'Mono'**
+  String get photoStyleMono;
+
+  /// No description provided for @callBackgroundButtonColour.
+  ///
+  /// In en, this message translates to:
+  /// **'Button colour'**
+  String get callBackgroundButtonColour;
+
+  /// No description provided for @buttonTintMain.
+  ///
+  /// In en, this message translates to:
+  /// **'Main'**
+  String get buttonTintMain;
+
+  /// No description provided for @buttonTintVivid.
+  ///
+  /// In en, this message translates to:
+  /// **'Vivid'**
+  String get buttonTintVivid;
+
+  /// No description provided for @buttonTintBlend.
+  ///
+  /// In en, this message translates to:
+  /// **'Blend'**
+  String get buttonTintBlend;
+
+  /// No description provided for @buttonTintClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get buttonTintClear;
+
+  /// No description provided for @colourLagoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Lagoon'**
+  String get colourLagoon;
+
+  /// No description provided for @colourDusk.
+  ///
+  /// In en, this message translates to:
+  /// **'Dusk'**
+  String get colourDusk;
+
+  /// No description provided for @colourEmber.
+  ///
+  /// In en, this message translates to:
+  /// **'Ember'**
+  String get colourEmber;
+
+  /// No description provided for @colourOrchid.
+  ///
+  /// In en, this message translates to:
+  /// **'Orchid'**
+  String get colourOrchid;
+
+  /// No description provided for @colourForest.
+  ///
+  /// In en, this message translates to:
+  /// **'Forest'**
+  String get colourForest;
+
+  /// No description provided for @colourMidnight.
+  ///
+  /// In en, this message translates to:
+  /// **'Midnight'**
+  String get colourMidnight;
+
+  /// No description provided for @colourRose.
+  ///
+  /// In en, this message translates to:
+  /// **'Rose'**
+  String get colourRose;
+
+  /// No description provided for @colourGraphite.
+  ///
+  /// In en, this message translates to:
+  /// **'Graphite'**
+  String get colourGraphite;
+
+  /// No description provided for @colourGarnet.
+  ///
+  /// In en, this message translates to:
+  /// **'Garnet'**
+  String get colourGarnet;
+
+  /// No description provided for @colourPrism.
+  ///
+  /// In en, this message translates to:
+  /// **'Prism'**
+  String get colourPrism;
+
+  /// No description provided for @colourOcean.
+  ///
+  /// In en, this message translates to:
+  /// **'Ocean'**
+  String get colourOcean;
+
+  /// No description provided for @colourSunset.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunset'**
+  String get colourSunset;
+
+  /// No description provided for @colourMint.
+  ///
+  /// In en, this message translates to:
+  /// **'Mint'**
+  String get colourMint;
+
+  /// No description provided for @colourSand.
+  ///
+  /// In en, this message translates to:
+  /// **'Sand'**
+  String get colourSand;
+
+  /// No description provided for @colourCherry.
+  ///
+  /// In en, this message translates to:
+  /// **'Cherry'**
+  String get colourCherry;
+
+  /// No description provided for @colourGlacier.
+  ///
+  /// In en, this message translates to:
+  /// **'Glacier'**
+  String get colourGlacier;
+
+  /// No description provided for @colourIris.
+  ///
+  /// In en, this message translates to:
+  /// **'Iris'**
+  String get colourIris;
+
+  /// No description provided for @colourYours.
+  ///
+  /// In en, this message translates to:
+  /// **'Your colour'**
+  String get colourYours;
+
+  /// No description provided for @photoMoveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to move · pinch to zoom'**
+  String get photoMoveHint;
+
+  /// No description provided for @previewOnCall.
+  ///
+  /// In en, this message translates to:
+  /// **'On call'**
+  String get previewOnCall;
+
+  /// No description provided for @previewClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close preview'**
+  String get previewClose;
+
+  /// No description provided for @previewControls.
+  ///
+  /// In en, this message translates to:
+  /// **'Show or hide the controls'**
+  String get previewControls;
+
+  /// No description provided for @callEffectsSavedNow.
+  ///
+  /// In en, this message translates to:
+  /// **'For all calls, saved right away'**
+  String get callEffectsSavedNow;
+
+  /// No description provided for @sampleCallerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Christina'**
+  String get sampleCallerName;
+
+  /// No description provided for @sampleCallerPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'United States'**
+  String get sampleCallerPlace;
 
   /// No description provided for @backUpRestore.
   ///

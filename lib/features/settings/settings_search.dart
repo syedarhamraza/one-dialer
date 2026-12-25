@@ -7,11 +7,13 @@ import '../../l10n/l10n.dart';
 import '../../theme/one_ui_theme.dart';
 import '../../widgets/one_ui_group_card.dart';
 import '../blocking/blocking_screen.dart';
+import '../in_call/call_gradients.dart';
 import '../search/search_screen.dart';
 import '../keypad/speed_dial_screen.dart';
 import '../keypad/t9.dart';
 import 'about_screen.dart';
 import 'backup_screen.dart';
+import 'call_background_screen.dart';
 import 'call_recording_screen.dart';
 import 'call_settings_pages.dart';
 import 'dialing_settings_screen.dart';
@@ -69,12 +71,19 @@ List<SettingsEntry> settingsIndex(AppLocalizations l10n, {bool recorder = false,
     l10n.answerButtons,
     page(const AnswerButtonsScreen()),
     subtitle: l10n.answerButtonsSubtitle,
+    rows: [l10n.callScreenEffects, l10n.callScreenAnimations, l10n.hideContactNumbers, l10n.callerPhoto],
+  );
+  add(
+    '$calls › ${l10n.answerButtons}',
+    l10n.callBackground,
+    (c) => Navigator.of(c).push(CallBackgroundScreen.route()),
+    subtitle: l10n.callBackgroundAllSubtitle,
     rows: [
-      l10n.callScreenEffects,
-      l10n.callScreenAnimations,
-      l10n.hideContactNumbers,
-      l10n.callerPhoto,
-      l10n.callBackground,
+      l10n.callBackgroundGradient,
+      l10n.callBackgroundContactPhoto,
+      l10n.callBackgroundYourPhoto,
+      for (final pattern in GradientPattern.values) pattern.label(l10n),
+      l10n.callBackgroundBlur,
     ],
   );
   add(

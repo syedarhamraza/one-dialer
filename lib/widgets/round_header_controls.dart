@@ -9,18 +9,23 @@ import '../features/in_call/call_controls.dart';
 import '../theme/one_ui_theme.dart';
 import 'call_glass.dart';
 import 'one_ui_status_bar_scrim.dart';
+import 'press_glow.dart';
 
 /// A header icon on its own round grey background (search, menu, cancel).
 class RoundIconButton extends StatelessWidget {
-  const RoundIconButton({super.key, required this.icon, required this.tooltip, required this.onTap});
+  const RoundIconButton({super.key, required this.icon, required this.tooltip, required this.onTap, this.blur = true});
 
   final IconData icon;
   final String tooltip;
   final VoidCallback onTap;
 
+  /// See [CallGlass.blur].
+  final bool blur;
+
   @override
   Widget build(BuildContext context) {
     return CallGlass(
+      blur: blur,
       child: IconButton(
         tooltip: tooltip,
         onPressed: onTap,
@@ -38,26 +43,37 @@ class RoundIconButton extends StatelessWidget {
 
 /// A header's text button (Cancel, Done) as a plain call-glass pill; dimmed without [onTap].
 class HeaderTextPill extends StatelessWidget {
-  const HeaderTextPill({super.key, required this.label, required this.onTap});
+  const HeaderTextPill({super.key, required this.label, required this.onTap, this.lit = false});
 
   final String label;
   final VoidCallback? onTap;
 
+  /// A lit green pill instead ([LitButton]), for the page's main action.
+  final bool lit;
+
   @override
-  Widget build(BuildContext context) => CallGlass(
-    radius: 24,
-    child: TextButton(
-      onPressed: onTap,
-      style: TextButton.styleFrom(
-        foregroundColor: context.palette.textPrimary,
-        disabledForegroundColor: context.palette.textTertiary,
-        minimumSize: const Size(0, 48),
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        shape: const StadiumBorder(),
-      ),
-      child: Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+  Widget build(BuildContext context) {
+    final button = _button(context);
+    if (!lit) return CallGlass(radius: 24, child: button);
+    final green = context.palette.green;
+    return LitButton(
+      color: onTap == null ? Color.lerp(Colors.black, green, .4)! : green,
+      shape: const StadiumBorder(),
+      child: button,
+    );
+  }
+
+  Widget _button(BuildContext context) => TextButton(
+    onPressed: onTap,
+    style: TextButton.styleFrom(
+      foregroundColor: lit ? Colors.white : context.palette.textPrimary,
+      disabledForegroundColor: context.palette.textTertiary,
+      minimumSize: const Size(0, 48),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      shape: const StadiumBorder(),
     ),
+    child: Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
   );
 }
 
@@ -71,7 +87,15 @@ class FilterTabs extends StatefulWidget {
     required this.onChanged,
     this.bare = false,
     this.blur = true,
+    this.tabWidth,
+    this.thumb,
   });
+
+  /// Each tab's width, when the labels don't decide it.
+  final double? tabWidth;
+
+  /// The thumb's colour, instead of the theme's.
+  final Color? thumb;
 
   final List<String> labels;
   final int index;
@@ -209,10 +233,11 @@ class _FilterTabsState extends State<FilterTabs> with SingleTickerProviderStateM
 
   @override
   Widget build(BuildContext context) {
-    final tabWidth = FilterTabs._tabWidthFor(context, widget.labels);
+    final tabWidth = widget.tabWidth ?? FilterTabs._tabWidthFor(context, widget.labels);
     final content = Container(
       height: _height,
-      padding: const EdgeInsets.all(_inset),
+      // Above and below the thumb instead, so each tab is touched at the full height.
+      padding: const EdgeInsets.symmetric(horizontal: _inset),
       child: SizedBox(
         width: tabWidth * widget.labels.length,
         child: Stack(
@@ -221,13 +246,15 @@ class _FilterTabsState extends State<FilterTabs> with SingleTickerProviderStateM
             // Painted on its own layer as it moves, so the move doesn't re-lay out the pill or
             // repaint the blur behind it each frame.
             Positioned.fill(
+              top: _inset,
+              bottom: _inset,
               child: RepaintBoundary(
                 child: CustomPaint(
                   painter: _ThumbPainter(
                     this,
                     _index,
                     tabWidth,
-                    context.palette.isLight ? const Color(0x14000000) : const Color(0x3DFFFFFF),
+                    widget.thumb ?? (context.palette.isLight ? const Color(0x14000000) : const Color(0x3DFFFFFF)),
                   ),
                 ),
               ),

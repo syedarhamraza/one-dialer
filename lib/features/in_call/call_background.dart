@@ -8,355 +8,525 @@ import 'package:flutter/painting.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/contacts/contacts_repository.dart';
+import '../../core/crash_reporting.dart';
 import '../../core/prefs/dialer_prefs.dart';
+import '../../core/telecom/call_info.dart';
+import '../../core/telecom/telecom_bridge.dart';
+import '../../widgets/letter_avatar.dart';
+import '../photo_crop/crop_math.dart';
+import 'call_gradients.dart';
+import 'call_pictures.dart';
 
-/// What fills the call screen behind its black fades: the aurora at [colour]'s hue, [image], the
-/// caller's own [contactPhoto], or (`auto`) the aurora in the caller's own colours.
+enum BackgroundKind { gradient, contactPhoto, photo }
+
+/// A chosen call background, for one contact or for all calls.
 @immutable
 class CallBackground {
-  const CallBackground.colour(Color this.colour) : image = null, contactPhoto = false, soft = false;
-  const CallBackground.image(ImageProvider this.image, {this.soft = false}) : colour = null, contactPhoto = false;
-  const CallBackground.contactPhoto({this.soft = false}) : colour = null, image = null, contactPhoto = true;
+  /// Aurora in the caller's own colours is what shows until something is chosen.
+  const CallBackground.gradient([this.pattern = GradientPattern.aurora, this.colour = auto])
+    : kind = BackgroundKind.gradient,
+      file = null,
+      blur = 0,
+      style = PhotoStyle.original,
+      tint = ButtonTint.main,
+      framing = null;
 
-  /// The default aurora chosen on purpose: a contact's own choice that doesn't follow all calls.
-  const CallBackground.auto() : colour = null, image = null, contactPhoto = false, soft = false;
+  /// Whoever calls: their contact photo.
+  const CallBackground.contactPhoto({this.blur = 0, this.style = PhotoStyle.original, this.tint = ButtonTint.main})
+    : kind = BackgroundKind.contactPhoto,
+      pattern = GradientPattern.aurora,
+      colour = auto,
+      file = null,
+      framing = null;
 
-  final Color? colour;
-  final ImageProvider? image;
+  /// The picked photo [file], in the backgrounds folder.
+  const CallBackground.photo(
+    String this.file, {
+    this.blur = 0,
+    this.style = PhotoStyle.original,
+    this.tint = ButtonTint.main,
+    this.framing,
+  }) : kind = BackgroundKind.photo,
+       pattern = GradientPattern.aurora,
+       colour = auto;
 
-  /// The [image] (or the caller's [contactPhoto]) blurred and dimmed all over, ringing or not
-  /// ("Blur & dim").
-  final bool soft;
+  static const auto = 'auto';
 
-  /// Whoever calls: their contact photo (see [resolveCallBackground]).
-  final bool contactPhoto;
+  /// What Blur & dim became: the step nearest to how it looked.
+  static const _oldBlur = 4;
 
-  /// A stored value (`color:<argb hex>`, `photo:<file name>` or `soft:<file name>` in [dir], `contact:` / `contact:soft`, or `auto:`); null for
-  /// the default or anything unreadable.
-  static CallBackground? parse(String? value, String dir) {
+  final BackgroundKind kind;
+  final GradientPattern pattern;
+
+  /// [auto] (the caller's own), a [CallPalette.named] name, or `#rrggbb` for a colour picked before
+  /// those existed.
+  final String colour;
+  final String? file;
+
+  /// 0 (sharp) to 5, for photos.
+  final int blur;
+  final PhotoStyle style;
+  final ButtonTint tint;
+
+  /// Where [file] was cut from the original, so Resize opens as it was left.
+  final CropFraming? framing;
+
+  CallBackground copyWith({GradientPattern? pattern, String? colour, int? blur, PhotoStyle? style, ButtonTint? tint}) =>
+      switch (kind) {
+        BackgroundKind.gradient => CallBackground.gradient(pattern ?? this.pattern, colour ?? this.colour),
+        BackgroundKind.contactPhoto => CallBackground.contactPhoto(
+          blur: blur ?? this.blur,
+          style: style ?? this.style,
+          tint: tint ?? this.tint,
+        ),
+        BackgroundKind.photo => CallBackground.photo(
+          file!,
+          blur: blur ?? this.blur,
+          style: style ?? this.style,
+          tint: tint ?? this.tint,
+          framing: framing,
+        ),
+      };
+
+  /// As it's saved: `gradient:<pattern>,<colour>`, `contact:<blur>,<style>` or
+  /// `photo:<file>,<blur>,<style>[,<framing>]`, a photo's with `,<tint>` last unless it's the main one.
+  String get stored => switch (kind) {
+    BackgroundKind.gradient => 'gradient:${pattern.name},$colour',
+    BackgroundKind.contactPhoto => 'contact:$blur,${style.name}$_storedTint',
+    BackgroundKind.photo =>
+      'photo:$file,$blur,${style.name}${framing == null ? '' : ',${framing!.stored}'}$_storedTint',
+  };
+
+  String get _storedTint => tint == ButtonTint.main ? '' : ',${tint.name}';
+
+  /// A saved value; null for none or anything unreadable. Values from before the gradients still
+  /// show what was picked: `color:<argb hex>` (Aurora in that hue), `auto:`, `photo:<file>` and
+  /// `contact:`, and with Blur & dim `soft:<file>` and `contact:soft`.
+  static CallBackground? parse(String? value) {
     final split = value?.indexOf(':') ?? -1;
     if (split < 0) return null;
     final (kind, data) = (value!.substring(0, split), value.substring(split + 1));
-    if (kind == 'contact') return CallBackground.contactPhoto(soft: data == 'soft');
-    if (kind == 'auto') return const CallBackground.auto();
-    if (kind == 'color') {
-      final argb = int.tryParse(data, radix: 16);
-      return argb == null ? null : CallBackground.colour(Color(argb));
-    }
-    // A bare file name only: the value must never point outside the backgrounds folder.
-    if ((kind == 'photo' || kind == 'soft') && data.isNotEmpty && !data.contains('/') && !data.contains('..')) {
-      return CallBackground.image(FileImage(File('$dir/$data')), soft: kind == 'soft');
+    final parts = data.split(',');
+    String? part(int i) => i < parts.length ? parts[i] : null;
+    int blur(int i) => (int.tryParse(part(i) ?? '') ?? 0).clamp(0, CallPhoto.sigma.length - 1);
+    PhotoStyle style(int i) => PhotoStyle.values.asNameMap()[part(i)] ?? PhotoStyle.original;
+    final tint = ButtonTint.values.asNameMap()[parts.last] ?? ButtonTint.main;
+    switch (kind) {
+      case 'gradient':
+        final colour = part(1) ?? auto;
+        return CallBackground.gradient(
+          GradientPattern.values.asNameMap()[part(0)] ?? GradientPattern.aurora,
+          CallPalette.named.containsKey(colour) || _hex(colour) != null ? colour : auto,
+        );
+      case 'auto':
+        return const CallBackground.gradient();
+      case 'color':
+        final argb = int.tryParse(data, radix: 16);
+        if (argb == null) return null;
+        return CallBackground.gradient(
+          GradientPattern.aurora,
+          '#${(argb & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}',
+        );
+      case 'contact':
+        return data == 'soft'
+            ? const CallBackground.contactPhoto(blur: _oldBlur)
+            : CallBackground.contactPhoto(blur: blur(0), style: style(1), tint: tint);
+      case 'photo' || 'soft':
+        final file = parts.first;
+        // A bare file name only: the value must never point outside the backgrounds folder.
+        if (file.isEmpty || file.contains('/') || file.contains('..')) return null;
+        return CallBackground.photo(
+          file,
+          blur: kind == 'soft' ? _oldBlur : blur(1),
+          style: style(2),
+          tint: tint,
+          framing: CropFraming.parse(parts.skip(3).take(4)),
+        );
     }
     return null;
   }
 
-  @override
-  bool operator ==(Object other) =>
-      other is CallBackground &&
-      other.colour == colour &&
-      other.image == image &&
-      other.contactPhoto == contactPhoto &&
-      other.soft == soft;
-
-  @override
-  int get hashCode => Object.hash(colour, image, contactPhoto, soft);
-}
-
-/// The aurora's colours from a photo's [rgba] pixels ([width] x [height]): its main colours, not
-/// an average (orange petals on green leaves would average to brown). Pixels are grouped by hue,
-/// each group weighted by how many and how vivid; groups with at least a sixth of the leader's
-/// weight share the aurora, the leader first: the base, then the four blobs in turn. Only hue and
-/// saturation count (the aurora sets its own lightness, so white text reads); a grey photo stays grey.
-List<Color> photoTones(Uint8List rgba, int width, int height) {
-  const groups = 12;
-  final weight = List.filled(groups, 0.0);
-  final sums = List.generate(groups, (_) => [0.0, 0.0, 0.0]);
-  var (r, g, b) = (0, 0, 0);
-  for (var i = 0; i + 3 < rgba.length && i < width * height * 4; i += 4) {
-    r += rgba[i];
-    g += rgba[i + 1];
-    b += rgba[i + 2];
-    final hsl = HSLColor.fromColor(Color.fromARGB(255, rgba[i], rgba[i + 1], rgba[i + 2]));
-    // Near grey, near black or near white: no hue worth taking.
-    if (hsl.saturation < .15 || hsl.lightness < .08 || hsl.lightness > .95) continue;
-    final group = (hsl.hue / 360 * groups).floor() % groups;
-    final w = hsl.saturation;
-    weight[group] += w;
-    sums[group][0] += rgba[i] * w;
-    sums[group][1] += rgba[i + 1] * w;
-    sums[group][2] += rgba[i + 2] * w;
+  static Color? _hex(String colour) {
+    if (!colour.startsWith('#') || colour.length != 7) return null;
+    final rgb = int.tryParse(colour.substring(1), radix: 16);
+    return rgb == null ? null : Color(0xFF000000 | rgb);
   }
-  final order = [
-    for (var i = 0; i < groups; i++)
-      if (weight[i] > 0) i,
-  ]..sort((a, b) => weight[b].compareTo(weight[a]));
-  final picked = [
-    for (final i in order.where((i) => weight[i] >= weight[order.first] / 6).take(4))
-      _tone(
-        Color.fromARGB(255, sums[i][0] ~/ weight[i], sums[i][1] ~/ weight[i], sums[i][2] ~/ weight[i]),
-        vivid: true,
-      ),
-  ];
-  if (picked.isEmpty) {
-    final n = math.max(1, width * height);
-    return List.filled(5, _tone(Color.fromARGB(255, r ~/ n, g ~/ n, b ~/ n), vivid: false));
-  }
-  return [picked.first, for (var i = 0; i < 4; i++) picked[i % picked.length]];
+
+  /// The gradient itself for a caller whose own colours are [callers] (their photo's, or their
+  /// avatar's).
+  CallGradient gradient(List<Color> callers) => CallPalette.named.containsKey(colour)
+      ? CallGradient.named(pattern, colour)
+      : CallGradient.from(pattern, _hex(colour) == null ? callers : [_hex(colour)!]);
+
+  @override
+  bool operator ==(Object other) => other is CallBackground && other.stored == stored;
+
+  @override
+  int get hashCode => stored.hashCode;
 }
 
-/// A photo colour at the aurora's lightness; a [vivid] one at least half saturated, so it shows.
-Color _tone(Color colour, {required bool vivid}) {
-  final hsl = HSLColor.fromColor(colour);
-  return hsl.withSaturation(hsl.saturation.clamp(vivid ? .5 : 0.0, .62)).withLightness(.4).toColor();
+/// The colour a caller without a photo is known by; [seed] is their name, null for private,
+/// conference and unknown calls.
+Color callerColour(String? seed) => seed == null ? const Color(0xFF297AA3) : LetterAvatar.colorFor(seed);
+
+/// One rule for what a call shows: the contact's [own] choice, else the one for [all] calls, else
+/// Aurora in the caller's own colours, which also stands in for a photo that isn't there.
+CallLook callLook({
+  CallBackground? own,
+  CallBackground? all,
+  ImageProvider? callerPhoto,
+  List<Color>? tones,
+  String? seed,
+  ImageProvider Function(String file)? open,
+}) {
+  final pick = own ?? all ?? const CallBackground.gradient();
+  return CallLook(
+    pick.gradient(tones ?? [callerColour(seed)]),
+    photo: switch (pick.kind) {
+      BackgroundKind.gradient => null,
+      BackgroundKind.contactPhoto => callerPhoto,
+      BackgroundKind.photo => open?.call(pick.file!),
+    },
+    blur: pick.blur,
+    style: pick.style,
+    tint: pick.tint,
+  );
 }
 
-/// One rule: the contact's [own] choice, else the one for [all] calls. "Contact's photo" is the
-/// [callerPhoto], or the default tint for a caller without one.
-CallBackground? resolveCallBackground({CallBackground? own, CallBackground? all, ImageProvider? callerPhoto}) {
-  final pick = own ?? all;
-  if (pick == null || !pick.contactPhoto) return pick;
-  return callerPhoto == null ? null : CallBackground.image(callerPhoto, soft: pick.soft);
+/// A photo framed in Move and scale, not saved yet.
+@immutable
+class FramedPhoto {
+  const FramedPhoto(this.jpeg, this.framing, {this.original});
+
+  /// The framed part.
+  final Uint8List jpeg;
+  final CropFraming? framing;
+
+  /// The whole photo when it was just picked; null when a saved one was only framed again.
+  final Uint8List? original;
 }
 
-/// The saved call backgrounds, per contact id or `all`, read once and kept so the call screen
-/// draws them without waiting; [refresh] picks up changes made in the main app.
+/// The saved call backgrounds, per contact id or `all`. The call screen's engine keeps what the
+/// calls on screen need, read afresh for each new call so a change made in the app shows on the next.
 class CallBackgrounds extends ChangeNotifier {
   CallBackgrounds._();
 
   static final instance = CallBackgrounds._();
 
-  /// The colour choices: the aurora at each one's hue.
-  static const swatches = [
-    Color(0xFF2F80ED),
-    Color(0xFF14B8A6),
-    Color(0xFF22C55E),
-    Color(0xFFF59E0B),
-    Color(0xFFF97316),
-    Color(0xFFEF4444),
-    Color(0xFFEC4899),
-    Color(0xFF8B5CF6),
-  ];
+  /// How long a ringing call waits for its background: past this it shows Aurora in the caller's
+  /// own colours, and the background fades in when it comes.
+  static const patience = Duration(milliseconds: 300);
 
   final _stored = <String, CallBackground?>{};
 
   /// Each scope's picked photo, kept while another background is in use.
   final _kept = <String, CallBackground?>{};
+
+  /// Each contact's own answer buttons.
+  final _buttons = <String, String?>{};
+
+  /// The own answer buttons of each call's contact, from before the call was ready: they can't
+  /// change under a finger.
+  final _answers = <String, String>{};
   final _photos = <String, Uint8List?>{};
   final _tones = <String, List<Color>?>{};
+  final _loads = <Object, Future<void>>{};
 
-  /// Scopes whose [load] has finished (or failed), photo decoded: see [ready].
-  final _done = <String>{};
+  /// Calls whose background is ready, or that have waited long enough.
+  final _ready = <String>{};
+  final _asked = <String>{};
+  int _round = 0;
   String? _dir;
 
+  @visibleForTesting
+  void useFolder(String dir) => _dir = dir;
+
   Future<String> _folder() async => _dir ??= '${(await getApplicationSupportDirectory()).path}/call_bg';
+
+  /// The whole photos behind the picked ones, for zooming back out. Apart from them: too big for
+  /// Android's cloud backup, which leaves this folder out.
+  Future<String> _originals() async => '${await _folder()}_full';
 
   /// The saved background for [scope], once [load]ed.
   CallBackground? stored(String scope) => _stored[scope];
 
+  /// [scope]'s picked photo, in use or not, once [load]ed.
+  CallBackground? kept(String scope) => _kept[scope];
+
+  /// [contactId]'s own answer buttons, once [load]ed; null for the same as all calls.
+  String? buttons(String contactId) => _buttons[contactId];
+
+  /// The answer buttons a call shows: its contact's own, else the ones for all calls.
+  String answerStyle(String callId) => _answers[callId] ?? DialerPrefs.instance.answerStyle.value;
+
   /// The contact's full photo, once [loadPhoto]ed.
   Uint8List? photo(String contactId) => _photos[contactId];
 
-  /// The aurora's colours from the contact's photo, once [loadTones]ed (null: no photo).
+  /// The photo's main colours, once [loadTones]ed (null: no photo).
   List<Color>? tones(String contactId) => _tones[contactId];
 
-  /// What the call screen shows for a call from [contactId] (null: not a contact).
-  CallBackground? forCall(String? contactId) {
-    final photo = contactId == null ? null : _photos[contactId];
-    return resolveCallBackground(
-      own: contactId == null ? null : _stored[contactId],
-      all: _stored['all'],
-      callerPhoto: photo == null ? null : MemoryImage(photo),
-    );
-  }
+  ImageProvider open(String file) => FileImage(File('${_dir ?? ''}/$file'));
+
+  /// What the call screen shows for a call from [contactId] (null: not a contact) with [seed]'s colour.
+  CallLook lookFor(String? contactId, String? seed) => callLook(
+    own: contactId == null ? null : _stored[contactId],
+    all: _stored['all'],
+    callerPhoto: switch (contactId == null ? null : _photos[contactId]) {
+      final photo? => MemoryImage(photo),
+      null => null,
+    },
+    tones: contactId == null ? null : _tones[contactId],
+    seed: seed,
+    open: open,
+  );
 
   /// Whether the caller's own photo fills the screen (the header then drops its small one).
   bool callerPhotoFills(String contactId) {
     final pick = _stored[contactId] ?? _stored['all'];
     // Blurred, the small photo stays in the header: the backdrop no longer shows the face.
-    return pick != null && pick.contactPhoto && !pick.soft && _photos[contactId] != null;
+    return pick?.kind == BackgroundKind.contactPhoto && pick!.blur == 0 && _photos[contactId] != null;
   }
 
-  /// Whether the backgrounds for all calls and for [contactId]'s own are read, and a picked photo
-  /// decoded, so the call screen can show them without the default aurora first.
-  // shortcut: a caller not matched yet (contacts still loading) shows the all-calls background
-  // before their own; ContactsRepository has no loaded signal to wait on.
-  bool ready(String? contactId) => _done.contains('all') && (contactId == null || _done.contains(contactId));
+  // --- A call ------------------------------------------------------------------
 
-  Future<void> load(String scope) async {
-    if (_stored.containsKey(scope)) return;
-    // Marked at once: the call screen asks again on every call update while this reads.
-    _stored[scope] = null;
-    try {
-      await _read(scope);
-      await _decode(scope);
-    } catch (_) {
-      _stored.remove(scope); // the next ask reads again
-      rethrow;
-    } finally {
-      // Even after a failed read: the call screen shows the default rather than staying black.
-      _done.add(scope);
-      notifyListeners();
+  bool ready(String callId) => _ready.contains(callId);
+
+  /// Gets what [call] shows ready before it's drawn, once per call. Never throws.
+  void prepare(CallInfo call, String? seed) {
+    if (!_asked.add(call.id)) return;
+    final round = _round;
+    _prepare(call, seed)
+        .timeout(patience, onTimeout: () => reportStep('background_late'))
+        .catchError((Object error, StackTrace stack) => reportFailure('call_bg_load', error, stack))
+        .whenComplete(() {
+          if (round != _round) return;
+          _ready.add(call.id);
+          notifyListeners();
+        });
+  }
+
+  Future<void> _prepare(CallInfo call, String? seed) async {
+    final all = load('all');
+    String? id;
+    if (!call.isPrivate && !call.isConference) {
+      final repo = ContactsRepository.instance;
+      await repo.lookUp(call.number ?? '');
+      id = repo.contactFor(call.number ?? '')?.id;
     }
+    await Future.wait([all, if (id != null) load(id)]);
+    if (id != null) {
+      if (_buttons[id] case final own? when !_ready.contains(call.id)) _answers[call.id] = own;
+      final pick = _stored[id] ?? _stored['all'];
+      await Future.wait([loadTones(id), if (pick?.kind == BackgroundKind.contactPhoto) loadPhoto(id)]);
+    }
+    final look = lookFor(id, seed);
+    await CallPictures.instance.load(look);
+    if (call.state == CallState.ringing) TelecomBridge.instance.callBackgroundReady();
+    _report(_stored[id] ?? _stored['all'], answerStyle(call.id));
   }
 
-  /// Decodes [scope]'s picked photo into Flutter's image cache, so the call screen draws it on its
-  /// first frame. Capped: a slow or broken file never holds the screen back.
-  Future<void> _decode(String scope) async {
-    final image = _stored[scope]?.image;
-    if (image == null) return;
-    final decoded = Completer<void>();
-    void finish() => decoded.isCompleted ? null : decoded.complete();
-    final stream = image.resolve(ImageConfiguration.empty);
-    final listener = ImageStreamListener((_, _) => finish(), onError: (_, _) => finish());
-    stream.addListener(listener);
-    await decoded.future.timeout(const Duration(milliseconds: 600), onTimeout: () {});
-    stream.removeListener(listener);
+  /// A new call after the phone was idle: everything is read afresh.
+  void newCall() {
+    _round++;
+    for (final kept in [_stored, _kept, _buttons, _answers, _photos, _tones, _loads]) {
+      kept.clear();
+    }
+    _ready.clear();
+    _asked.clear();
+    CallPictures.instance.clear();
   }
 
-  Future<void> loadPhoto(String contactId) async {
-    if (_photos.containsKey(contactId)) return;
-    _photos[contactId] = null;
-    final photo = await ContactsRepository.instance.fullPhoto(contactId);
-    // Forgotten meanwhile (the call ended): the next call loads it again.
-    if (!_photos.containsKey(contactId)) return;
-    _photos[contactId] = photo;
+  /// The phone is idle and the call screen gone: everything loaded for it goes.
+  void forget() {
+    newCall();
     notifyListeners();
   }
 
-  /// Reads the contact's photo colours from its thumbnail, shrunk to 16 px.
-  Future<void> loadTones(String contactId) async {
-    if (_tones.containsKey(contactId)) return;
-    _tones[contactId] = null;
-    List<Color>? tones;
+  // --- Reading -----------------------------------------------------------------
+
+  /// Reads [scope]'s background, once. Never throws: what can't be read shows the default.
+  Future<void> load(String scope) => _loads[scope] ??= _read(scope).whenComplete(notifyListeners);
+
+  Future<void> _read(String scope) async {
+    final round = _round;
     try {
-      final thumbnail = await ContactsRepository.instance.thumbnail(contactId);
-      if (thumbnail != null) {
-        final codec = await ui.instantiateImageCodec(thumbnail, targetWidth: 16, targetHeight: 16);
-        final image = (await codec.getNextFrame()).image;
-        codec.dispose();
-        final pixels = await image.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
-        if (pixels != null) tones = photoTones(pixels.buffer.asUint8List(), image.width, image.height);
-        image.dispose();
+      await _folder();
+      final prefs = DialerPrefs.instance;
+      final (saved, kept, buttons) = await (
+        prefs.callBackground(scope),
+        prefs.keptCallPhoto(scope),
+        scope == 'all' ? Future<String?>.value() : prefs.contactAnswerStyle(scope),
+      ).wait;
+      if (round != _round) return;
+      final background = CallBackground.parse(saved);
+      if (background == null && saved != null) {
+        reportFailure('call_bg_read', const FormatException('saved value'), StackTrace.current);
       }
-    } on Exception {
-      // Unreadable photo: the name's tint stays.
+      _stored[scope] = background;
+      _buttons[scope] = buttons;
+      // The photo in use is the one to keep.
+      _kept[scope] = background?.kind == BackgroundKind.photo ? background : CallBackground.parse(kept);
+    } catch (error, stack) {
+      if (round == _round) _loads.remove(scope); // the next ask reads again
+      reportFailure('call_bg_read', error, stack);
     }
-    // Forgotten meanwhile (the call ended), or no photo: the name's tint stays.
-    if (!_tones.containsKey(contactId) || tones == null) return;
-    _tones[contactId] = tones;
-    notifyListeners();
-  }
-
-  /// Drops the last callers' full photos as the next call starts; see [ContactsRepository.forgetPhotos].
-  void forgetPhotos() {
-    _photos.clear();
-    _tones.clear();
   }
 
   /// Reads every loaded background again (the main app may have changed them).
   Future<void> refresh() async {
-    await Future.wait(_stored.keys.toList().map((scope) async {
-      await _read(scope);
-      await _decode(scope);
-    }));
+    await Future.wait(_stored.keys.toList().map(_read));
     notifyListeners();
   }
 
-  Future<void> _read(String scope) async {
-    final dir = await _folder();
-    final current = await DialerPrefs.instance.callBackground(scope);
-    _stored[scope] = CallBackground.parse(current, dir);
-    // Saved before photos were kept: the current one is the kept one.
-    final kept = await DialerPrefs.instance.keptCallPhoto(scope) ?? (_isPhoto(current) ? current : null);
-    _kept[scope] = CallBackground.parse(kept, dir);
-  }
-
-  static bool _isPhoto(String? value) =>
-      value != null && (value.startsWith('photo:') || value.startsWith('soft:')) && !value.contains('/');
-
-  static String _fileOf(String value) => value.substring(value.indexOf(':') + 1);
-
-  /// [scope]'s picked photo, in use or not, once [load]ed: Photo shows and brings it back.
-  CallBackground? kept(String scope) => _kept[scope];
-
-  /// Switches [scope] back to its [kept] photo; false when there is none.
-  Future<bool> useKeptPhoto(String scope) async {
-    final kept = await DialerPrefs.instance.keptCallPhoto(scope);
-    if (!_isPhoto(kept) || !await File('${await _folder()}/${_fileOf(kept!)}').exists()) return false;
-    await DialerPrefs.instance.setCallBackground(scope, kept);
-    _stored[scope] = CallBackground.parse(kept, await _folder());
+  Future<void> loadPhoto(String contactId) => _loads[('photo', contactId)] ??= () async {
+    final round = _round;
+    final photo = await ContactsRepository.instance.fullPhoto(contactId);
+    if (round != _round) return; // the call ended: the next one loads it again
+    _photos[contactId] = photo;
     notifyListeners();
-    return true;
-  }
+  }();
 
-  /// Saves [scope]'s background: a [colour], a [photo] (JPEG bytes), the caller's [contactPhoto],
-  /// or none of them for the default. A picked photo is kept (see [kept]) until another replaces it.
-  Future<void> save(
-    String scope, {
-    Color? colour,
-    Uint8List? photo,
-    bool contactPhoto = false,
-    bool auto = false,
-    bool? soft,
-  }) async {
-    final dir = await _folder();
-    final old = await DialerPrefs.instance.callBackground(scope);
-    var kept = await DialerPrefs.instance.keptCallPhoto(scope);
-    // The photo in use is the one to keep (with its Blur & dim); a stray older one goes.
-    if (_isPhoto(old)) {
-      if (_isPhoto(kept) && _fileOf(kept!) != _fileOf(old!)) await _delete(dir, kept);
-      kept = old;
+  /// Reads the contact's photo colours from its thumbnail, shrunk to 16 px.
+  Future<void> loadTones(String contactId) => _loads[('tones', contactId)] ??= () async {
+    final round = _round;
+    final thumbnail = await ContactsRepository.instance.thumbnail(contactId);
+    final tones = thumbnail == null ? null : await tonesOf(thumbnail);
+    // No photo, or none we can read: the name's colour stays.
+    if (round != _round || tones == null) return;
+    _tones[contactId] = tones;
+    notifyListeners();
+  }();
+
+  /// [photo]'s main colours; null when it can't be decoded.
+  static Future<List<Color>?> tonesOf(Uint8List photo) async {
+    try {
+      final codec = await ui.instantiateImageCodec(photo, targetWidth: 16, targetHeight: 16);
+      final image = (await codec.getNextFrame()).image;
+      codec.dispose();
+      final pixels = await image.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
+      final tones = pixels == null ? null : photoTones(pixels.buffer.asUint8List(), image.width, image.height);
+      image.dispose();
+      return tones;
+    } on Exception {
+      return null;
     }
-    String? value;
-    if (photo != null) {
-      // A new name each time: FileImage caches by path, so reusing one would show the old photo.
+  }
+
+  // --- Saving ------------------------------------------------------------------
+
+  /// The whole photo behind [photo], or the framed part when that's all there is (picked before
+  /// originals were kept, or restored without it): then [whole] is false.
+  Future<({Uint8List bytes, bool whole})> original(CallBackground photo) async {
+    final whole = File('${await _originals()}/${photo.file}');
+    if (await whole.exists()) return (bytes: await whole.readAsBytes(), whole: true);
+    return (bytes: await File('${await _folder()}/${photo.file}').readAsBytes(), whole: false);
+  }
+
+  /// Saves [scope]'s choices together: the [background] (null: the default, or for a contact the
+  /// one for all calls) and the [photo] kept for Your photo, which [framed] replaces. The files it
+  /// replaces go once the new choice is saved; if anything fails, nothing has changed.
+  Future<void> save(String scope, CallBackground? background, {CallBackground? photo, FramedPhoto? framed}) async {
+    final (dir, full) = (await _folder(), await _originals());
+    var kept = photo;
+    if (framed == null && photo != null && !photo.file!.startsWith('$scope-')) {
+      // All calls' photo becoming a contact's own: a copy, so changing one leaves the other.
+      framed = FramedPhoto(await File('$dir/${photo.file}').readAsBytes(), photo.framing);
+    }
+    if (framed != null) {
+      // A new name each time, so no engine shows the old picture for it.
       final name = '$scope-${DateTime.now().millisecondsSinceEpoch}.jpg';
       await Directory(dir).create(recursive: true);
-      await File('$dir/$name').writeAsBytes(photo);
-      // A new photo keeps Blur & dim as it was.
-      value = '${soft ?? (kept != null && kept.startsWith('soft:')) ? 'soft' : 'photo'}:$name';
-      // The new photo replaces the kept one.
-      if (_isPhoto(kept)) await _delete(dir, kept!);
-      kept = value;
-    } else if (colour != null) {
-      value = 'color:${colour.toARGB32().toRadixString(16)}';
-    } else if (contactPhoto) {
-      // Blur & dim stays as it was.
-      value = soft ?? old == 'contact:soft' ? 'contact:soft' : 'contact:';
-    } else if (auto) {
-      value = 'auto:';
+      try {
+        await File('$dir/$name').writeAsBytes(framed.jpeg, flush: true);
+      } catch (_) {
+        await _delete('$dir/$name');
+        rethrow;
+      }
+      await _keepOriginal(full, name, framed, photo);
+      kept = CallBackground.photo(
+        name,
+        blur: photo?.blur ?? 0,
+        style: photo?.style ?? PhotoStyle.original,
+        tint: photo?.tint ?? ButtonTint.main,
+        framing: framed.framing,
+      );
     }
-    await DialerPrefs.instance.setCallBackground(scope, value);
-    await DialerPrefs.instance.setKeptCallPhoto(scope, _isPhoto(kept) ? kept : null);
-    _stored[scope] = CallBackground.parse(value, dir);
-    _kept[scope] = CallBackground.parse(kept, dir);
+    final chosen = background?.kind == BackgroundKind.photo ? kept : background;
+    // The kept photo first: if the second fails, the call screen's choice is still the old one.
+    await DialerPrefs.instance.setKeptCallPhoto(scope, kept?.stored);
+    await DialerPrefs.instance.setCallBackground(scope, chosen?.stored);
+    _stored[scope] = chosen;
+    _kept[scope] = kept;
+    _report(chosen);
+    for (final folder in [dir, full]) {
+      await _sweep(folder, scope, keep: kept?.file);
+    }
     notifyListeners();
   }
 
-  static Future<void> _delete(String dir, String value) async {
+  /// Saves [contactId]'s own answer buttons; null for the same as all calls.
+  Future<void> saveButtons(String contactId, String? style) async {
+    await DialerPrefs.instance.setContactAnswerStyle(contactId, style);
+    _buttons[contactId] = style;
+  }
+
+  /// Only for zooming back out later: without it the photo is saved all the same.
+  static Future<void> _keepOriginal(String full, String name, FramedPhoto framed, CallBackground? before) async {
     try {
-      await File('$dir/${_fileOf(value)}').delete();
+      await Directory(full).create(recursive: true);
+      if (framed.original case final original?) {
+        await File('$full/$name').writeAsBytes(original, flush: true);
+      } else if (before != null) {
+        final old = File('$full/${before.file}');
+        if (await old.exists()) await old.copy('$full/$name');
+      }
+    } on FileSystemException catch (error, stack) {
+      await _delete('$full/$name');
+      reportFailure('call_bg_save_original', error, stack);
+    }
+  }
+
+  /// Deletes [scope]'s files that nothing points to any more, ones a crash left behind included.
+  static Future<void> _sweep(String folder, String scope, {String? keep}) async {
+    try {
+      final files = Directory(folder);
+      if (!await files.exists()) return;
+      await for (final file in files.list()) {
+        final name = file.path.split(RegExp(r'[/\\]')).last;
+        if (name.startsWith('$scope-') && name != keep) await _delete(file.path);
+      }
+    } on FileSystemException {
+      // The next save tries again.
+    }
+  }
+
+  static Future<void> _delete(String path) async {
+    try {
+      await File(path).delete();
     } on FileSystemException {
       // Already gone.
     }
   }
 
-  /// Turns Blur & dim on or off for [scope]'s photo or contact photo; a photo's file stays.
-  Future<void> setSoft(String scope, bool soft) async {
-    final old = await DialerPrefs.instance.callBackground(scope);
-    if (old == null) return;
-    final String value;
-    if (old.startsWith('contact:')) {
-      value = soft ? 'contact:soft' : 'contact:';
-    } else if (old.startsWith('photo:') || old.startsWith('soft:')) {
-      value = '${soft ? 'soft' : 'photo'}:${old.substring(old.indexOf(':') + 1)}';
-      await DialerPrefs.instance.setKeptCallPhoto(scope, value);
-      _kept[scope] = CallBackground.parse(value, await _folder());
-    } else {
-      return;
-    }
-    await DialerPrefs.instance.setCallBackground(scope, value);
-    _stored[scope] = CallBackground.parse(value, await _folder());
-    notifyListeners();
+  /// What was showing, on every later report. Only our own names for it, never whose it was.
+  static void _report(CallBackground? background, [String? answerStyle]) {
+    final b = background ?? const CallBackground.gradient();
+    reportKeys({
+      'bg_kind': b.kind.name,
+      'bg_pattern': b.pattern.name,
+      'bg_colour': b.colour.startsWith('#') ? 'custom' : b.colour,
+      'bg_blur': '${b.blur}',
+      'bg_style': b.style.name,
+      'answer_style': answerStyle ?? DialerPrefs.instance.answerStyle.value,
+      'call_effects': DialerPrefs.instance.callEffects.value,
+    });
   }
+}
+
+/// How large a picked photo is kept: about 8 megapixels, or as much more as a very wide or tall one
+/// needs to fill any phone's screen.
+({int width, int height}) keptPhotoSize(int width, int height) {
+  final fills = math.max(1440 / width, 3200 / height);
+  final scale = math.min(1.0, math.max(fills, math.sqrt(8000000 / (width * height))));
+  return (width: math.max(1, (width * scale).round()), height: math.max(1, (height * scale).round()));
 }

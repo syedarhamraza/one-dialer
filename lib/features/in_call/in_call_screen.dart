@@ -15,8 +15,10 @@ import '../../core/telecom/telecom_bridge.dart';
 import '../../widgets/place_call.dart';
 import '../../widgets/place_video_call.dart' show cameraAllowed;
 import 'call_control_panel.dart';
+import 'call_backdrop.dart';
 import 'call_background.dart';
 import 'call_controls.dart';
+import 'call_sample.dart';
 import 'call_screen_widgets.dart';
 import 'incoming_controls.dart';
 import 'video_call_view.dart';
@@ -112,16 +114,15 @@ class _InCallScreenState extends State<InCallScreen> {
                 ? null
                 : ContactsRepository.instance.contactFor(call.number ?? '');
             return CallBackdrop(
-              // Black until the saved background is read and its photo decoded: never the default first.
-              shown: call != null && CallBackgrounds.instance.ready(contact?.id),
+              // Black for the moment its background takes to read (at most [CallBackgrounds.patience]).
+              look: call == null || !CallBackgrounds.instance.ready(call.id)
+                  ? null
+                  : CallBackgrounds.instance.lookFor(contact?.id, backdropSeed(call)),
               dim: _keypadBlur,
-              seed: call == null ? null : backdropSeed(call),
-              tones: contact == null ? null : CallBackgrounds.instance.tones(contact.id),
-              background: call == null ? null : CallBackgrounds.instance.forCall(contact?.id),
               // Placing a call or connected (the same buttons, frosted under them as soon as they
               // show); an answered call stays frosted on the ended summary rather than sharpening as
               // it closes, while a declined or missed one stays sharp. Ringing is the sharp reveal.
-              frosted: switch (call?.state) {
+              connected: switch (call?.state) {
                 CallState.dialing || CallState.connecting || CallState.active || CallState.holding => true,
                 CallState.disconnecting || CallState.disconnected => call?.connectTime != null,
                 _ => false,
@@ -135,7 +136,7 @@ class _InCallScreenState extends State<InCallScreen> {
                     ),
                   SafeArea(
                     child: switch ((state, call)) {
-                      (final state?, final call?) => _CallSession(
+                      (final state?, final call?) => CallSession(
                         key: ValueKey(call.id),
                         snapshot: state,
                         call: call,
@@ -155,8 +156,9 @@ class _InCallScreenState extends State<InCallScreen> {
   );
 }
 
-class _CallSession extends StatefulWidget {
-  const _CallSession({
+/// One call's caller and controls, from ringing to ended. Also what Settings shows a [CallSample] with.
+class CallSession extends StatefulWidget {
+  const CallSession({
     super.key,
     required this.snapshot,
     required this.call,
@@ -169,10 +171,10 @@ class _CallSession extends StatefulWidget {
   final ValueNotifier<double> keypadBlur;
 
   @override
-  State<_CallSession> createState() => _CallSessionState();
+  State<CallSession> createState() => _CallSessionState();
 }
 
-class _CallSessionState extends State<_CallSession> with TickerProviderStateMixin {
+class _CallSessionState extends State<CallSession> with TickerProviderStateMixin {
   bool _keypadOpen = false;
   String _digits = '';
 
@@ -290,7 +292,7 @@ class _CallSessionState extends State<_CallSession> with TickerProviderStateMixi
     setState(() {
       _ball = ball;
       _lift = lift;
-      _oneButton = DialerPrefs.instance.answerStyle.value == 'one';
+      _oneButton = CallBackgrounds.instance.answerStyle(call.id) == 'one';
     });
     // The ball takes its time to spring into End, longest for the 1-button swiped up, from furthest away.
     _fly.duration = Duration(
@@ -477,7 +479,7 @@ class _CallSessionState extends State<_CallSession> with TickerProviderStateMixi
   }
 
   @override
-  void didUpdateWidget(_CallSession oldWidget) {
+  void didUpdateWidget(CallSession oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.call.state != CallState.ringing) _enter();
     final state = widget.call.state;
@@ -518,7 +520,7 @@ class _CallSessionState extends State<_CallSession> with TickerProviderStateMixi
     );
     return PopScope(
       // Back can't dismiss a ringing call (as on AOSP): answer, decline, or the volume key to silence.
-      canPop: !_keypadOpen && !ringing,
+      canPop: CallSample.of(context) != null || (!_keypadOpen && !ringing),
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && _keypadOpen) _toggleKeypad();
       },

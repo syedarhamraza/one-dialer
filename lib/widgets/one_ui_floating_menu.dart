@@ -107,6 +107,8 @@ class OneUIFloatingMenu {
     );
 
     final still = MediaQuery.disableAnimationsOf(context);
+    // The opener's, which is dark in light mode too over a call.
+    final theme = Theme.of(context);
     Haptics.tap();
     isOpen.value = true;
     try {
@@ -125,13 +127,16 @@ class OneUIFloatingMenu {
           pageBuilder: (context, animation, _) => SettingsDirection.wrap(
             context,
             ModalRoute.of(context),
-            _PopoverMenu(
-              items: items,
-              button: anchor!,
-              menu: menu,
-              upwards: upwards,
-              animation: animation,
-              size: scale,
+            Theme(
+              data: theme,
+              child: _PopoverMenu(
+                items: items,
+                button: anchor!,
+                menu: menu,
+                upwards: upwards,
+                animation: animation,
+                size: scale,
+              ),
             ),
           ),
           transitionsBuilder: (context, animation, secondary, child) => child,

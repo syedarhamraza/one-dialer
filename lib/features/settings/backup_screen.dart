@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/crash_reporting.dart';
 import '../../core/telecom/telecom_bridge.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/one_ui_theme.dart';
@@ -100,7 +101,8 @@ class _BackupScreenState extends State<BackupScreen> {
       // On success the app restarts with the restored settings and this never returns.
       final read = await _telecom.importSettings();
       if (read == false && mounted) OneUIToast.show(context, l10n.notASettingsFile);
-    } on PlatformException catch (e) {
+    } on PlatformException catch (e, stack) {
+      if (e.code != 'IN_CALL') reportFailure('settings_restore', e, stack);
       if (mounted) OneUIToast.show(context, e.code == 'IN_CALL' ? l10n.importSettingsInCall : l10n.couldNotOpenFile);
     }
   }

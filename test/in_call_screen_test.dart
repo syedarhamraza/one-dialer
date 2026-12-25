@@ -2,8 +2,11 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:dialer/app/layout.dart';
+import 'package:dialer/features/in_call/call_backdrop.dart';
 import 'package:dialer/features/in_call/call_background.dart';
 import 'package:dialer/features/in_call/call_control_panel.dart';
+import 'package:dialer/features/in_call/call_gradients.dart';
+import 'package:dialer/features/in_call/call_pictures.dart';
 import 'package:dialer/features/in_call/in_call_screen.dart';
 import 'package:dialer/features/in_call/incoming_controls.dart';
 import 'package:dialer/features/in_call/video_call_view.dart';
@@ -681,16 +684,58 @@ void main() {
       }),
     );
     expect(repo.contactFor('5550100'), isNull);
+    await tester.pump(CallBackgrounds.patience);
+  });
+
+  testWidgets('with no call left and the screen gone, the backgrounds go', (tester) async {
+    final backgrounds = CallBackgrounds.instance..newCall();
+    addTearDown(() => tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed));
+    Future<void> ring() async {
+      CallerLookup.onCallState(
+        CallSnapshot.fromMap({
+          'calls': [call('ringing', private: true)],
+        }),
+      );
+      await tester.pump(CallBackgrounds.patience);
+      expect(backgrounds.ready('call-1'), isTrue);
+    }
+
+    // In sight, "Call ended" keeps its background until the screen closes.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await ring();
+    CallerLookup.onCallState(const CallSnapshot());
+    expect(backgrounds.ready('call-1'), isTrue);
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    CallerLookup.rest();
+    expect(backgrounds.ready('call-1'), isFalse);
+
+    // Left with Home during the call, which then ends.
+    await ring();
+    CallerLookup.rest();
+    expect(backgrounds.ready('call-1'), isTrue, reason: 'the call goes on');
+    CallerLookup.onCallState(const CallSnapshot());
+    expect(backgrounds.ready('call-1'), isFalse);
   });
 
   testWidgets('the backdrop is a gradient aurora, never the wallpaper', (tester) async {
-    // As CallerLookup does: the backdrop stays black until the saved background is read.
-    await tester.runAsync(() => CallBackgrounds.instance.load('all').catchError((Object _) {}));
+    CallBackgrounds.instance.newCall();
+    CallLook? shown() => tester.widget<CallBackdrop>(find.byType(CallBackdrop)).look;
     await open(tester);
     await emit(tester, [call('active')]);
+    expect(shown(), isNull, reason: 'black until the saved background is read');
+    CallerLookup.onCallState(
+      CallSnapshot.fromMap({
+        'calls': [call('active')],
+      }),
+    );
+    await tester.pump(CallBackgrounds.patience);
+    await tester.pump();
+    expect(shown()?.gradient.pattern, GradientPattern.aurora);
+    expect(shown()?.photo, isNull);
     expect(nativeCalls.map((c) => c.method), isNot(contains('getWallpaperBackdrop')));
-    // The aurora's gradients are baked into one image (Impeller would draw each live every frame).
-    expect(find.byWidgetPredicate((w) => w is RawImage && w.image != null), findsWidgets);
+    CallerLookup.onCallState(const CallSnapshot());
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -1317,6 +1362,45 @@ void main() {
     await tester.tap(control('Mute'));
     expect(nativeCalls.last.method, 'setMuted');
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a contact\'s own answer buttons show on their calls only, and stay while it rings', (tester) async {
+    final repo = ContactsRepository.instance;
+    addTearDown(() {
+      repo.debugSetContacts([]);
+      CallBackgrounds.instance.newCall();
+    });
+    final balls = find.byType(SwipeUpButton);
+    CallBackgrounds.instance.useFolder('build/no_backgrounds');
+
+    Future<void> ring(String id, {String number = '5550100'}) async {
+      final data = call('ringing', id: id)..['number'] = number;
+      repo
+        ..forgetCallers()
+        ..debugSetContacts([
+          const DialerContact(id: '7', name: 'Alex Morgan', numbers: ['5550100'], labels: ['Mobile']),
+        ]);
+      CallBackgrounds.instance
+        ..newCall()
+        ..prepare(CallInfo.fromMap(data), null);
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
+      await emit(tester, [data]);
+    }
+
+    await open(tester, reduceMotion: true);
+    await ring('call-1');
+    expect(balls, findsNWidgets(2));
+
+    await DialerPrefs.instance.setContactAnswerStyle('7', 'one');
+    await CallBackgrounds.instance.refresh(); // changed while it rings
+    await tester.pump();
+    expect(balls, findsNWidgets(2));
+
+    await ring('call-2');
+    expect(balls, findsOneWidget);
+    expect(DialerPrefs.instance.answerStyle.value, 'two');
+    await ring('call-3', number: '5550199');
+    expect(balls, findsNWidgets(2));
   });
 
   testWidgets('a reply selected after the ringing call changes cannot reject it', (tester) async {

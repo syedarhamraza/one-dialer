@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12+; the same rules as backup_rules.xml. -->
+<!-- Android 12+; the same rules as backup_rules.xml, except that a phone-to-phone transfer has no size limit. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="device_tier.xml" />
         <exclude domain="sharedpref" path="blocked_pending.xml" />
         <exclude domain="sharedpref" path="backup.xml" />
+        <exclude domain="file" path="call_bg_full/" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="device_tier.xml" />

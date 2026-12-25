@@ -1,13 +1,16 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show PaintingContextCallback;
 import 'package:flutter/services.dart' show PredictiveBackEvent;
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../features/in_call/call_controls.dart';
 import 'call_glyph.dart';
 import 'press_glow.dart';
+import 'squircle.dart';
 
 /// The keypad sheet's motion, shared by pages that rise like it: up on a soft spring that
 /// settles without a bounce, down quickly, speeding up as it goes (Material's emphasized
@@ -18,8 +21,31 @@ final kSheetRise = GlassSpringCurve(
 );
 const kSheetDrop = Cubic(0.3, 0, 0.8, 0.15);
 
+/// A page that Android's back swipe holds partway, following the finger, and that closes on from there.
+/// Flutter's own end of a swipe starts over from fully open, at one speed.
+mixin _SwipedBack<T> on PageRoute<T> {
+  /// How far open the swipe left it.
+  double? _left;
+
+  @override
+  void handleCommitBackGesture() {
+    final navigator = this.navigator!;
+    if (isCurrent) {
+      _left = animation!.value;
+      navigator.pop();
+    }
+    navigator.didStopUserGesture();
+  }
+
+  /// How far open a swipe has it, closing by [close] once let go; null without one.
+  double? swiped(Curve close) => switch (_left) {
+    final left? when left > 0 => left * close.transform(animation!.value / left),
+    _ => popGestureInProgress ? animation!.value : null,
+  };
+}
+
 /// A page that slides up from the bottom like the keypad sheet, and back down when closed.
-class RisePageRoute<T> extends PageRoute<T> {
+class RisePageRoute<T> extends PageRoute<T> with _SwipedBack<T> {
   RisePageRoute({required this.builder});
 
   final WidgetBuilder builder;
@@ -63,12 +89,14 @@ class RisePageRoute<T> extends PageRoute<T> {
     child = _BackGesture(route: this, child: child);
     if (MediaQuery.disableAnimationsOf(context)) return FadeTransition(opacity: animation, child: child);
     return SlideTransition(
-      // Linear during Android's back swipe, so the page follows the finger down.
-      position:
-          (popGestureInProgress
-                  ? animation
-                  : CurvedAnimation(parent: animation, curve: kSheetRise, reverseCurve: kSheetDrop.flipped))
-              .drive(Tween(begin: const Offset(0, 1), end: Offset.zero)),
+      position: switch (swiped(kSheetDrop.flipped)) {
+        final p? => AlwaysStoppedAnimation(Offset(0, 1 - p)),
+        null => CurvedAnimation(
+          parent: animation,
+          curve: kSheetRise,
+          reverseCurve: kSheetDrop.flipped,
+        ).drive(Tween(begin: const Offset(0, 1), end: Offset.zero)),
+      },
       child: child,
     );
   }
@@ -216,6 +244,159 @@ class GrowPageRoute<T> extends PageRoute<T> {
       child: child,
     );
   }
+}
+
+/// A page that grows out of a small drawing of itself, the card at [from], and shrinks back into it:
+/// quick at first, then slowing as it fills the screen. While it moves the page draws itself from a
+/// [SnapshotWidget] with [picture], covering all of it (a blur under a moving scale is slow on Adreno).
+class CardPageRoute<T> extends PageRoute<T> with _SwipedBack<T> {
+  CardPageRoute({required this.builder, required this.from, required this.corner, super.settings});
+
+  final WidgetBuilder builder;
+
+  /// The card in the navigator's coordinates, and its corners' radius.
+  final Rect from;
+  final double corner;
+
+  final picture = MeltingPicture();
+  late final CurvedAnimation _grown;
+
+  /// The window [from] was measured in: turned or resized since, there's no card there to shrink into.
+  Size? _window;
+
+  @override
+  void install() {
+    super.install();
+    _grown = CurvedAnimation(parent: animation!, curve: kGrow, reverseCurve: kGrowBack.flipped);
+  }
+
+  @override
+  void dispose() {
+    _grown.dispose();
+    super.dispose();
+    picture.dispose();
+  }
+
+  bool get _still => navigator != null && MediaQuery.maybeDisableAnimationsOf(navigator!.context) == true;
+
+  @override
+  Duration get transitionDuration => _still ? Duration.zero : const Duration(milliseconds: 600);
+
+  @override
+  Duration get reverseTransitionDuration => _still ? Duration.zero : const Duration(milliseconds: 550);
+
+  // See-through once open too, as RisePageRoute is: drawing the page below again took two frames, just
+  // as this one started to shrink.
+  @override
+  bool get opaque => false;
+
+  @override
+  Color? get barrierColor => null;
+
+  @override
+  String? get barrierLabel => null;
+
+  @override
+  bool get maintainState => true;
+
+  @override
+  Widget buildPage(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation) =>
+      BackdropGroup(child: GlassBackdropGroup(child: builder(context)));
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final page = _BackGesture(route: this, child: child);
+    final size = MediaQuery.sizeOf(context);
+    if (MediaQuery.disableAnimationsOf(context) || (_window ??= size) != size) {
+      picture.opacity = 1;
+      return FadeTransition(opacity: animation, child: page);
+    }
+    final p = swiped(kGrowBack.flipped) ?? _grown.value;
+    final moving = !animation.isCompleted;
+    final card = Rect.lerp(from, Offset.zero & size, p)!;
+    final scale = math.max(card.width / size.width, card.height / size.height);
+    // What it lands on may differ by then (answered, or a split window's other shape), so it melts
+    // into the card over the last stretch. Opening, the same picture lies under it from the start.
+    final alike = (from.size.aspectRatio / size.aspectRatio - 1).abs() < .02;
+    final melting = moving && (!alike || animation.status == AnimationStatus.reverse || popGestureInProgress);
+    picture.opacity = melting ? (p / .08).clamp(0.0, 1.0) : 1;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (moving)
+          IgnorePointer(
+            child: ColoredBox(color: Colors.black.withValues(alpha: .6 * p)),
+          ),
+        ClipPath(
+          clipper: _CardShape(moving ? card : null, lerpDouble(corner, 40, p)!),
+          clipBehavior: moving ? Clip.antiAlias : Clip.none,
+          child: Transform(
+            transform: Matrix4.translationValues(
+              card.center.dx - size.width * scale / 2,
+              card.center.dy - size.height * scale / 2,
+              0,
+            )..scaleByDouble(scale, scale, 1, 1),
+            child: page,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Draws a snapshot at [opacity]. An [Opacity] around it would need a layer as big as the screen,
+/// which took two frames to make.
+class MeltingPicture extends SnapshotPainter {
+  double _opacity = 1;
+  set opacity(double value) {
+    if (value == _opacity) return;
+    _opacity = value;
+    notifyListeners();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset, Size size, PaintingContextCallback painter) =>
+      painter(context, offset);
+
+  @override
+  void paintSnapshot(
+    PaintingContext context,
+    Offset offset,
+    Size size,
+    ui.Image image,
+    Size sourceSize,
+    double pixelRatio,
+  ) => context.canvas.drawImageRect(
+    image,
+    Offset.zero & sourceSize,
+    offset & size,
+    Paint()
+      ..filterQuality = FilterQuality.medium
+      ..color = Color.fromRGBO(0, 0, 0, _opacity),
+  );
+
+  @override
+  bool shouldRepaint(MeltingPicture old) => old != this;
+}
+
+class _CardShape extends CustomClipper<Path> {
+  const _CardShape(this.card, this.radius);
+  final Rect? card;
+  final double radius;
+
+  @override
+  Path getClip(Size size) => switch (card) {
+    final card? => SquircleBorder.pathFor(BorderRadius.circular(radius), card),
+    null => Path()..addRect(Offset.zero & size),
+  };
+
+  @override
+  bool shouldReclip(_CardShape old) => old.card != card || old.radius != radius;
 }
 
 class _Grow extends StatefulWidget {

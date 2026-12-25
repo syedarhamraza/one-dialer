@@ -513,20 +513,10 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
         ListenableBuilder(
           listenable: CallBackgrounds.instance,
           builder: (context, _) => _ValueRow(
-            value: CallBackgroundScreen.label(
-              context.l10n,
-              // Contact's photo while all calls use it too reads as following them, as on its page.
-              switch ((CallBackgrounds.instance.stored(contact.id), CallBackgrounds.instance.stored('all'))) {
-                (CallBackground(contactPhoto: true), CallBackground(contactPhoto: true)) => null,
-                (final own, _) => own,
-              },
-              contact: true,
-            ),
+            value: CallBackgroundScreen.label(context.l10n, CallBackgrounds.instance.stored(contact.id), contact: true),
             label: context.l10n.callBackground,
             onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => CallBackgroundScreen(scope: contact.id, name: contact.name),
-              ),
+              CallBackgroundScreen.route(scope: contact.id, name: contact.name, number: contact.numbers.firstOrNull),
             ),
           ),
         ),

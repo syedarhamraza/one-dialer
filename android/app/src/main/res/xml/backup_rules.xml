@@ -7,4 +7,7 @@
     <exclude domain="sharedpref" path="blocked_pending.xml" />
     <!-- The backup folder's permission belongs to this install only. -->
     <exclude domain="sharedpref" path="backup.xml" />
+    <!-- The whole pictures behind the call backgrounds: Google's backup holds 25 MB for the whole app,
+         and past that it saves nothing. The backgrounds themselves are kept. -->
+    <exclude domain="file" path="call_bg_full/" />
 </full-backup-content>

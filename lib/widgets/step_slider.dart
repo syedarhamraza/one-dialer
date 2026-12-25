@@ -16,7 +16,11 @@ class StepSlider extends StatefulWidget {
     required this.labels,
     required this.onChanged,
     required this.onChangeEnd,
+    this.target = _StepSliderState._held,
   });
+
+  /// How tall the touch area is around the bar.
+  final double target;
 
   final int value;
   final List<String> labels;
@@ -164,11 +168,11 @@ class _StepSliderState extends State<StepSlider> with TickerProviderStateMixin {
               if (_dragged case final at?) _land(at.round());
             },
             child: SizedBox(
-              height: _held,
+              height: widget.target,
               child: AnimatedBuilder(
                 animation: Listenable.merge([_move, _press]),
                 builder: (context, _) => CustomPaint(
-                  size: Size(width, _held),
+                  size: Size(width, widget.target),
                   painter: _StepSliderPainter(
                     knob: _knob,
                     steps: labels.length,

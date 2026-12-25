@@ -2166,13 +2166,7 @@ class AppLocalizationsIt extends AppLocalizations {
       'Per ogni chiamata, salvo i contatti che ne hanno uno proprio';
 
   @override
-  String get callBackgroundDefault => 'Predefinito';
-
-  @override
   String get callBackgroundColour => 'Colore';
-
-  @override
-  String get callBackgroundPhoto => 'Foto';
 
   @override
   String get callBackgroundAurora => 'Aurora';
@@ -2181,47 +2175,164 @@ class AppLocalizationsIt extends AppLocalizations {
   String get callBackgroundAuto => 'Automatico';
 
   @override
-  String get callBackgroundAutoNote =>
-      'Automatico: ogni chiamante ha i suoi colori, dalla foto del contatto o dal nome.';
-
-  @override
-  String get callBackgroundColourNote => 'Ogni chiamata usa questo colore.';
-
-  @override
   String get callBackgroundChangePhoto => 'Cambia foto';
-
-  @override
-  String get callBackgroundPhotoBackupNote =>
-      'Le foto sono salvate solo su questo telefono. Per conservarle dopo aver reinstallato One Dialer o su un nuovo telefono,';
-
-  @override
-  String get callBackgroundPhotoBackupLink =>
-      'esegui il backup delle impostazioni';
-
-  @override
-  String get callBackgroundSoft => 'Sfoca e scurisci';
-
-  @override
-  String get callBackgroundSoftSubtitle =>
-      'Ammorbidisce la foto dietro la chiamata';
 
   @override
   String get callBackgroundContactPhoto => 'Foto del contatto';
 
   @override
-  String get callBackgroundContactPhotoSubtitle =>
-      'Android salva le foto dei contatti piccole; scegli una foto per una più nitida';
-
-  @override
   String get callBackgroundSameAsAll => 'Come tutte le chiamate';
 
   @override
-  String get callBackgroundAllNote =>
-      'Un contatto con un proprio sfondo, impostato nella sua scheda, usa quello.';
+  String get callBackgroundBloom => 'Fioritura';
 
   @override
-  String get callBackgroundContactNote =>
-      'Usato per questo contatto al posto dello sfondo per tutte le chiamate.';
+  String get callBackgroundHaze => 'Foschia';
+
+  @override
+  String get callBackgroundGradient => 'Sfumatura';
+
+  @override
+  String get callBackgroundYourPhoto => 'La tua foto';
+
+  @override
+  String callBackgroundPosition(int index, int total) {
+    return '$index di $total';
+  }
+
+  @override
+  String get callBackgroundNext => 'Mostra lo sfondo successivo';
+
+  @override
+  String get callBackgroundAddPhoto => 'Aggiungi foto';
+
+  @override
+  String get callBackgroundAddPhotoFirst => 'Aggiungi prima una foto';
+
+  @override
+  String get callBackgroundNoContactPhoto =>
+      'Questo contatto non ha una foto: si vede Automatico';
+
+  @override
+  String get callBackgroundSaveFailed =>
+      'Impossibile salvare lo sfondo. Riprova.';
+
+  @override
+  String get callBackgroundApply => 'Applica';
+
+  @override
+  String get callBackgroundResize => 'Ridimensiona';
+
+  @override
+  String get callBackgroundButtons => 'Pulsanti';
+
+  @override
+  String get callBackgroundEffects => 'Effetti';
+
+  @override
+  String get callBackgroundPreview => 'Anteprima';
+
+  @override
+  String get callBackgroundBlur => 'Sfocatura';
+
+  @override
+  String get photoStyleOriginal => 'Originale';
+
+  @override
+  String get photoStyleGlow => 'Bagliore';
+
+  @override
+  String get photoStyleMono => 'Mono';
+
+  @override
+  String get callBackgroundButtonColour => 'Colore dei pulsanti';
+
+  @override
+  String get buttonTintMain => 'Principale';
+
+  @override
+  String get buttonTintVivid => 'Vivace';
+
+  @override
+  String get buttonTintBlend => 'In tinta';
+
+  @override
+  String get buttonTintClear => 'Trasparente';
+
+  @override
+  String get colourLagoon => 'Laguna';
+
+  @override
+  String get colourDusk => 'Crepuscolo';
+
+  @override
+  String get colourEmber => 'Brace';
+
+  @override
+  String get colourOrchid => 'Orchidea';
+
+  @override
+  String get colourForest => 'Foresta';
+
+  @override
+  String get colourMidnight => 'Mezzanotte';
+
+  @override
+  String get colourRose => 'Rosa';
+
+  @override
+  String get colourGraphite => 'Grafite';
+
+  @override
+  String get colourGarnet => 'Granato';
+
+  @override
+  String get colourPrism => 'Prisma';
+
+  @override
+  String get colourOcean => 'Oceano';
+
+  @override
+  String get colourSunset => 'Tramonto';
+
+  @override
+  String get colourMint => 'Menta';
+
+  @override
+  String get colourSand => 'Sabbia';
+
+  @override
+  String get colourCherry => 'Ciliegia';
+
+  @override
+  String get colourGlacier => 'Ghiacciaio';
+
+  @override
+  String get colourIris => 'Iris';
+
+  @override
+  String get colourYours => 'Il tuo colore';
+
+  @override
+  String get photoMoveHint => 'Trascina per spostare · pizzica per lo zoom';
+
+  @override
+  String get previewOnCall => 'In chiamata';
+
+  @override
+  String get previewClose => 'Chiudi anteprima';
+
+  @override
+  String get previewControls => 'Mostra o nascondi i comandi';
+
+  @override
+  String get callEffectsSavedNow => 'Per tutte le chiamate, salvato subito';
+
+  @override
+  String get sampleCallerName => 'Christina';
+
+  @override
+  String get sampleCallerPlace => 'Stati Uniti';
 
   @override
   String get backUpRestore => 'Backup e ripristino';

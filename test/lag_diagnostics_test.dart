@@ -52,6 +52,43 @@ void main() {
     diagnostics.dispose();
   });
 
+  testWidgets('only the call background screens are named; any other page is just a page', (tester) async {
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigator,
+        navigatorObservers: [DiagnosticsNavigatorObserver()],
+        home: const SizedBox(),
+      ),
+    );
+    Future<void> push(String name) async {
+      navigator.currentState!.push(
+        MaterialPageRoute<void>(
+          settings: RouteSettings(name: name),
+          builder: (_) => const SizedBox(),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    String screen() => LagDiagnostics.instance.currentScreen;
+    final tab = screen();
+    await push('contact/8812345');
+    expect(screen(), 'subpage');
+    await push('call_background');
+    expect(screen(), 'call_background');
+    await push('sheet');
+    expect(screen(), 'call_background');
+    await push('call_preview');
+    expect(screen(), 'call_preview');
+    navigator.currentState!.popUntil((route) => route.settings.name == 'contact/8812345');
+    await tester.pumpAndSettle();
+    expect(screen(), 'subpage');
+    navigator.currentState!.pop();
+    await tester.pumpAndSettle();
+    expect(screen(), tab);
+  });
+
   test('failed upload keeps incident for recovery; replay retains originating engine', () async {
     var failUpload = true;
     final uploads = <Map<String, dynamic>>[];

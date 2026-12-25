@@ -551,9 +551,7 @@ class _AnswerButtonsScreenState extends State<AnswerButtonsScreen> {
                     title: context.l10n.callBackground,
                     subtitle: context.l10n.callBackgroundAllSubtitle,
                     value: CallBackgroundScreen.label(context.l10n, CallBackgrounds.instance.stored('all')),
-                    onTap: () =>
-                        Navigator.of(context)
-                            .push(MaterialPageRoute<void>(builder: (_) => const CallBackgroundScreen(scope: 'all'))),
+                    onTap: () => Navigator.of(context).push(CallBackgroundScreen.route()),
                   ),
                 ],
               ),

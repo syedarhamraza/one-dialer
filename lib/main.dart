@@ -150,6 +150,7 @@ Future<void> inCallMain(List<String> args) async {
       CallBackgrounds.instance.refresh();
       DialerPrefs.instance.loadLanguage();
     },
+    onHide: CallerLookup.rest,
   );
   // No LiquidGlassWidgets.initialize(): it preloads the package's glass shaders,
   // and the call screen draws none (its glass is our own; the package only supplies the press).

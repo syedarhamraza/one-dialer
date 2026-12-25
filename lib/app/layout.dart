@@ -131,11 +131,24 @@ class DesignWidth extends StatelessWidget {
     ),
   );
 
-  Widget _scaled(BuildContext context, double size, Widget? _) {
+  /// How much larger than designed a [window] shows everything, at Settings' display [size].
+  static double scaleOf(Size window, double size) =>
+      // A window not sized yet (0×0, seen on vivo in the background) would scale by 0/0 = NaN.
+      window.isEmpty || window.width > window.height ? 1 : (window.width / width).clamp(0.0, maxScale) * size;
+
+  Widget _scaled(BuildContext context, double size, Widget? _) =>
+      _laidOut(context, scaleOf(MediaQuery.sizeOf(context), size), child);
+
+  /// [child], a call screen shown by a page, as big as on a call: the call screen has its own app,
+  /// which Settings' Display size doesn't reach.
+  static Widget asOnCall(BuildContext context, Widget child) {
+    final page = MediaQuery.sizeOf(context);
+    // As in [scaleOf]: a page on its side has no size of its own.
+    return _laidOut(context, page.width > page.height ? 1 : 1 / DialerPrefs.instance.displaySize.value, child);
+  }
+
+  static Widget _laidOut(BuildContext context, double scale, Widget child) {
     final media = MediaQuery.of(context);
-    // A window not sized yet (0×0, seen on vivo in the background) would scale by 0/0 = NaN.
-    if (media.size.isEmpty || media.size.width > media.size.height) return child;
-    final scale = (media.size.width / width).clamp(0.0, maxScale) * size;
     if (scale == 1) return child;
     return FittedBox(
       alignment: Alignment.topLeft,

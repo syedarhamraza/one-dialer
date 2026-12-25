@@ -535,29 +535,60 @@ void paintGlassLips(
     ..restore();
 }
 
+/// [tint]'s saturation and up to [more], but none for a grey: its hue is only chance.
+double _richer(HSLColor tint, double more) => tint.saturation + more * math.min(1, tint.saturation / .12);
+
 /// A pale shade of [tint] for the edge glow and lips: light, but still clearly its hue.
 Color _pale(Color tint) {
   final hsl = HSLColor.fromColor(tint);
-  return hsl.withSaturation(math.min(hsl.saturation + .1, .6)).withLightness(.8).toColor();
+  return hsl.withSaturation(math.min(_richer(hsl, .1), .6)).withLightness(.8).toColor();
 }
 
 /// A rich, mid-light shade of [tint] for the glass wash: over the deep backdrop it lands near
-/// ColorOS 17's (saturation ~.5, lightness ~.16). A grey wallpaper stays nearly grey.
+/// ColorOS 17's (saturation ~.5, lightness ~.16). A grey wallpaper stays grey.
 Color _milk(Color tint) {
   final hsl = HSLColor.fromColor(tint);
-  return hsl.withSaturation(math.min(hsl.saturation + .15, .75)).withLightness(.45).toColor();
+  return hsl.withSaturation(math.min(_richer(hsl, .15), .75)).withLightness(.45).toColor();
 }
 
-/// The wallpaper's colour under the call controls ([callShade]), for the round buttons' wash;
-/// null below full call screen effects or before a photo's colour is measured.
+/// What the call buttons are coloured by over a [shade], to pick it by: lighter than they are, or
+/// one could hardly be told from another this small. Whoever shows it cuts it round.
+class TintBall extends StatelessWidget {
+  const TintBall(this.shade, {super.key});
+
+  /// Null until the photo is read.
+  final Color? shade;
+
+  @override
+  Widget build(BuildContext context) {
+    final hsl = HSLColor.fromColor(_milk(shade ?? const Color(0xFF808080)));
+    Color at(double lightness) => hsl.withSaturation(hsl.saturation * .75).withLightness(lightness).toColor();
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [at(.5), at(.3)]),
+      ),
+    );
+  }
+}
+
+/// The background under the call controls, as they need to know it.
 class CallTone extends InheritedWidget {
-  const CallTone({super.key, required this.colour, required super.child});
+  const CallTone({super.key, required this.colour, required this.label, required super.child});
+
+  /// Its deep colour, for the round buttons' wash; null below full call screen effects.
   final Color? colour;
+
+  /// The words under the buttons: ColorOS's quiet grey on a dark background, near white on a
+  /// bright one.
+  final Color label;
+  static const dim = Color(0xB3FFFFFF), bright = Color(0xE0FFFFFF);
 
   static Color? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<CallTone>()?.colour;
 
+  static Color labelOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<CallTone>()?.label ?? dim;
+
   @override
-  bool updateShouldNotify(CallTone oldWidget) => colour != oldWidget.colour;
+  bool updateShouldNotify(CallTone oldWidget) => colour != oldWidget.colour || label != oldWidget.label;
 }
 
 Color _scaled(Color c, double by) => c.withValues(alpha: (c.a * by).clamp(0.0, 1.0));
@@ -702,7 +733,7 @@ class CallAction extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 12,
                         height: 1.1,
-                        color: enabled ? const Color(0x8AFFFFFF) : const Color(0x4DFFFFFF),
+                        color: enabled ? CallTone.labelOf(context) : const Color(0x4DFFFFFF),
                       ),
                     ),
                   ),

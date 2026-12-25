@@ -28,7 +28,7 @@ GlassLook mainGlass(BuildContext context, {double classicOpacity = 1}) =>
 /// Below full visual effects it's OneSpend's flat One UI glass instead
 /// ([OneUIEffectsController.oneUIFill]): over a blur when reduced, solid when off.
 class CallGlass extends StatelessWidget {
-  const CallGlass({super.key, this.radius, this.blur = true, required this.child});
+  const CallGlass({super.key, this.radius, this.blur = true, this.under, required this.child});
 
   final double? radius;
   final Widget child;
@@ -37,11 +37,14 @@ class CallGlass extends StatelessWidget {
   /// plain page (in the scrolling content), where a blur shows nothing but costs a pass.
   final bool blur;
 
+  /// A colour under the glass, to keep its icon readable over a picture it doesn't [blur].
+  final Color? under;
+
   @override
   Widget build(BuildContext context) {
     final fx = OneUIEffectsController.instance;
     bool liquid() => fx.liquidControls && blur; // read live: the builder below rebuilds on fx
-    Widget body(BuildContext context) {
+    Widget glass(BuildContext context) {
       // Settings › "Glass style" › Liquid glass: the glass package's own (its own backdrop read).
       if (liquid()) return liquidBody(context, radius: radius ?? 999);
       if (fx.isFull) {
@@ -80,6 +83,9 @@ class CallGlass extends StatelessWidget {
         child: fill,
       );
     }
+
+    Widget body(BuildContext context) =>
+        under == null ? glass(context) : ColoredBox(color: under!, child: glass(context));
 
     // Claims vertical drags that start on it, so holding and moving a pill inside a
     // scrolling page plays the press instead of scrolling the page.

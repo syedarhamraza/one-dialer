@@ -21,7 +21,7 @@ The native worker stores at most 20 incidents / 256 KB of encoded queue data in 
 
 ## Privacy and operation
 
-Only allowlisted screen/action names, timing numbers, effects settings, random report/session IDs, device/app versions and technical stacks are collected. No raw channel arguments, digits, phone numbers, contact IDs/names, messages, or call history. Native sanitization rejects unknown fields and invalid numeric values. Breadcrumbs are bounded to 40 entries per engine. Each report's complete immutable JSON is in Crashlytics Logs; engine-prefixed Keys aid filtering. Reporting failures are contained and do not fail call operations.
+Only allowlisted screen/action names (a pushed page is `subpage`, except `call_background` and `call_preview`, which go by the name of their route), timing numbers, effects settings, random report/session IDs, device/app versions and technical stacks are collected. No raw channel arguments, digits, phone numbers, contact IDs/names, messages, or call history. Native sanitization rejects unknown fields and invalid numeric values. Breadcrumbs are bounded to 40 entries per engine. Each report's complete immutable JSON is in Crashlytics Logs; engine-prefixed Keys aid filtering. Reporting failures are contained and do not fail call operations.
 
 Debug builds are off unless `TELEMETRY_IN_DEBUG=true`. Without Firebase initialization, diagnostics do not start and the report action explains unavailability. Offline Firebase SDK acceptance still permits queueing for later delivery. Ordinary production crashes retain their existing classification.
 

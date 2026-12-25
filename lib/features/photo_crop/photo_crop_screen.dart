@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -6,41 +7,58 @@ import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 
 import '../../app/layout.dart';
+import '../../core/crash_reporting.dart';
 import '../../core/haptics/haptics.dart';
 import '../../core/telecom/telecom_bridge.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/one_ui_theme.dart';
 import '../../widgets/call_glass.dart';
+import '../../widgets/editor_chrome.dart';
+import '../../widgets/editor_glyphs.dart';
 import '../../widgets/one_ui_toast.dart';
 import '../../widgets/round_header_controls.dart';
 import 'crop_math.dart';
 
-/// What the frame shows of where the photo will be used: the round avatar cut from a square, or
-/// the call screen's name and buttons.
-enum CropGuide { avatar, call }
+/// Move and scale for a round photo: lets the user frame [photo] (JPEG bytes) and returns the framed
+/// part as a JPEG of [aspect] (width / height), at most [max] px on its long side; null when cancelled.
+Future<Uint8List?> cropPhoto(BuildContext context, Uint8List photo, {required double aspect, required int max}) async {
+  final cut = await Navigator.of(context).push<CroppedPhoto>(
+    MaterialPageRoute(
+      builder: (_) => PhotoCropScreen(photo: photo, aspect: aspect, max: max),
+    ),
+  );
+  return cut?.jpeg;
+}
 
-/// Move and scale: lets the user frame [photo] (JPEG bytes) and returns the framed part as a JPEG
-/// of [aspect] (width / height), at most [max] px on its long side; null when cancelled.
-Future<Uint8List?> cropPhoto(
-  BuildContext context,
-  Uint8List photo, {
-  required double aspect,
-  required int max,
-  required CropGuide guide,
-}) => Navigator.of(context).push<Uint8List>(
-  MaterialPageRoute(
-    builder: (_) => PhotoCropScreen(photo: photo, aspect: aspect, max: max, guide: guide),
-  ),
-);
+/// The framed part, and where in the photo it was.
+typedef CroppedPhoto = ({Uint8List jpeg, CropFraming framing});
 
-/// Always dark, in light mode too: the photo is judged against black, as in the call screen.
+/// Always dark, in light mode too: the photo is judged against black, as in the call screen. Pops
+/// with a [CroppedPhoto], or null when cancelled.
 class PhotoCropScreen extends StatefulWidget {
-  const PhotoCropScreen({super.key, required this.photo, required this.aspect, required this.max, required this.guide});
+  const PhotoCropScreen({
+    super.key,
+    required this.photo,
+    required this.aspect,
+    required this.max,
+    this.start,
+    this.over,
+    this.onPreview,
+  });
 
   final Uint8List photo;
   final double aspect;
   final int max;
-  final CropGuide guide;
+
+  /// Opens framed like this; null shows all of the photo that fits.
+  final CropFraming? start;
+
+  /// What will sit on the photo where it's used, filling the frame; null marks a round avatar.
+  final Widget? over;
+
+  /// Shows the framed part where it's used, before it's chosen, out of the frame it's in here. Only
+  /// with [over].
+  final Future<void> Function(BuildContext context, Uint8List jpeg, Rect frame, double corner)? onPreview;
 
   @override
   State<PhotoCropScreen> createState() => _PhotoCropScreenState();
@@ -52,6 +70,9 @@ class _PhotoCropScreenState extends State<PhotoCropScreen> with SingleTickerProv
 
   /// What's on screen; null until the photo is decoded.
   final _view = ValueNotifier<CropView?>(null);
+
+  /// The most pixels to decode for the page itself; the framed part is cut from the whole photo.
+  static const _shownPixels = 8000000;
 
   /// The framed part is being cut out.
   bool _saving = false;
@@ -91,18 +112,27 @@ class _PhotoCropScreenState extends State<PhotoCropScreen> with SingleTickerProv
   Future<void> _load() async {
     try {
       // Not through ImageCache: a photo this large would push everything else out of it.
-      final codec = await ui.instantiateImageCodec(widget.photo);
+      late Size whole;
+      final codec = await ui.instantiateImageCodecWithSize(
+        await ui.ImmutableBuffer.fromUint8List(widget.photo),
+        // As sharp as a phone's screen shows, zoomed in too, at a third of a 20 MP photo's memory.
+        getTargetSize: (width, height) {
+          whole = Size(width.toDouble(), height.toDouble());
+          final scale = math.min(1.0, math.sqrt(_shownPixels / (width * height)));
+          return ui.TargetImageSize(
+            width: math.max(1, (width * scale).round()),
+            height: math.max(1, (height * scale).round()),
+          );
+        },
+      );
       final image = (await codec.getNextFrame()).image;
       codec.dispose();
       if (!mounted) return image.dispose();
-      _geometry = CropGeometry(
-        photo: Size(image.width.toDouble(), image.height.toDouble()),
-        aspect: widget.aspect,
-        max: widget.max,
-      );
-      _view.value = _target = _geometry.start;
+      _geometry = CropGeometry(photo: whole, aspect: widget.aspect, max: widget.max);
+      _view.value = _target = widget.start == null ? _geometry.start : _geometry.view(widget.start!);
       setState(() => _image = image);
-    } on Exception {
+    } on Exception catch (error, stack) {
+      reportFailure('photo_decode', error, stack);
       if (!mounted) return;
       OneUIToast.show(context, context.l10n.photoUseFailed);
       _close();
@@ -111,18 +141,19 @@ class _PhotoCropScreenState extends State<PhotoCropScreen> with SingleTickerProv
 
   /// Only while on top: after Back this page is still mounted as it slides away, and a second pop
   /// would close the page under it.
-  void _close([Uint8List? result]) {
+  void _close([CroppedPhoto? result]) {
     if (ModalRoute.of(context)?.isCurrent ?? false) Navigator.of(context).pop(result);
   }
 
-  Future<void> _use() async {
+  /// Cuts the framed part out and hands it to [then]; says so when it can't.
+  Future<void> _cut(FutureOr<void> Function(CroppedPhoto cut) then) async {
     if (!_ready) return;
     Haptics.confirm();
     final view = _goal;
     final photo = _geometry.photo, crop = _geometry.crop(view), size = _geometry.output(view);
     setState(() => _saving = true);
     try {
-      final bytes = await TelecomBridge.instance.cropPhoto(
+      final jpeg = await TelecomBridge.instance.cropPhoto(
         widget.photo,
         // Fractions: a very wide photo may be decoded smaller here than it is.
         crop: Rect.fromLTRB(
@@ -135,13 +166,16 @@ class _PhotoCropScreenState extends State<PhotoCropScreen> with SingleTickerProv
         width: size.width,
         height: size.height,
       );
-      if (mounted) _close(bytes);
-    } on PlatformException {
-      if (!mounted) return;
-      setState(() => _saving = false);
-      OneUIToast.show(context, context.l10n.photoUseFailed);
+      if (mounted) await then((jpeg: jpeg!, framing: _geometry.framing(view)));
+    } on PlatformException catch (error, stack) {
+      reportFailure('photo_crop', error, stack);
+      if (mounted) OneUIToast.show(context, context.l10n.photoUseFailed);
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
+
+  void _use() => _cut(_close);
 
   // --- Motion ------------------------------------------------------------------
 
@@ -185,6 +219,15 @@ class _PhotoCropScreenState extends State<PhotoCropScreen> with SingleTickerProv
     final view = _view.value!;
     _view.value = CropView(centre: view.centre, scale: view.scale, turns: view.turns - 4 * (view.turns / 4).round());
     _settle(_geometry.start, keepFilled: true);
+  }
+
+  /// A step of [by] frame widths and heights, or of [zoom], for screen readers and switches.
+  void _nudge({Offset by = Offset.zero, double zoom = 1}) {
+    if (!_ready) return;
+    _settle(
+      _geometry.clamp(_geometry.moved(_goal, from: Offset.zero, to: Offset(by.dx * widget.aspect, by.dy), zoom: zoom)),
+      keepFilled: true,
+    );
   }
 
   void _onStart(ScaleStartDetails details, Rect frame) {
@@ -236,7 +279,106 @@ class _PhotoCropScreenState extends State<PhotoCropScreen> with SingleTickerProv
     ),
   );
 
-  Widget _page(BuildContext context, Size size) {
+  Widget _page(BuildContext context, Size size) =>
+      widget.over == null ? _avatarPage(context, size) : _callPage(context, size);
+
+  /// The photo, moved by touch, and [frame] over it.
+  Widget _photo(BuildContext context, Rect frame) => Positioned.fill(
+    child: Semantics(
+      label: context.l10n.photoMoveHint,
+      onIncrease: () => _nudge(zoom: 1.25),
+      onDecrease: () => _nudge(zoom: .8),
+      onScrollLeft: () => _nudge(by: const Offset(-.2, 0)),
+      onScrollRight: () => _nudge(by: const Offset(.2, 0)),
+      onScrollUp: () => _nudge(by: const Offset(0, -.2)),
+      onScrollDown: () => _nudge(by: const Offset(0, .2)),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onScaleStart: (details) => _onStart(details, frame),
+        onScaleUpdate: (details) => _onUpdate(details, frame),
+        onScaleEnd: _onEnd,
+        child: RepaintBoundary(
+          child: CustomPaint(
+            size: Size.infinite,
+            painter: _CropPainter(
+              image: _image,
+              // Drawn at its real size, however small it was decoded.
+              photo: _image == null ? Size.zero : _geometry.photo,
+              view: _view,
+              frame: frame,
+              corner: widget.over == null ? null : EditorFrame.cornerOf(frame.width),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  /// [room]'s largest rectangle of the photo's shape.
+  Rect _frameIn(Rect room) {
+    final fitted = applyBoxFit(
+      BoxFit.contain,
+      Size(widget.aspect, 1),
+      // A window too short for the controls keeps a small frame.
+      Size(math.max(room.width, 80), math.max(room.height, 80)),
+    ).destination;
+    return Rect.fromCenter(center: room.center, width: fitted.width, height: fitted.height);
+  }
+
+  Widget _callPage(BuildContext context, Size size) {
+    final l10n = context.l10n;
+    final room = EditorChrome.room(context, size);
+    // The hint keeps a line under the frame.
+    final hint = 24 * MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3).scale(1);
+    final frame = _frameIn(Rect.fromLTRB(room.left + 16, room.top, room.right - 16, room.bottom - hint));
+    final corner = EditorFrame.cornerOf(frame.width);
+    return Stack(
+      children: [
+        _photo(context, frame),
+        Positioned.fromRect(
+          rect: frame,
+          child: IgnorePointer(
+            child: EditorFrame(corner: corner, child: widget.over!),
+          ),
+        ),
+        Positioned(
+          left: room.left + 16,
+          top: frame.bottom + 6,
+          width: room.width - 32,
+          height: hint - 6,
+          child: IgnorePointer(
+            child: ExcludeSemantics(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(l10n.photoMoveHint, style: TextStyle(fontSize: 13, color: context.palette.textSecondary)),
+              ),
+            ),
+          ),
+        ),
+        Positioned.fill(
+          child: EditorChrome(
+            title: EditorTitle(l10n.photoMoveScale),
+            cancel: l10n.cancel,
+            onCancel: _close,
+            done: l10n.done,
+            onDone: _ready ? _use : null,
+            tools: [
+              EditorTool(icon: const EditorGlyph(EditorIcon.reset), label: l10n.photoReset, onTap: _reset),
+              EditorTool(icon: const EditorGlyph(EditorIcon.rotate), label: l10n.photoRotate, onTap: _rotate),
+              if (widget.onPreview case final preview?)
+                EditorTool(
+                  icon: const EditorGlyph(EditorIcon.preview),
+                  label: l10n.callBackgroundPreview,
+                  onTap: () => _cut((cut) => preview(context, cut.jpeg, frame, corner)),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _avatarPage(BuildContext context, Size size) {
     final padding = MediaQuery.paddingOf(context);
     final header = padding.top + 8,
         pill = kFloatingNavBarHeight * navBarScale(context),
@@ -247,29 +389,10 @@ class _PhotoCropScreenState extends State<PhotoCropScreen> with SingleTickerProv
       size.width - padding.right - 16,
       size.height - bottom - pill - 16,
     );
-    final fitted = applyBoxFit(
-      BoxFit.contain,
-      Size(widget.aspect, 1),
-      // A window too short for the controls keeps a small frame.
-      Size(math.max(room.width, 80), math.max(room.height, 80)),
-    ).destination;
-    final frame = Rect.fromCenter(center: room.center, width: fitted.width, height: fitted.height);
+    final frame = _frameIn(room);
     return Stack(
       children: [
-        Positioned.fill(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onScaleStart: (details) => _onStart(details, frame),
-            onScaleUpdate: (details) => _onUpdate(details, frame),
-            onScaleEnd: _onEnd,
-            child: RepaintBoundary(
-              child: CustomPaint(
-                size: Size.infinite,
-                painter: _CropPainter(image: _image, view: _view, frame: frame, guide: widget.guide),
-              ),
-            ),
-          ),
-        ),
+        _photo(context, frame),
         Positioned(
           left: padding.left + 16,
           right: padding.right + 16,
@@ -359,15 +482,22 @@ class _PhotoCropScreenState extends State<PhotoCropScreen> with SingleTickerProv
   );
 }
 
-/// The photo under its frame, dimmed outside it, with the guide on top.
+/// The photo under its frame: a square with its circle, dimmed outside them, or only the part in a call's
+/// frame, rounded by [corner].
 class _CropPainter extends CustomPainter {
-  _CropPainter({required this.image, required this.view, required this.frame, required this.guide})
-    : super(repaint: view);
+  _CropPainter({
+    required this.image,
+    required this.photo,
+    required this.view,
+    required this.frame,
+    required this.corner,
+  }) : super(repaint: view);
 
   final ui.Image? image;
+  final Size photo;
   final ValueNotifier<CropView?> view;
   final Rect frame;
-  final CropGuide guide;
+  final double? corner;
 
   static final _line = Paint()
     ..style = PaintingStyle.stroke
@@ -379,61 +509,35 @@ class _CropPainter extends CustomPainter {
     if ((image, view.value) case (final image?, final view?)) {
       canvas
         ..save()
-        ..clipRect(Offset.zero & size)
+        ..clipPath(
+          corner == null
+              ? (Path()..addRect(Offset.zero & size))
+              : SquircleBorder.pathFor(BorderRadius.circular(corner!), frame),
+        )
         ..translate(frame.center.dx, frame.center.dy)
         ..rotate(view.turns * math.pi / 2)
         ..scale(view.scale * frame.height)
         ..translate(-view.centre.dx, -view.centre.dy)
-        ..drawImage(image, Offset.zero, Paint()..filterQuality = FilterQuality.medium)
+        ..drawImageRect(
+          image,
+          Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
+          Offset.zero & photo,
+          Paint()..filterQuality = FilterQuality.medium,
+        )
         ..restore();
     }
+    if (corner != null) return; // `EditorFrame` draws its edge
     void dimAround(Rect outer, RRect hole, Color color) =>
         canvas.drawDRRect(RRect.fromRectXY(outer, 0, 0), hole, Paint()..color = color);
     dimAround(Offset.zero & size, RRect.fromRectXY(frame, 0, 0), const Color(0xB3000000));
-    switch (guide) {
-      case CropGuide.avatar:
-        // The corners stay readable: the saved photo is the whole square.
-        dimAround(frame, RRect.fromRectXY(frame, frame.width / 2, frame.height / 2), const Color(0x59000000));
-        canvas.drawOval(frame, _line);
-      case CropGuide.call:
-        _call(canvas);
-    }
-    canvas.drawRect(frame, _line);
-  }
-
-  /// The call screen's name, number and timer, and its six buttons, where they sit on the phone
-  /// it's designed on (shares of the screen's width and height).
-  void _call(Canvas canvas) {
-    // Dark inside a light line: seen on bright and dark photos alike.
-    final fill = Paint()..color = const Color(0x33000000);
-    final line = Paint()
-      ..style = PaintingStyle.stroke
-      ..color = const Color(0x80FFFFFF);
-    void pill(double x, double y, double width, double height) {
-      final shape = RRect.fromRectAndRadius(
-        Rect.fromCenter(
-          center: Offset(frame.left + frame.width * x, frame.top + frame.height * y),
-          width: frame.width * width,
-          height: frame.width * height,
-        ),
-        Radius.circular(frame.width * height / 2),
-      );
-      canvas
-        ..drawRRect(shape, fill)
-        ..drawRRect(shape, line);
-    }
-
-    pill(.5, .15, .5, .085);
-    pill(.5, .192, .3, .04);
-    pill(.5, .235, .2, .04);
-    for (final x in const [.154, .385, .615, .846]) {
-      pill(x, .7, .194, .194);
-    }
-    pill(.154, .835, .194, .194);
-    pill(.5, .835, .38, .175);
-    pill(.846, .835, .194, .194);
+    // The corners stay readable: the saved photo is the whole square.
+    dimAround(frame, RRect.fromRectXY(frame, frame.width / 2, frame.height / 2), const Color(0x59000000));
+    canvas
+      ..drawOval(frame, _line)
+      ..drawRect(frame, _line);
   }
 
   @override
-  bool shouldRepaint(_CropPainter old) => old.image != image || old.frame != frame || old.guide != guide;
+  bool shouldRepaint(_CropPainter old) =>
+      old.image != image || old.photo != photo || old.frame != frame || old.corner != corner;
 }

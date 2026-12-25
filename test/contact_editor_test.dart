@@ -8,6 +8,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dialer/l10n/app_localizations.dart';
 
+import 'back_gesture.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('flutter_contacts');
@@ -145,22 +147,6 @@ void main() {
     expect(find.byType(ContactEditorScreen), findsNothing);
   });
 
-  /// Android's predictive back, as the engine sends it.
-  Future<void> backGesture(WidgetTester tester, String method, [double progress = 0]) async {
-    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
-      SystemChannels.backGesture.name,
-      SystemChannels.backGesture.codec.encodeMethodCall(
-        MethodCall(method, {
-          'touchOffset': [5.0, 300.0],
-          'progress': progress,
-          'swipeEdge': 0,
-        }),
-      ),
-      (_) {},
-    );
-    await tester.pump();
-  }
-
   testWidgets('a rising Add follows the back swipe down, and settles back on cancel', (tester) async {
     accounts.complete(<Object?>[]);
     await tester.pumpWidget(
@@ -187,11 +173,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(top(), 0);
 
+    /// Where the page is in each frame until it's gone.
+    Future<List<double>> closing() async {
+      final seen = <double>[];
+      while (find.byType(ContactEditorScreen).evaluate().isNotEmpty) {
+        seen.add(top());
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      return seen;
+    }
+
+    await tester.binding.handlePopRoute(); // as Cancel does
+    await tester.pump();
+    final closed = await closing();
+    await tester.tap(find.text('Open editor'));
+    await tester.pumpAndSettle();
+
+    // Let go, it drops on from under the finger, no slower than that.
     await backGesture(tester, 'startBackGesture');
     await backGesture(tester, 'updateBackGestureProgress', .3);
+    final held = top();
     await backGesture(tester, 'commitBackGesture');
-    await tester.pumpAndSettle();
-    expect(find.byType(ContactEditorScreen), findsNothing);
+    final swiped = await closing();
+    expect(swiped.first, closeTo(held, 1));
+    expect(swiped.length, lessThanOrEqualTo(closed.length));
+    for (var i = 1; i < swiped.length; i++) {
+      expect(swiped[i], greaterThanOrEqualTo(swiped[i - 1]), reason: 'it never goes back up');
+      expect(swiped[i], greaterThanOrEqualTo(closed[i]), reason: 'frame $i');
+    }
   });
 
   testWidgets('back swipe pops an unchanged editor, and asks once something is typed', (tester) async {

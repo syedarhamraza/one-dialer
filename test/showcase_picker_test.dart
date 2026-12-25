@@ -60,7 +60,7 @@ void main() {
               ShowcaseOption(
                 value: 'b',
                 label: 'B',
-                preview: PhonePreview(avatar: SizedBox(), child: SizedBox()),
+                preview: PhonePreview(child: SizedBox()),
               ),
             ],
           ),

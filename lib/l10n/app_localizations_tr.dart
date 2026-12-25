@@ -2149,13 +2149,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'Kendi arka planı olan kişiler dışında tüm aramalar için';
 
   @override
-  String get callBackgroundDefault => 'Varsayılan';
-
-  @override
   String get callBackgroundColour => 'Renk';
-
-  @override
-  String get callBackgroundPhoto => 'Fotoğraf';
 
   @override
   String get callBackgroundAurora => 'Aurora';
@@ -2164,46 +2158,165 @@ class AppLocalizationsTr extends AppLocalizations {
   String get callBackgroundAuto => 'Otomatik';
 
   @override
-  String get callBackgroundAutoNote =>
-      'Otomatik: her arayan, kişi fotoğrafından veya adından kendi renklerini alır.';
-
-  @override
-  String get callBackgroundColourNote => 'Tüm aramalar bu rengi kullanır.';
-
-  @override
   String get callBackgroundChangePhoto => 'Fotoğrafı değiştir';
-
-  @override
-  String get callBackgroundPhotoBackupNote =>
-      'Fotoğraflar yalnızca bu telefona kaydedilir. One Dialer\'ı yeniden yükledikten sonra veya yeni bir telefonda saklamak için';
-
-  @override
-  String get callBackgroundPhotoBackupLink => 'ayarlarınızı yedekleyin';
-
-  @override
-  String get callBackgroundSoft => 'Bulanıklaştır ve karart';
-
-  @override
-  String get callBackgroundSoftSubtitle =>
-      'Aramanın arkasındaki fotoğrafı yumuşatır';
 
   @override
   String get callBackgroundContactPhoto => 'Kişinin fotoğrafı';
 
   @override
-  String get callBackgroundContactPhotoSubtitle =>
-      'Android kişi fotoğraflarını küçük tutar; daha net görüntü için bir fotoğraf seçin';
-
-  @override
   String get callBackgroundSameAsAll => 'Tüm aramalarla aynı';
 
   @override
-  String get callBackgroundAllNote =>
-      'Kişi sayfasında kendi arka planı ayarlanmış bir kişi onun yerine kendi arka planını kullanır.';
+  String get callBackgroundBloom => 'Çiçeklenme';
 
   @override
-  String get callBackgroundContactNote =>
-      'Bu kişi için tüm aramaların arka planı yerine kullanılır.';
+  String get callBackgroundHaze => 'Pus';
+
+  @override
+  String get callBackgroundGradient => 'Gradyan';
+
+  @override
+  String get callBackgroundYourPhoto => 'Fotoğrafınız';
+
+  @override
+  String callBackgroundPosition(int index, int total) {
+    return '$index/$total';
+  }
+
+  @override
+  String get callBackgroundNext => 'Sonraki arka planı göster';
+
+  @override
+  String get callBackgroundAddPhoto => 'Fotoğraf ekle';
+
+  @override
+  String get callBackgroundAddPhotoFirst => 'Önce bir fotoğraf ekleyin';
+
+  @override
+  String get callBackgroundNoContactPhoto =>
+      'Bu kişinin fotoğrafı yok, bu yüzden Otomatik gösterilir';
+
+  @override
+  String get callBackgroundSaveFailed =>
+      'Arka plan kaydedilemedi. Tekrar deneyin.';
+
+  @override
+  String get callBackgroundApply => 'Uygula';
+
+  @override
+  String get callBackgroundResize => 'Boyutlandır';
+
+  @override
+  String get callBackgroundButtons => 'Düğmeler';
+
+  @override
+  String get callBackgroundEffects => 'Efektler';
+
+  @override
+  String get callBackgroundPreview => 'Önizleme';
+
+  @override
+  String get callBackgroundBlur => 'Bulanıklık';
+
+  @override
+  String get photoStyleOriginal => 'Orijinal';
+
+  @override
+  String get photoStyleGlow => 'Parıltı';
+
+  @override
+  String get photoStyleMono => 'Mono';
+
+  @override
+  String get callBackgroundButtonColour => 'Düğme rengi';
+
+  @override
+  String get buttonTintMain => 'Ana renk';
+
+  @override
+  String get buttonTintVivid => 'Canlı';
+
+  @override
+  String get buttonTintBlend => 'Uyumlu';
+
+  @override
+  String get buttonTintClear => 'Saydam';
+
+  @override
+  String get colourLagoon => 'Lagün';
+
+  @override
+  String get colourDusk => 'Alacakaranlık';
+
+  @override
+  String get colourEmber => 'Kor';
+
+  @override
+  String get colourOrchid => 'Orkide';
+
+  @override
+  String get colourForest => 'Orman';
+
+  @override
+  String get colourMidnight => 'Gece yarısı';
+
+  @override
+  String get colourRose => 'Gül';
+
+  @override
+  String get colourGraphite => 'Grafit';
+
+  @override
+  String get colourGarnet => 'Lal';
+
+  @override
+  String get colourPrism => 'Prizma';
+
+  @override
+  String get colourOcean => 'Okyanus';
+
+  @override
+  String get colourSunset => 'Gün batımı';
+
+  @override
+  String get colourMint => 'Nane';
+
+  @override
+  String get colourSand => 'Kum';
+
+  @override
+  String get colourCherry => 'Kiraz';
+
+  @override
+  String get colourGlacier => 'Buzul';
+
+  @override
+  String get colourIris => 'İris';
+
+  @override
+  String get colourYours => 'Renginiz';
+
+  @override
+  String get photoMoveHint =>
+      'Taşımak için sürükleyin · yakınlaştırmak için sıkıştırın';
+
+  @override
+  String get previewOnCall => 'Görüşmede';
+
+  @override
+  String get previewClose => 'Önizlemeyi kapat';
+
+  @override
+  String get previewControls => 'Denetimleri göster veya gizle';
+
+  @override
+  String get callEffectsSavedNow => 'Tüm aramalar için, hemen kaydedilir';
+
+  @override
+  String get sampleCallerName => 'Christina';
+
+  @override
+  String get sampleCallerPlace => 'Amerika Birleşik Devletleri';
 
   @override
   String get backUpRestore => 'Yedekle ve geri yükle';
