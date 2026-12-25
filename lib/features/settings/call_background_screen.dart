@@ -249,7 +249,7 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
       context,
       _lookOf(_chosen!, saved: _kind == null),
       _middle,
-      _cornerOf(_middle.width),
+      EditorFrame.cornerOf(_middle.width),
       fills: _fills(_chosen),
     );
   }
@@ -537,9 +537,6 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
     return (padding.top + gap) * width / screen.width >= 60;
   }
 
-  /// A card's corners, as round as an iPhone's screen.
-  static double _cornerOf(double width) => width * .15;
-
   static const _gap = 22.0;
 
   Widget _pageView(Rect room, Size card, bool corner) {
@@ -569,10 +566,6 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
     final kind = _cards[index];
     final middle = index == _index;
     final previews = corner && middle && _chosen != null;
-    final shape = SquircleBorder(
-      side: const BorderSide(color: Color(0x33FFFFFF)),
-      borderRadius: BorderRadius.circular(_cornerOf(width)),
-    );
     void choose() => middle ? _preview() : _goTo(index);
     final scene = Semantics(
       container: true,
@@ -584,14 +577,7 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
       child: GestureDetector(
         excludeFromSemantics: true,
         onTap: choose,
-        child: DecoratedBox(
-          position: DecorationPosition.foreground,
-          decoration: ShapeDecoration(shape: shape),
-          child: ClipPath(
-            clipper: ShapeBorderClipper(shape: shape),
-            child: _scene(index),
-          ),
-        ),
+        child: EditorFrame(corner: EditorFrame.cornerOf(width), child: _scene(index)),
       ),
     );
     return Stack(

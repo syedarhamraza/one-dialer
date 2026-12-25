@@ -8,6 +8,7 @@ import 'package:dialer/features/photo_crop/photo_crop_screen.dart';
 import 'package:dialer/l10n/app_localizations.dart';
 import 'package:dialer/theme/one_ui_theme.dart';
 import 'package:dialer/widgets/letter_avatar.dart';
+import 'package:dialer/widgets/editor_chrome.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -327,6 +328,35 @@ void main() {
     await settle(tester);
     expect(region(crops.last).height, closeTo(1, 1e-3));
     expect(cut!.framing.stored, const CropFraming(.5, .5, 1, 0).stored);
+  });
+
+  testWidgets("a call photo never shows outside the call's frame, zoomed in too", (tester) async {
+    phone(tester);
+    await open(tester, aspect: .5, max: 600, call: true, start: const CropFraming(.5, .5, 2, 0));
+    final frame = tester.getRect(find.byType(EditorFrame));
+    final drawn = tester.renderObject<RenderRepaintBoundary>(
+      find
+          .ancestor(
+            of: find.byWidgetPredicate((w) => w is CustomPaint && w.size == Size.infinite),
+            matching: find.byType(RepaintBoundary),
+          )
+          .first,
+    );
+    final (pixels, width) = (await tester.runAsync(() async {
+      final image = await drawn.toImage();
+      return ((await image.toByteData())!, image.width);
+    }))!;
+    int alpha(Offset at) => pixels.getUint8((at.dy.floor() * width + at.dx.floor()) * 4 + 3);
+    expect(alpha(frame.center + const Offset(9, 9)), 255);
+    for (final (outside, inside) in [
+      (frame.topLeft + const Offset(4, 4), frame.centerLeft + const Offset(4, 0)),
+      (frame.topRight + const Offset(-4, 4), frame.centerRight + const Offset(-4, 0)),
+      (frame.bottomLeft + const Offset(4, -4), frame.bottomCenter + const Offset(0, -4)),
+      (frame.centerRight + const Offset(4, 0), frame.topCenter + const Offset(0, 4)),
+    ]) {
+      expect(alpha(outside), 0, reason: 'outside at $outside');
+      expect(alpha(inside), 255, reason: 'inside at $inside');
+    }
   });
 
   testWidgets('without touching the photo it still moves and zooms', (tester) async {

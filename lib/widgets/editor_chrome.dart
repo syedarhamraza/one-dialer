@@ -185,6 +185,34 @@ class EditorTitle extends StatelessWidget {
   );
 }
 
+/// A call screen shown small (a card, the photo being framed): round corners and a fine edge, with
+/// nothing outside them.
+class EditorFrame extends StatelessWidget {
+  const EditorFrame({super.key, required this.corner, required this.child});
+
+  final double corner;
+  final Widget child;
+
+  /// The corners of one [width] wide, as round as an iPhone's screen.
+  static double cornerOf(double width) => width * .15;
+
+  @override
+  Widget build(BuildContext context) {
+    final shape = SquircleBorder(
+      side: const BorderSide(color: Color(0x33FFFFFF)),
+      borderRadius: BorderRadius.circular(corner),
+    );
+    return DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: ShapeDecoration(shape: shape),
+      child: ClipPath(
+        clipper: ShapeBorderClipper(shape: shape),
+        child: child,
+      ),
+    );
+  }
+}
+
 /// A round glass button with its name under it. One that's not always there stays in
 /// [EditorChrome.tools] with [shown] false, so it comes and goes smoothly.
 class EditorTool extends StatelessWidget {

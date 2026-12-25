@@ -70,9 +70,6 @@ class _PhotoCropScreenState extends State<PhotoCropScreen> with SingleTickerProv
   /// What's on screen; null until the photo is decoded.
   final _view = ValueNotifier<CropView?>(null);
 
-  /// The call frame's corners, as a share of its width.
-  static const _corner = .15;
-
   /// The most pixels to decode for the page itself; the framed part is cut from the whole photo.
   static const _shownPixels = 8000000;
 
@@ -308,7 +305,7 @@ class _PhotoCropScreenState extends State<PhotoCropScreen> with SingleTickerProv
               photo: _image == null ? Size.zero : _geometry.photo,
               view: _view,
               frame: frame,
-              corner: widget.over == null ? null : frame.width * _corner,
+              corner: widget.over == null ? null : EditorFrame.cornerOf(frame.width),
             ),
           ),
         ),
@@ -333,14 +330,14 @@ class _PhotoCropScreenState extends State<PhotoCropScreen> with SingleTickerProv
     // The hint keeps a line under the frame.
     final hint = 24 * MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3).scale(1);
     final frame = _frameIn(Rect.fromLTRB(room.left + 16, room.top, room.right - 16, room.bottom - hint));
+    final corner = EditorFrame.cornerOf(frame.width);
     return Stack(
       children: [
         _photo(context, frame),
         Positioned.fromRect(
-          // Inside the frame's own line.
-          rect: frame.deflate(.75),
+          rect: frame,
           child: IgnorePointer(
-            child: ClipRRect(borderRadius: BorderRadius.circular(frame.width * _corner), child: widget.over),
+            child: EditorFrame(corner: corner, child: widget.over!),
           ),
         ),
         Positioned(
@@ -371,7 +368,7 @@ class _PhotoCropScreenState extends State<PhotoCropScreen> with SingleTickerProv
                 EditorTool(
                   icon: const Icon(Icons.visibility_outlined, size: 26),
                   label: l10n.callBackgroundPreview,
-                  onTap: () => _cut((cut) => preview(context, cut.jpeg, frame, frame.width * _corner)),
+                  onTap: () => _cut((cut) => preview(context, cut.jpeg, frame, corner)),
                 ),
             ],
           ),
@@ -484,7 +481,8 @@ class _PhotoCropScreenState extends State<PhotoCropScreen> with SingleTickerProv
   );
 }
 
-/// The photo under its frame, dimmed outside it: a square with its circle, or rounded by [corner].
+/// The photo under its frame: a square with its circle, dimmed outside them, or only the part in a call's
+/// frame, rounded by [corner].
 class _CropPainter extends CustomPainter {
   _CropPainter({
     required this.image,
@@ -510,7 +508,11 @@ class _CropPainter extends CustomPainter {
     if ((image, view.value) case (final image?, final view?)) {
       canvas
         ..save()
-        ..clipRect(Offset.zero & size)
+        ..clipPath(
+          corner == null
+              ? (Path()..addRect(Offset.zero & size))
+              : SquircleBorder.pathFor(BorderRadius.circular(corner!), frame),
+        )
         ..translate(frame.center.dx, frame.center.dy)
         ..rotate(view.turns * math.pi / 2)
         ..scale(view.scale * frame.height)
@@ -523,16 +525,15 @@ class _CropPainter extends CustomPainter {
         )
         ..restore();
     }
+    if (corner != null) return; // `EditorFrame` draws its edge
     void dimAround(Rect outer, RRect hole, Color color) =>
         canvas.drawDRRect(RRect.fromRectXY(outer, 0, 0), hole, Paint()..color = color);
-    final edge = RRect.fromRectXY(frame, corner ?? 0, corner ?? 0);
-    dimAround(Offset.zero & size, edge, const Color(0xB3000000));
-    if (corner == null) {
-      // The corners stay readable: the saved photo is the whole square.
-      dimAround(frame, RRect.fromRectXY(frame, frame.width / 2, frame.height / 2), const Color(0x59000000));
-      canvas.drawOval(frame, _line);
-    }
-    canvas.drawRRect(edge, _line);
+    dimAround(Offset.zero & size, RRect.fromRectXY(frame, 0, 0), const Color(0xB3000000));
+    // The corners stay readable: the saved photo is the whole square.
+    dimAround(frame, RRect.fromRectXY(frame, frame.width / 2, frame.height / 2), const Color(0x59000000));
+    canvas
+      ..drawOval(frame, _line)
+      ..drawRect(frame, _line);
   }
 
   @override
