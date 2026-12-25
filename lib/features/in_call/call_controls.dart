@@ -551,6 +551,26 @@ Color _milk(Color tint) {
   return hsl.withSaturation(math.min(_richer(hsl, .15), .75)).withLightness(.45).toColor();
 }
 
+/// What the call buttons are coloured by over a [shade], to pick it by: lighter than they are, or
+/// one could hardly be told from another this small. Whoever shows it cuts it round.
+class TintBall extends StatelessWidget {
+  const TintBall(this.shade, {super.key});
+
+  /// Null until the photo is read.
+  final Color? shade;
+
+  @override
+  Widget build(BuildContext context) {
+    final hsl = HSLColor.fromColor(_milk(shade ?? const Color(0xFF808080)));
+    Color at(double lightness) => hsl.withSaturation(hsl.saturation * .75).withLightness(lightness).toColor();
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [at(.5), at(.3)]),
+      ),
+    );
+  }
+}
+
 /// The background under the call controls, as they need to know it.
 class CallTone extends InheritedWidget {
   const CallTone({super.key, required this.colour, required this.label, required super.child});

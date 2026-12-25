@@ -65,7 +65,8 @@ picked photo fills its button, then draws in as a white ring forms, with ColorOS
   it's theirs alone (`answer_style_<contact id>`), kept only while it differs from all calls', and
   gone with Same as all calls. A call takes it before its background is ready (`CallBackgrounds.answerStyle`)
   and never later, so the buttons can't change under a finger.
-- **Button colour** (`ButtonTint`, for photos at full call screen effects, in Effects and in Preview):
+- **Button colour** (`ButtonTint`, for photos at full call screen effects, in Effects and under the
+  buttons in Preview's On call):
   Main is the colour most of the photo has, Vivid the one that stands out the most (a red jumper
   under a pale sky), Blend what's behind the buttons and Clear plain grey glass. `PhotoMood` measures
   all four at once, so changing it draws no picture again.

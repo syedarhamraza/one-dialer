@@ -813,7 +813,17 @@ void main() {
     /// What the call buttons on the first of [on] are coloured from.
     Color? tone(WidgetTester tester, Finder on) =>
         tester.widget<CallTone>(find.descendant(of: on, matching: find.byType(CallTone)).first).colour;
-    final effects = find.widgetWithText(EditorTool, 'Effects'), palette = find.byTooltip('Button colour');
+    final effects = find.widgetWithText(EditorTool, 'Effects');
+    Finder dot(String name) => find.bySemanticsLabel('Button colour, $name');
+
+    /// Whether the preview's colours can be seen, which a screen reader must agree with.
+    bool offers(WidgetTester tester) {
+      final call = find.byType(CallPreviewScreen);
+      final balls = find.descendant(of: call, matching: find.byType(TintBall));
+      final seen = balls.evaluate().isNotEmpty && tester.getRect(balls.first).top < tester.getRect(call).bottom;
+      expect(find.semantics.byLabel('Button colour, Main').evaluate(), hasLength(seen ? 1 : 0));
+      return seen;
+    }
 
     testWidgets('is picked in Effects or in the preview, shows at once, and is saved by Apply', (tester) async {
       final app = await start(tester);
@@ -830,12 +840,10 @@ void main() {
 
       await tester.tap(effects);
       await BackgroundApp.settle(tester);
-      // Each choice shows its own colour, on glass that takes one.
-      final buttons = find.descendant(of: find.byType(BottomSheet), matching: find.byType(CallBodyArtwork));
-      expect(tester.widgetList<CallBodyArtwork>(buttons).map((b) => b.tint), [
+      final balls = find.descendant(of: find.byType(BottomSheet), matching: find.byType(TintBall));
+      expect(tester.widgetList<TintBall>(balls).map((ball) => ball.shade), [
         for (final tint in ButtonTint.values) shades()[tint],
       ]);
-      expect(Theme.of(tester.element(buttons.first)).brightness, Brightness.dark);
       await tap(tester, 'Clear');
       expect(tone(tester, card), shades()[ButtonTint.clear]);
       await tester.binding.handlePopRoute();
@@ -844,12 +852,26 @@ void main() {
       await preview(tester);
       final call = find.byType(CallPreviewScreen);
       expect(tone(tester, call), shades()[ButtonTint.clear]);
-      expect(tester.getSize(palette).shortestSide, greaterThanOrEqualTo(48));
-      await tester.tap(palette);
+      final screen = tester.getRect(call), tabs = find.byType(FilterTabs);
+      expect(tester.getCenter(tabs).dx, closeTo(screen.center.dx, .5));
+      expect(offers(tester), isFalse, reason: 'the buttons it colours come with the call');
+      await tap(tester, 'On call');
+      expect(tester.getCenter(tabs).dx, closeTo(screen.center.dx, .5));
+      for (final name in ['Main', 'Vivid', 'Blend', 'Clear']) {
+        expect(tester.getSize(dot(name)).shortestSide, greaterThanOrEqualTo(48));
+        expect(tester.getRect(dot(name)).top, greaterThan(tester.getRect(find.text('Dial pad').last).bottom));
+        expect(tester.getRect(dot(name)).bottom, lessThan(screen.bottom));
+      }
+      await tester.tap(dot('Vivid'));
       await BackgroundApp.settle(tester);
-      expect(tester.widget<CallScene>(find.descendant(of: call, matching: find.byType(CallScene))).onCall, isTrue);
-      await tap(tester, 'Vivid');
       expect(tone(tester, call), shades()[ButtonTint.vivid]);
+      // Hidden with the rest, and back.
+      await tester.tapAt(const Offset(210, 450));
+      await BackgroundApp.settle(tester);
+      expect(offers(tester), isFalse);
+      await tester.tapAt(const Offset(210, 450));
+      await BackgroundApp.settle(tester);
+      expect(offers(tester), isTrue);
       await tester.tap(find.byTooltip('Close preview'));
       await BackgroundApp.settle(tester);
       expect(tone(tester, card), shades()[ButtonTint.vivid]);
@@ -869,7 +891,8 @@ void main() {
 
       Future<void> offered(bool there, String where, {bool sheet = true}) async {
         await preview(tester);
-        expect(palette, there ? findsOneWidget : findsNothing, reason: where);
+        await tap(tester, 'On call');
+        expect(offers(tester), there, reason: where);
         await tester.tap(find.byTooltip('Close preview'));
         await BackgroundApp.settle(tester);
         if (!sheet) return;
@@ -885,6 +908,16 @@ void main() {
       await offered(false, 'a gradient');
       await goTo(tester, 'Contact photo');
       await offered(true, 'a photo');
+      // A low split window has no room for them; a phone on its side does.
+      await preview(tester);
+      await tap(tester, 'On call');
+      for (final (size, there) in const [(Size(420, 520), false), (Size(910, 420), true), (Size(420, 933), true)]) {
+        app.size(tester, size, screen: const Size(420, 933));
+        await BackgroundApp.settle(tester);
+        expect(offers(tester), there, reason: '$size');
+      }
+      await tester.tap(find.byTooltip('Close preview'));
+      await BackgroundApp.settle(tester);
       DialerPrefs.instance.callEffects.value = 'reduced';
       await BackgroundApp.settle(tester);
       await offered(false, 'flat buttons');

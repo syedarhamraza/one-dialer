@@ -3,13 +3,17 @@ import 'package:flutter/services.dart';
 
 import '../../app/layout.dart';
 import '../../core/crash_reporting.dart';
+import '../../core/haptics/haptics.dart';
 import '../../core/prefs/dialer_prefs.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/one_ui_theme.dart';
+import '../../widgets/call_glass.dart';
 import '../../widgets/one_ui_floating_menu.dart';
 import '../../widgets/one_ui_toast.dart';
+import '../../widgets/pick_ring.dart';
 import '../../widgets/rise_route.dart';
 import '../../widgets/round_header_controls.dart';
+import '../in_call/call_controls.dart';
 import '../in_call/call_pictures.dart';
 import '../in_call/call_sample.dart';
 import 'call_settings_pages.dart' show effectsLabels;
@@ -116,53 +120,92 @@ class _CallPreviewScreenState extends State<CallPreviewScreen> {
     });
   }
 
-  final _effectsKey = GlobalKey(), _tintKey = GlobalKey();
-
-  /// A menu out of the button with [key]: one of [labels], [now] being the one in use.
-  Future<void> _choose<T>(GlobalKey key, Map<T, String> labels, T now, ValueChanged<T> onPicked) =>
-      OneUIFloatingMenu.show(
-        // The button's, for the dark theme around it.
-        context: key.currentContext!,
-        anchorKey: key,
-        width: 250,
-        items: [
-          for (final MapEntry(key: value, value: label) in labels.entries)
-            OneUIFloatingMenuItem(
-              label: label,
-              icon: value == now ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded,
-              onTap: () => onPicked(value),
-            ),
-        ],
-      );
+  final _effectsKey = GlobalKey();
 
   /// Saved as soon as one is picked: it's the setting for every call, not part of this background.
-  void _chooseEffects() =>
-      _choose(_effectsKey, effectsLabels(context.l10n), DialerPrefs.instance.callEffects.value, (level) {
-        DialerPrefs.instance.setCallEffects(level);
-        OneUIToast.show(context, context.l10n.callEffectsSavedNow);
-      });
+  Future<void> _chooseEffects() => OneUIFloatingMenu.show(
+    // The button's, for the dark theme around it.
+    context: _effectsKey.currentContext!,
+    anchorKey: _effectsKey,
+    width: 250,
+    items: [
+      for (final MapEntry(key: level, value: label) in effectsLabels(context.l10n).entries)
+        OneUIFloatingMenuItem(
+          label: label,
+          icon: level == DialerPrefs.instance.callEffects.value
+              ? Icons.radio_button_checked_rounded
+              : Icons.radio_button_unchecked_rounded,
+          onTap: () {
+            setState(() {
+              DialerPrefs.instance.setCallEffects(level);
+            });
+            OneUIToast.show(context, context.l10n.callEffectsSavedNow);
+          },
+        ),
+    ],
+  );
 
-  /// Whether another button colour would show: not on a gradient, in black and white, or flat.
-  bool get _tints =>
+  /// What a low window gives the buttons over the caller, and the colours under the call's own.
+  static const _above = 52.0, _under = 36.0;
+
+  /// Whether there's a button colour to pick: on a call, and not over a gradient, in black and white,
+  /// with flat buttons, or where the room for it would turn an upright call sideways.
+  bool _tints(MediaQueryData media) =>
+      _onCall &&
+      (media.size.width > media.size.height ||
+          media.size.height - media.padding.vertical - _above - _under > media.size.width) &&
       widget.onTint != null &&
       _look.photo != null &&
       _look.style != PhotoStyle.mono &&
       DialerPrefs.instance.callEffects.value == 'full';
 
-  void _chooseTint() {
-    // The buttons it colours are only there on a call.
-    setState(() => _onCall = true);
-    _choose(_tintKey, {for (final tint in ButtonTint.values) tint: tint.label(context.l10n)}, _look.tint, (tint) {
+  /// One button colour: a ball of it, ringed while it's in use.
+  Widget _tintDot(AppLocalizations l10n, ButtonTint tint) {
+    final selected = tint == _look.tint;
+    void pick() {
+      if (selected) return;
+      Haptics.select();
       setState(() => _look = _look.withTint(tint));
       widget.onTint!(tint);
-    });
+    }
+
+    return Semantics(
+      container: true,
+      button: true,
+      inMutuallyExclusiveGroup: true,
+      selected: selected,
+      label: '${l10n.callBackgroundButtonColour}, ${tint.label(l10n)}',
+      onTap: pick,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        onTap: pick,
+        child: SizedBox.square(
+          dimension: 48,
+          child: Center(
+            child: SizedBox.square(
+              dimension: 25 + 2 * PickRing.room,
+              child: PickRing.around(
+                selected: selected,
+                child: TintBall(CallPictures.instance.photo(_look)?.mood.shades[tint]),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _call(BuildContext context) {
     final media = MediaQuery.of(context);
     // Where the call screen has no gap above the caller, the buttons need one.
-    final low = media.size.height - media.padding.vertical < 700 || media.size.width > media.size.height;
-    final lowered = media.padding.copyWith(top: media.padding.top + (low ? 52 : 0));
+    final wide = media.size.width > media.size.height;
+    final low = wide || media.size.height - media.padding.vertical < 700;
+    final lowered = media.padding.copyWith(
+      top: media.padding.top + (low ? _above : 0),
+      // There the call's own buttons leave less under them than the button colours take.
+      bottom: media.padding.bottom + (low && !wide && _tints(media) ? _under : 0),
+    );
     return MediaQuery(
       data: media.copyWith(padding: lowered, viewPadding: lowered),
       child: ValueListenableBuilder(
@@ -217,6 +260,43 @@ class _CallPreviewScreenState extends State<CallPreviewScreen> {
                       ),
                     ),
                   ),
+                  if (widget.onTint != null && _look.photo != null)
+                    // Right under the buttons it colours; sideways, under the caller on the left.
+                    Positioned(
+                      left: media.padding.left,
+                      right: media.size.width > media.size.height ? media.size.width / 2 : media.padding.right,
+                      bottom: 0,
+                      child: ExcludeSemantics(
+                        excluding: !_controls || !_tints(media),
+                        child: AnimatedSlide(
+                          offset: Offset(0, _controls && _tints(media) ? 0 : 1),
+                          duration: media.disableAnimations ? Duration.zero : const Duration(milliseconds: 260),
+                          curve: Curves.easeOutCubic,
+                          child: SlideTransition(
+                            position: (_buttons ?? kAlwaysCompleteAnimation).drive(
+                              Tween(begin: const Offset(0, 1), end: Offset.zero),
+                            ),
+                            child: Padding(
+                              padding: EdgeInsets.only(bottom: media.padding.bottom + 8),
+                              child: Center(
+                                heightFactor: 1,
+                                child: ValueListenableBuilder(
+                                  valueListenable: _blur,
+                                  builder: (context, blur, dots) => CallGlass(radius: 24, blur: blur, child: dots!),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [for (final tint in ButtonTint.values) _tintDot(l10n, tint)],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   Positioned(
                     top: 0,
                     left: 0,
@@ -262,14 +342,14 @@ class _CallPreviewScreenState extends State<CallPreviewScreen> {
                                   28,
                                 ),
                                 child: HeaderScaled(
-                                  child: ListenableBuilder(
-                                    listenable: Listenable.merge([_blur, DialerPrefs.instance.callEffects]),
-                                    builder: (context, _) => Row(
+                                  child: ValueListenableBuilder(
+                                    valueListenable: _blur,
+                                    builder: (context, blur, _) => Row(
                                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                       children: [
                                         RoundIconButton(
                                           icon: Icons.close_rounded,
-                                          blur: _blur.value,
+                                          blur: blur,
                                           tooltip: l10n.previewClose,
                                           onTap: () => Navigator.of(context).maybePop(),
                                         ),
@@ -281,36 +361,20 @@ class _CallPreviewScreenState extends State<CallPreviewScreen> {
                                               child: FilterTabs(
                                                 labels: [l10n.logIncoming, l10n.previewOnCall],
                                                 index: _onCall ? 1 : 0,
-                                                blur: _blur.value,
+                                                blur: blur,
                                                 onChanged: (i) => setState(() => _onCall = i == 1),
                                               ),
                                             ),
                                           ),
                                         ),
-                                        Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          spacing: 8,
-                                          children: [
-                                            if (_tints)
-                                              KeyedSubtree(
-                                                key: _tintKey,
-                                                child: RoundIconButton(
-                                                  icon: Icons.palette_rounded,
-                                                  blur: _blur.value,
-                                                  tooltip: l10n.callBackgroundButtonColour,
-                                                  onTap: _chooseTint,
-                                                ),
-                                              ),
-                                            KeyedSubtree(
-                                              key: _effectsKey,
-                                              child: RoundIconButton(
-                                                icon: Icons.blur_on_rounded,
-                                                blur: _blur.value,
-                                                tooltip: l10n.callScreenEffects,
-                                                onTap: _chooseEffects,
-                                              ),
-                                            ),
-                                          ],
+                                        KeyedSubtree(
+                                          key: _effectsKey,
+                                          child: RoundIconButton(
+                                            icon: Icons.blur_on_rounded,
+                                            blur: blur,
+                                            tooltip: l10n.callScreenEffects,
+                                            onTap: _chooseEffects,
+                                          ),
                                         ),
                                       ],
                                     ),

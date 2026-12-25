@@ -24,6 +24,17 @@ class PickRing extends StatelessWidget {
   static const duration = Duration(milliseconds: 150);
   static const curve = Curves.fastOutSlowIn;
 
+  /// [child] in its place, the ring growing around it as it's [selected] and going as it's not.
+  static Widget around({required bool selected, double? radius, required Widget child}) => Builder(
+    builder: (context) => TweenAnimationBuilder<double>(
+      tween: Tween(end: selected ? 1 : 0),
+      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : duration,
+      curve: curve,
+      builder: (context, picked, child) => PickRing(picked, radius: radius, still: true, child: child!),
+      child: child,
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final inset = room * picked, around = still ? room - inset : 0.0;

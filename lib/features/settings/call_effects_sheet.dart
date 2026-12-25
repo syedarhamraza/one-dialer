@@ -270,15 +270,16 @@ class _EffectsSheetState extends State<_EffectsSheet> {
         const SizedBox(height: 6),
         Wrap(
           alignment: WrapAlignment.center,
-          spacing: 12,
+          spacing: 20,
           children: [
             for (final tint in ButtonTint.values)
               _Choice(
                 label: tint.label(l10n),
-                size: const Size.square(64),
+                size: const Size.square(52),
+                round: true,
                 selected: _now.tint == tint,
                 onTap: () => _set(_now.copyWith(tint: tint)),
-                child: _TintThumb(_shades[tint] ?? Colors.black),
+                child: TintBall(_shades[tint]),
               ),
           ],
         ),
@@ -293,6 +294,7 @@ class _Choice extends StatelessWidget {
     super.key,
     required this.label,
     required this.size,
+    this.round = false,
     required this.selected,
     required this.onTap,
     required this.child,
@@ -300,6 +302,9 @@ class _Choice extends StatelessWidget {
 
   final String label;
   final Size size;
+
+  /// A circle instead of a rounded square.
+  final bool round;
   final bool selected;
   final VoidCallback onTap;
   final Widget child;
@@ -329,11 +334,9 @@ class _Choice extends StatelessWidget {
             children: [
               SizedBox.fromSize(
                 size: size + const Offset(PickRing.room * 2, PickRing.room * 2),
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(end: selected ? 1 : 0),
-                  duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : PickRing.duration,
-                  curve: PickRing.curve,
-                  builder: (context, picked, child) => PickRing(picked, radius: 25.5, still: true, child: child!),
+                child: PickRing.around(
+                  selected: selected,
+                  radius: round ? null : 25.5,
                   child: ColoredBox(color: const Color(0xFFD8D5DF), child: child),
                 ),
               ),
@@ -359,31 +362,6 @@ class _Choice extends StatelessWidget {
       ),
     );
   }
-}
-
-/// One of the call's own buttons, over the [shade] it stands on there.
-class _TintThumb extends StatelessWidget {
-  const _TintThumb(this.shade);
-  final Color shade;
-
-  @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: shade,
-    // Dark, as the call screen always is: light glass has no colour.
-    child: Theme(
-      data: OneUITheme.darkTheme,
-      child: CallTone(
-        colour: shade,
-        label: CallTone.dim,
-        child: const Center(
-          child: SizedBox.square(
-            dimension: 46,
-            child: CallFrost(radius: null, child: Icon(Icons.pause_rounded, size: 24, color: Colors.white)),
-          ),
-        ),
-      ),
-    ),
-  );
 }
 
 class _GradientThumb extends CustomPainter {
