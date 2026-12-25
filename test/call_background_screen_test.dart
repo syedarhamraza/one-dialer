@@ -6,6 +6,7 @@ import 'package:dialer/core/prefs/dialer_prefs.dart';
 import 'package:dialer/features/in_call/call_backdrop.dart';
 import 'package:dialer/features/in_call/call_background.dart';
 import 'package:dialer/features/in_call/call_controls.dart';
+import 'package:dialer/features/in_call/call_gradients.dart';
 import 'package:dialer/features/in_call/call_pictures.dart';
 import 'package:dialer/features/in_call/call_sample.dart';
 import 'package:dialer/features/photo_crop/photo_crop_screen.dart';
@@ -16,6 +17,7 @@ import 'package:dialer/widgets/editor_chrome.dart';
 import 'package:dialer/widgets/pick_ring.dart';
 import 'package:dialer/widgets/press_glow.dart';
 import 'package:dialer/widgets/round_header_controls.dart';
+import 'package:dialer/widgets/step_slider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -840,9 +842,24 @@ void main() {
 
       await tester.tap(effects);
       await BackgroundApp.settle(tester);
-      final balls = find.descendant(of: find.byType(BottomSheet), matching: find.byType(TintBall));
-      expect(tester.widgetList<TintBall>(balls).map((ball) => ball.shade), [
-        for (final tint in ButtonTint.values) shades()[tint],
+      final tiles = find.descendant(
+        of: find.descendant(of: find.byType(BottomSheet), matching: find.byType(PickRing)),
+        matching: find.byType(ClipRSuperellipse),
+      );
+      final at = [for (final tile in tiles.evaluate()) tester.getRect(find.byWidget(tile.widget))];
+      expect(at, hasLength(PhotoStyle.values.length + ButtonTint.values.length));
+      final (styles, colours) = (at.take(3).toList(), at.skip(3).toList());
+      // Both rows go all the way across, as the slider does.
+      final slider = tester.getRect(find.byType(StepSlider));
+      for (final row in [styles, colours]) {
+        expect(row.first.left, closeTo(slider.left, 1));
+        expect(row.last.right, closeTo(slider.right, 1));
+      }
+      expect(styles.map((tile) => tile.width), everyElement(closeTo(styles.first.width, .01)));
+      expect(styles[1].left - styles[0].right, lessThan(20));
+      final painted = find.descendant(of: tiles, matching: find.byType(CustomPaint));
+      expect(tester.widgetList<CustomPaint>(painted).map((tile) => (tile.painter as dynamic).gradient), [
+        for (final tint in ButtonTint.values) CallGradient.from(GradientPattern.aurora, [shades()[tint]!]),
       ]);
       await tap(tester, 'Clear');
       expect(tone(tester, card), shades()[ButtonTint.clear]);
@@ -881,6 +898,25 @@ void main() {
       expect(CallBackground.parse(await saved())!.tint, ButtonTint.vivid);
       await reopen(tester);
       expect(tone(tester, card), shades()[ButtonTint.vivid]);
+    });
+
+    testWidgets('and the styles stay level under names of any length', (tester) async {
+      final app = await start(tester);
+      app.contactPhotos['7'] = photo;
+      await DialerPrefs.instance.setCallBackground('7', 'contact:0,original');
+      await app.show(
+        tester,
+        const CallBackgroundScreen(scope: '7', name: 'Ayesha', number: '0300 7654321'),
+        locale: const Locale('ru'),
+        text: 2,
+      );
+      await tester.tap(find.widgetWithText(EditorTool, 'Эффекты'));
+      await BackgroundApp.settle(tester);
+      final rings = find.descendant(of: find.byType(BottomSheet), matching: find.byType(PickRing));
+      final tops = [for (final ring in rings.evaluate()) tester.getRect(find.byWidget(ring.widget)).top];
+      expect(tops, hasLength(7));
+      expect(tops.take(3).toSet(), hasLength(1));
+      expect(tops.skip(3).toSet(), hasLength(1));
     });
 
     testWidgets('is only offered where it would show', (tester) async {

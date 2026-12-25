@@ -13,7 +13,6 @@ import '../../widgets/rise_route.dart';
 import '../../widgets/round_header_controls.dart';
 import '../../widgets/step_slider.dart';
 import '../in_call/call_background.dart';
-import '../in_call/call_controls.dart';
 import '../in_call/call_gradients.dart';
 import '../in_call/call_pictures.dart';
 
@@ -89,7 +88,7 @@ class _EffectsSheetState extends State<_EffectsSheet> {
     CallPictures.instance.addListener(_readShades);
     _readShades();
     for (final style in PhotoStyle.values) {
-      CallPictures.thumbnail(widget.lookOf(_now.copyWith(blur: 0, style: style))).then((image) {
+      CallPictures.thumbnail(widget.lookOf(_now.copyWith(blur: 0, style: style)), width: 340).then((image) {
         if (image == null) return;
         if (!mounted) return image.dispose();
         setState(() => _styles[style] = image);
@@ -168,6 +167,12 @@ class _EffectsSheetState extends State<_EffectsSheet> {
 
   static const _side = EdgeInsets.symmetric(horizontal: 24);
 
+  /// Around a row of choices, whose rings reach out of their pictures: those line up with [_side].
+  static const _row = EdgeInsets.symmetric(horizontal: 24 - _Choice.around / 2);
+
+  /// A colour's picture.
+  static const _tile = Size(58, 72);
+
   Widget _heading(BuildContext context, String text) => Padding(
     padding: _side,
     child: Text(text, style: TextStyle(fontSize: 14, color: context.palette.sectionHeader)),
@@ -203,7 +208,7 @@ class _EffectsSheetState extends State<_EffectsSheet> {
       const SizedBox(height: 10),
       SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 18),
+        padding: _row,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -211,7 +216,7 @@ class _EffectsSheetState extends State<_EffectsSheet> {
               _Choice(
                 key: colour == widget.background.colour ? _picked : null,
                 label: label,
-                size: const Size(58, 72),
+                size: _tile,
                 selected: _now.colour == colour,
                 onTap: () => _set(_now.copyWith(colour: colour)),
                 child: CustomPaint(
@@ -245,43 +250,57 @@ class _EffectsSheetState extends State<_EffectsSheet> {
         ),
       ),
       const SizedBox(height: 12),
-      Wrap(
-        alignment: WrapAlignment.center,
-        spacing: 14,
-        children: [
-          for (final (style, label) in [
-            (PhotoStyle.original, l10n.photoStyleOriginal),
-            (PhotoStyle.glow, l10n.photoStyleGlow),
-            (PhotoStyle.mono, l10n.photoStyleMono),
-          ])
-            _Choice(
-              label: label,
-              size: const Size.square(76),
-              selected: _now.style == style,
-              onTap: () => _set(_now.copyWith(style: style)),
-              child: RawImage(image: _styles[style], fit: BoxFit.cover),
-            ),
-        ],
+      Padding(
+        padding: _row,
+        child: LayoutBuilder(
+          builder: (context, box) => Row(
+            // A long name is drawn smaller: the pictures stay level.
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (style, label) in [
+                (PhotoStyle.original, l10n.photoStyleOriginal),
+                (PhotoStyle.glow, l10n.photoStyleGlow),
+                (PhotoStyle.mono, l10n.photoStyleMono),
+              ])
+                _Choice(
+                  label: label,
+                  // All the way across.
+                  size: Size(box.maxWidth / PhotoStyle.values.length - _Choice.around, 72),
+                  selected: _now.style == style,
+                  onTap: () => _set(_now.copyWith(style: style)),
+                  // A little above the middle, where faces are.
+                  child: RawImage(image: _styles[style], fit: BoxFit.cover, alignment: const Alignment(0, -.2)),
+                ),
+            ],
+          ),
+        ),
       ),
       // Below full call screen effects the buttons are flat and take no colour.
       if (DialerPrefs.instance.callEffects.value == 'full') ...[
         const SizedBox(height: 14),
         _heading(context, l10n.callBackgroundButtonColour),
         const SizedBox(height: 6),
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 20,
-          children: [
-            for (final tint in ButtonTint.values)
-              _Choice(
-                label: tint.label(l10n),
-                size: const Size.square(52),
-                round: true,
-                selected: _now.tint == tint,
-                onTap: () => _set(_now.copyWith(tint: tint)),
-                child: TintBall(_shades[tint]),
-              ),
-          ],
+        Padding(
+          padding: _row,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final tint in ButtonTint.values)
+                _Choice(
+                  label: tint.label(l10n),
+                  size: _tile,
+                  selected: _now.tint == tint,
+                  onTap: () => _set(_now.copyWith(tint: tint)),
+                  // As the gradients' colours are.
+                  child: CustomPaint(
+                    painter: _GradientThumb(
+                      CallGradient.from(GradientPattern.aurora, [_shades[tint] ?? const Color(0xFF808080)]),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ],
     ];
@@ -294,17 +313,18 @@ class _Choice extends StatelessWidget {
     super.key,
     required this.label,
     required this.size,
-    this.round = false,
     required this.selected,
     required this.onTap,
     required this.child,
   });
 
-  final String label;
-  final Size size;
+  /// How much wider it is than its picture.
+  static const around = 2 * PickRing.room + 1;
 
-  /// A circle instead of a rounded square.
-  final bool round;
+  final String label;
+
+  /// Its picture's.
+  final Size size;
   final bool selected;
   final VoidCallback onTap;
   final Widget child;
@@ -336,7 +356,7 @@ class _Choice extends StatelessWidget {
                 size: size + const Offset(PickRing.room * 2, PickRing.room * 2),
                 child: PickRing.around(
                   selected: selected,
-                  radius: round ? null : 25.5,
+                  radius: 25.5,
                   child: ColoredBox(color: const Color(0xFFD8D5DF), child: child),
                 ),
               ),
