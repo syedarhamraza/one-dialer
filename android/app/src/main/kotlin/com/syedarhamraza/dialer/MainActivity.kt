@@ -14,6 +14,11 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
 
+    override fun onStart() {
+        super.onStart()
+        com.syedarhamraza.dialer.telecom.RingWatch.appOpened(this)
+    }
+
     override fun onResume() {
         super.onResume()
         ContactExtras.front = java.lang.ref.WeakReference(this)

@@ -273,6 +273,37 @@ void main() {
     });
   }
 
+  testWidgets('a ringing call has a green button that opens it, gone once the call is', (tester) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    const calls = EventChannel('com.syedarhamraza.dialer/call_state');
+    late MockStreamHandlerEventSink phone;
+    messenger.setMockStreamHandler(
+      calls,
+      MockStreamHandler.inline(
+        onListen: (_, events) {
+          phone = events;
+          events.success({
+            'calls': [
+              {'id': 'call-0', 'state': 'ringing', 'number': '0300 1234567'},
+            ],
+          });
+        },
+      ),
+    );
+    final native = <String>[];
+    messenger.setMockMethodCallHandler(const MethodChannel('com.syedarhamraza.dialer/telecom'), (call) async {
+      native.add(call.method);
+      return null;
+    });
+    await open(tester);
+    await tester.tap(find.byTooltip('Return to call'));
+    expect(native, contains('showInCallScreen'));
+
+    phone.success({'calls': <Object?>[]});
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Return to call'), findsNothing);
+  });
+
   testWidgets('the menu grows from its button, runs an item, and closes on Back', (tester) async {
     await open(tester);
     await tester.tap(find.byTooltip('More options'));

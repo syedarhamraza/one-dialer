@@ -125,6 +125,29 @@ its travel; the other ball also blurs as it goes (up to 8 px, not with call scre
   action as the tap and the down one as a custom action. `IncomingControls` is keyed per call, as
   the cached engine keeps the screen between calls.
 
+### Staying reachable while it rings
+
+A banner can go before the call does, and no app is told. So `telecom/RingWatch.kt` looks again every
+6 s until the call stops ringing (`ringStep` decides, `RingWatchTest` covers it):
+
+- A vivo without its island (below Android 16, or switched off), unlocked, with the call screen not in
+  front: the banner is posted again. That includes one the user swiped away, since Android doesn't say
+  which it was. Only there: no other phone was reported to hide it, and each post could open ColorOS's
+  capsule or HyperOS's island again. `RingingCallUnreachable` shows whether another phone needs it.
+- Everywhere else, a ringing notification that's gone altogether is put back, once.
+- Where no banner can show (notifications off, or their pop-up turned down): the call screen opens,
+  until it has been in front once for this call.
+- Ringer silenced with a key, or Do Not Disturb keeping the call quiet: only a missing notification is
+  put back. While Do Not Disturb is on, the notification names its caller's number (never a hidden or
+  vault one), so the banner gets through by the same rule as the ring.
+- Locked, or in vivo's island: nothing, as those stay up by themselves.
+
+Opening One Dialer goes to the ringing call (`MainActivity.onStart`), except within 2 s of leaving the
+call screen, and the nav bar's green button shows for a ringing call too. Both open it as Full screen
+style does, so no banner stays on top (`DialerInCallService.openRinging`). Leaving the call screen while
+it rings brings the banner back. Answer keeps the call in the banner only where it has somewhere to
+stay (`keepsAnswered`: vivo's island, or a Live Alert); anywhere else it opens the call screen.
+
 ## Connected and keypad
 
 Controls crossfade between incoming, connected and ended (350 ms). The header fades in
