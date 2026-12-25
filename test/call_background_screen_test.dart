@@ -854,8 +854,11 @@ void main() {
       for (final row in [styles, colours]) {
         expect(row.first.left, closeTo(slider.left, 1));
         expect(row.last.right, closeTo(slider.right, 1));
+        expect(row.map((tile) => tile.width), everyElement(closeTo(row.first.width, .01)));
+        for (var i = 1; i < row.length; i++) {
+          expect(row[i].left - row[i - 1].right, closeTo(styles[1].left - styles[0].right, .01), reason: 'one gap');
+        }
       }
-      expect(styles.map((tile) => tile.width), everyElement(closeTo(styles.first.width, .01)));
       expect(styles[1].left - styles[0].right, lessThan(20));
       final painted = find.descendant(of: tiles, matching: find.byType(CustomPaint));
       expect(tester.widgetList<CustomPaint>(painted).map((tile) => (tile.painter as dynamic).gradient), [

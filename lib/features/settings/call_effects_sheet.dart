@@ -173,6 +173,18 @@ class _EffectsSheetState extends State<_EffectsSheet> {
   /// A colour's picture.
   static const _tile = Size(58, 72);
 
+  /// A row of [count] choices all the way across, given their pictures' size.
+  Widget _across(int count, List<Widget> Function(Size size) choices) => Padding(
+    padding: _row,
+    child: LayoutBuilder(
+      builder: (context, box) => Row(
+        // A long name is drawn smaller: the pictures stay level.
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: choices(Size(box.maxWidth / count - _Choice.around, _tile.height)),
+      ),
+    ),
+  );
+
   Widget _heading(BuildContext context, String text) => Padding(
     padding: _side,
     child: Text(text, style: TextStyle(fontSize: 14, color: context.palette.sectionHeader)),
@@ -250,57 +262,46 @@ class _EffectsSheetState extends State<_EffectsSheet> {
         ),
       ),
       const SizedBox(height: 12),
-      Padding(
-        padding: _row,
-        child: LayoutBuilder(
-          builder: (context, box) => Row(
-            // A long name is drawn smaller: the pictures stay level.
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final (style, label) in [
-                (PhotoStyle.original, l10n.photoStyleOriginal),
-                (PhotoStyle.glow, l10n.photoStyleGlow),
-                (PhotoStyle.mono, l10n.photoStyleMono),
-              ])
-                _Choice(
-                  label: label,
-                  // All the way across.
-                  size: Size(box.maxWidth / PhotoStyle.values.length - _Choice.around, 72),
-                  selected: _now.style == style,
-                  onTap: () => _set(_now.copyWith(style: style)),
-                  // A little above the middle, where faces are.
-                  child: RawImage(image: _styles[style], fit: BoxFit.cover, alignment: const Alignment(0, -.2)),
-                ),
-            ],
-          ),
-        ),
+      _across(
+        PhotoStyle.values.length,
+        (size) => [
+          for (final (style, label) in [
+            (PhotoStyle.original, l10n.photoStyleOriginal),
+            (PhotoStyle.glow, l10n.photoStyleGlow),
+            (PhotoStyle.mono, l10n.photoStyleMono),
+          ])
+            _Choice(
+              label: label,
+              size: size,
+              selected: _now.style == style,
+              onTap: () => _set(_now.copyWith(style: style)),
+              // A little above the middle, where faces are.
+              child: RawImage(image: _styles[style], fit: BoxFit.cover, alignment: const Alignment(0, -.2)),
+            ),
+        ],
       ),
       // Below full call screen effects the buttons are flat and take no colour.
       if (DialerPrefs.instance.callEffects.value == 'full') ...[
         const SizedBox(height: 14),
         _heading(context, l10n.callBackgroundButtonColour),
         const SizedBox(height: 6),
-        Padding(
-          padding: _row,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final tint in ButtonTint.values)
-                _Choice(
-                  label: tint.label(l10n),
-                  size: _tile,
-                  selected: _now.tint == tint,
-                  onTap: () => _set(_now.copyWith(tint: tint)),
-                  // As the gradients' colours are.
-                  child: CustomPaint(
-                    painter: _GradientThumb(
-                      CallGradient.from(GradientPattern.aurora, [_shades[tint] ?? const Color(0xFF808080)]),
-                    ),
+        _across(
+          ButtonTint.values.length,
+          (size) => [
+            for (final tint in ButtonTint.values)
+              _Choice(
+                label: tint.label(l10n),
+                size: size,
+                selected: _now.tint == tint,
+                onTap: () => _set(_now.copyWith(tint: tint)),
+                // As the gradients' colours are.
+                child: CustomPaint(
+                  painter: _GradientThumb(
+                    CallGradient.from(GradientPattern.aurora, [_shades[tint] ?? const Color(0xFF808080)]),
                   ),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ],
     ];
@@ -362,7 +363,8 @@ class _Choice extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: size.width + 14),
+                // No wider than the ring, or a row of them wouldn't fit.
+                constraints: BoxConstraints(maxWidth: size.width + PickRing.room * 2),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
