@@ -2289,15 +2289,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get callEffectsSavedNow => 'For all calls, saved right away';
 
   @override
-  String get effectsFullNote => 'Glass buttons with a glow';
-
-  @override
-  String get effectsReducedNote => 'Flat, see-through buttons';
-
-  @override
-  String get effectsOffNote => 'Solid buttons, lightest';
-
-  @override
   String get sampleCallerName => 'Sana Malik';
 
   @override

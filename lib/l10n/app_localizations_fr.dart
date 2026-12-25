@@ -2318,15 +2318,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get callEffectsSavedNow => 'Pour tous les appels, enregistré aussitôt';
 
   @override
-  String get effectsFullNote => 'Boutons en verre avec halo';
-
-  @override
-  String get effectsReducedNote => 'Boutons plats et translucides';
-
-  @override
-  String get effectsOffNote => 'Boutons pleins, le plus léger';
-
-  @override
   String get sampleCallerName => 'Sana Malik';
 
   @override

@@ -588,12 +588,8 @@ void main() {
     });
   }
 
-  /// How visible the buttons over the preview are.
-  double shown(WidgetTester tester) => tester
-      .widget<AnimatedOpacity>(
-        find.ancestor(of: find.byTooltip('Close preview'), matching: find.byType(AnimatedOpacity)),
-      )
-      .opacity;
+  /// Whether the buttons over the preview are on screen.
+  bool shown(WidgetTester tester) => tester.getRect(find.byTooltip('Close preview')).bottom > 0;
 
   testWidgets('nothing in the preview or on the cards reaches the phone', (tester) async {
     final app = await start(tester);
@@ -639,7 +635,7 @@ void main() {
           expect(find.bySemanticsLabel(spoken), findsNothing, reason: 'a screen reader could press $spoken');
         }
         // The taps may have hidden the buttons over it.
-        if (shown(tester) == 0) {
+        if (!shown(tester)) {
           await tester.tapAt(const Offset(210, 450));
           await BackgroundApp.settle(tester);
         }
@@ -656,8 +652,10 @@ void main() {
     await preview(tester);
     await tester.tap(find.byTooltip('Call screen effects'));
     await BackgroundApp.settle(tester);
-    await tap(tester, 'Effects off');
-    await tester.binding.handlePopRoute(); // the menu
+    expect(Theme.of(tester.element(find.text('Effects off'))).brightness, Brightness.dark, reason: 'in light mode too');
+    await tester.tap(find.text('Effects off'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('For all calls, saved right away'), findsOneWidget);
     await BackgroundApp.settle(tester);
     await tester.binding.handlePopRoute(); // the preview
     await BackgroundApp.settle(tester);
@@ -671,12 +669,12 @@ void main() {
     final app = await start(tester);
     await open(tester, app);
     await preview(tester);
-    expect(shown(tester), 1);
+    expect(shown(tester), isTrue);
     await tester.tapAt(const Offset(210, 450));
     await BackgroundApp.settle(tester);
-    expect(shown(tester), 0);
+    expect(shown(tester), isFalse);
     await tester.tapAt(const Offset(210, 450));
     await BackgroundApp.settle(tester);
-    expect(shown(tester), 1);
+    expect(shown(tester), isTrue);
   });
 }

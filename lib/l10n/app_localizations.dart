@@ -4118,24 +4118,6 @@ abstract class AppLocalizations {
   /// **'For all calls, saved right away'**
   String get callEffectsSavedNow;
 
-  /// No description provided for @effectsFullNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Glass buttons with a glow'**
-  String get effectsFullNote;
-
-  /// No description provided for @effectsReducedNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Flat, see-through buttons'**
-  String get effectsReducedNote;
-
-  /// No description provided for @effectsOffNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Solid buttons, lightest'**
-  String get effectsOffNote;
-
   /// No description provided for @sampleCallerName.
   ///
   /// In en, this message translates to:

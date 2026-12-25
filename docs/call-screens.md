@@ -80,7 +80,8 @@ the button in its top right corner, which is among the others where it would cov
   or reach one. `test/call_background_screen_test.dart` fails if anything in them calls Android. They
   are as big as on a call whatever Settings › Display size says, since the call screen's engine never
   reads it (`DesignWidth.asOnCall`, `CallMiniature`). Preview grows out of its card and shrinks back
-  (`CardPageRoute`), drawn from one snapshot of the call while it moves.
+  (`CardPageRoute`), drawn from one snapshot of the call while it moves. Its buttons are the app's
+  header glass, which slides off the top instead of fading, over a dark shade that goes with it.
 - **Reports**: `reportFailure` with a fixed name (`call_bg_*`, `photo_*`, `call_preview`,
   `settings_restore`) and a cause in our own words, never the error's text: files are named after
   contact ids. The kind, pattern, colour, blur, style, answer buttons and effects level go along as

@@ -3,12 +3,11 @@ import 'package:flutter/services.dart';
 
 import '../../app/layout.dart';
 import '../../core/crash_reporting.dart';
-import '../../core/haptics/haptics.dart';
 import '../../core/prefs/dialer_prefs.dart';
 import '../../l10n/l10n.dart';
-import '../../theme/one_ui_scroll.dart';
 import '../../theme/one_ui_theme.dart';
-import '../../widgets/editor_chrome.dart';
+import '../../widgets/one_ui_floating_menu.dart';
+import '../../widgets/one_ui_toast.dart';
 import '../../widgets/rise_route.dart';
 import '../../widgets/round_header_controls.dart';
 import '../in_call/call_pictures.dart';
@@ -56,7 +55,8 @@ class CallPreviewScreen extends StatefulWidget {
 class _CallPreviewScreenState extends State<CallPreviewScreen> {
   bool _onCall = false, _controls = true;
 
-  /// Fully open once: until then nothing moves on it, as on the card it grows from.
+  /// Fully open once: until then nothing moves on it, as on the card it grows from, and its buttons don't
+  /// blur what's behind them, which takes too long to draw while it grows.
   bool _open = false;
 
   /// While the page grows or shrinks the call is one picture of itself.
@@ -76,8 +76,9 @@ class _CallPreviewScreenState extends State<CallPreviewScreen> {
     _route = route..addStatusListener(_moved);
     _buttons = CurvedAnimation(
       parent: route,
-      curve: const Interval(.4, .8, curve: Curves.easeOut),
-      reverseCurve: const Interval(.8, 1),
+      curve: const Interval(.4, .8, curve: Curves.easeOutCubic),
+      // At once: their blur under a page that shrinks takes too long to draw.
+      reverseCurve: const Threshold(1),
     );
     _moved(route.status);
   }
@@ -106,49 +107,28 @@ class _CallPreviewScreenState extends State<CallPreviewScreen> {
     });
   }
 
-  /// ✕ and the preview's other buttons, dark over any background.
-  static const _glass = Color(0xB3161618);
+  final _effectsKey = GlobalKey();
 
-  Widget _round(Widget icon, String label, VoidCallback onTap) => IconButton(
-    tooltip: label,
-    onPressed: onTap,
-    style: IconButton.styleFrom(
-      backgroundColor: _glass,
-      foregroundColor: Colors.white,
-      fixedSize: const Size.square(48),
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-    ),
-    icon: icon,
+  /// Saved as soon as one is picked: it's the setting for every call, not part of this background.
+  Future<void> _chooseEffects() => OneUIFloatingMenu.show(
+    // The button's, for the dark theme around it.
+    context: _effectsKey.currentContext!,
+    anchorKey: _effectsKey,
+    width: 250,
+    items: [
+      for (final MapEntry(key: level, value: label) in effectsLabels(context.l10n).entries)
+        OneUIFloatingMenuItem(
+          label: label,
+          icon: level == DialerPrefs.instance.callEffects.value
+              ? Icons.radio_button_checked_rounded
+              : Icons.radio_button_unchecked_rounded,
+          onTap: () {
+            DialerPrefs.instance.setCallEffects(level);
+            OneUIToast.show(context, context.l10n.callEffectsSavedNow);
+          },
+        ),
+    ],
   );
-
-  Future<void> _chooseEffects() {
-    final top = MediaQuery.paddingOf(context).top + 64, right = MediaQuery.paddingOf(context).right + 12;
-    return showGeneralDialog<void>(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: context.l10n.dismiss,
-      barrierColor: Colors.transparent,
-      transitionDuration: const Duration(milliseconds: 220),
-      transitionBuilder: (context, animation, _, child) => FadeTransition(
-        opacity: animation,
-        child: ScaleTransition(
-          alignment: Alignment.topRight,
-          scale: Tween(begin: .85, end: 1.0).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
-          child: child,
-        ),
-      ),
-      pageBuilder: (_, _, _) => Theme(
-        data: OneUITheme.darkTheme,
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(12, top, right, 12),
-            child: const Align(alignment: Alignment.topRight, child: _EffectsMenu()),
-          ),
-        ),
-      ),
-    );
-  }
 
   Widget _call(BuildContext context) {
     final media = MediaQuery.of(context);
@@ -210,48 +190,87 @@ class _CallPreviewScreenState extends State<CallPreviewScreen> {
                     ),
                   ),
                   Positioned(
-                    top: media.padding.top + 8,
-                    left: media.padding.left + 12,
-                    right: media.padding.right + 12,
-                    child: IgnorePointer(
-                      ignoring: !_controls,
-                      child: AnimatedOpacity(
-                        opacity: _controls ? 1 : 0,
-                        duration: media.disableAnimations ? Duration.zero : const Duration(milliseconds: 220),
-                        child: FadeTransition(
-                          opacity: _buttons ?? kAlwaysCompleteAnimation,
-                          child: HeaderScaled(
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                _round(
-                                  const Icon(Icons.close_rounded, size: 26),
-                                  l10n.previewClose,
-                                  () => Navigator.of(context).maybePop(),
-                                ),
-                                Flexible(
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                                    child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: DecoratedBox(
-                                        decoration: const ShapeDecoration(color: _glass, shape: StadiumBorder()),
-                                        child: FilterTabs(
-                                          bare: true,
-                                          labels: [l10n.logIncoming, l10n.previewOnCall],
-                                          index: _onCall ? 1 : 0,
-                                          tabWidth: 108,
-                                          thumb: const Color(0xFFF2F2F4),
-                                          onThumb: Colors.black,
-                                          onChanged: (i) => setState(() => _onCall = i == 1),
-                                        ),
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: ExcludeSemantics(
+                      excluding: !_controls,
+                      // Off the top instead of faded: glass under an opacity can't see what's behind it.
+                      child: AnimatedSlide(
+                        offset: Offset(0, _controls ? 0 : -1),
+                        duration: media.disableAnimations ? Duration.zero : const Duration(milliseconds: 260),
+                        curve: Curves.easeOutCubic,
+                        child: SlideTransition(
+                          position: (_buttons ?? kAlwaysCompleteAnimation).drive(
+                            Tween(begin: const Offset(0, -1), end: Offset.zero),
+                          ),
+                          child: Stack(
+                            children: [
+                              // The app's glass is made for a black header: this is as much of one as a bright photo needs.
+                              const Positioned.fill(
+                                child: IgnorePointer(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                        colors: [
+                                          Color(0x80000000),
+                                          Color(0x73000000),
+                                          Color(0x33000000),
+                                          Color(0x00000000),
+                                        ],
+                                        stops: [0, .5, .8, 1],
                                       ),
                                     ),
                                   ),
                                 ),
-                                _round(const EffectsGlyph(), l10n.callScreenEffects, _chooseEffects),
-                              ],
-                            ),
+                              ),
+                              Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  media.padding.left + 12,
+                                  media.padding.top + 8,
+                                  media.padding.right + 12,
+                                  28,
+                                ),
+                                child: HeaderScaled(
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      RoundIconButton(
+                                        icon: Icons.close_rounded,
+                                        blur: _open,
+                                        tooltip: l10n.previewClose,
+                                        onTap: () => Navigator.of(context).maybePop(),
+                                      ),
+                                      Flexible(
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                                          child: FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            child: FilterTabs(
+                                              labels: [l10n.logIncoming, l10n.previewOnCall],
+                                              index: _onCall ? 1 : 0,
+                                              blur: _open,
+                                              onChanged: (i) => setState(() => _onCall = i == 1),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      KeyedSubtree(
+                                        key: _effectsKey,
+                                        child: RoundIconButton(
+                                          icon: Icons.blur_on_rounded,
+                                          blur: _open,
+                                          tooltip: l10n.callScreenEffects,
+                                          onTap: _chooseEffects,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -259,82 +278,6 @@ class _CallPreviewScreenState extends State<CallPreviewScreen> {
                   ),
                 ],
               ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Call screen effects, saved as soon as one is picked: it's the setting for every call.
-class _EffectsMenu extends StatelessWidget {
-  const _EffectsMenu();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n, palette = context.palette;
-    final notes = {'full': l10n.effectsFullNote, 'reduced': l10n.effectsReducedNote, 'off': l10n.effectsOffNote};
-    Widget lines(String title, String note) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: palette.textPrimary),
-        ),
-        const SizedBox(height: 2),
-        Text(note, style: TextStyle(fontSize: 13, color: palette.sectionHeader)),
-      ],
-    );
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 264),
-      child: Material(
-        color: const Color(0xF51F1E22),
-        shape: const SquircleBorder(borderRadius: BorderRadius.all(Radius.circular(28))),
-        clipBehavior: Clip.antiAlias,
-        child: SingleChildScrollView(
-          physics: const HoldStillScrollPhysics(),
-          padding: const EdgeInsets.all(8),
-          child: ValueListenableBuilder(
-            valueListenable: DialerPrefs.instance.callEffects,
-            builder: (context, level, _) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-                  child: lines(l10n.callScreenEffects, l10n.callEffectsSavedNow),
-                ),
-                for (final MapEntry(key: value, value: label) in effectsLabels(l10n).entries)
-                  Semantics(
-                    inMutuallyExclusiveGroup: true,
-                    selected: value == level,
-                    child: InkWell(
-                      customBorder: const SquircleBorder(borderRadius: BorderRadius.all(Radius.circular(20))),
-                      onTap: () {
-                        Haptics.select();
-                        DialerPrefs.instance.setCallEffects(value);
-                      },
-                      child: Ink(
-                        decoration: ShapeDecoration(
-                          color: value == level ? const Color(0x24FFFFFF) : Colors.transparent,
-                          shape: const SquircleBorder(borderRadius: BorderRadius.all(Radius.circular(20))),
-                        ),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                        child: Row(
-                          children: [
-                            Expanded(child: lines(label, notes[value]!)),
-                            Icon(
-                              Icons.check_rounded,
-                              size: 20,
-                              color: value == level ? const Color(0xFF6EA0FF) : Colors.transparent,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
             ),
           ),
         ),

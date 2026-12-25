@@ -113,8 +113,8 @@ void main() {
       await tester.tap(find.text(label));
       await BackgroundApp.settle(tester);
       expect(DialerPrefs.instance.callEffects.value, level);
-      await tester.tapAt(const Offset(60, 500));
-      await BackgroundApp.settle(tester);
+      await tester.pump(const Duration(seconds: 3)); // the toast
+      await tester.pump(const Duration(seconds: 1));
       await app.capture(tester, 'screens/$name');
       await tester.tap(find.byTooltip('Call screen effects'));
       await BackgroundApp.settle(tester);

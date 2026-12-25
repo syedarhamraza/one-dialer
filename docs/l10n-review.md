@@ -44,7 +44,7 @@ The UI is laid out for English lengths; check these on the phone in Italian, esp
 | `callBackgroundGradient`, `callBackgroundBloom`, `callBackgroundHaze`, `colourLagoon`…`colourIris`, `colourYours` | The call background's patterns and colours: names, so any natural one will do. They're read aloud, and the background's name shows on the page and in Settings. |
 | `photoStyleOriginal`, `photoStyleGlow`, `photoStyleMono`, `callBackgroundBlur` | Under small pictures in Effects: one short word each. |
 | `callBackgroundApply`, `callBackgroundResize`, `callBackgroundButtons`, `callBackgroundEffects`, `callBackgroundPreview`, `previewOnCall` | Apply sits in a header pill, the others under round buttons, On call in a tab: short. Resize opens Move and scale. |
-| `effectsFullNote`, `effectsReducedNote`, `effectsOffNote`, `callEffectsSavedNow`, `callBackgroundNoContactPhoto`, `callBackgroundAddPhotoFirst`, `photoMoveHint` | Notes on the call background's preview, its cards and Move and scale. "Auto" in `callBackgroundNoContactPhoto` must be the word `callBackgroundAuto` uses. |
+| `callEffectsSavedNow`, `callBackgroundNoContactPhoto`, `callBackgroundAddPhotoFirst`, `photoMoveHint` | Notes on the call background's preview, its cards and Move and scale. "Auto" in `callBackgroundNoContactPhoto` must be the word `callBackgroundAuto` uses. |
 | `backUpRestore`, `autoBackup`, `backupFootnote` and the other `backup*` keys | Settings › Backup e ripristino; "backup" kept as Android's Italian uses it. |
 | `contactsMerged` ★ | `=1` means one *group* merged ("Contatti uniti"). |
 | `selectedCount`, `foundCount` | Masculine plural agreement (selezionati, trovati). |

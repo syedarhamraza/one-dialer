@@ -2314,15 +2314,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get callEffectsSavedNow => 'Per tutte le chiamate, salvato subito';
 
   @override
-  String get effectsFullNote => 'Pulsanti di vetro con bagliore';
-
-  @override
-  String get effectsReducedNote => 'Pulsanti piatti e trasparenti';
-
-  @override
-  String get effectsOffNote => 'Pulsanti pieni, il più leggero';
-
-  @override
   String get sampleCallerName => 'Sana Malik';
 
   @override

@@ -2341,15 +2341,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get callEffectsSavedNow => 'Для всех вызовов, сохраняется сразу';
 
   @override
-  String get effectsFullNote => 'Стеклянные кнопки со свечением';
-
-  @override
-  String get effectsReducedNote => 'Плоские прозрачные кнопки';
-
-  @override
-  String get effectsOffNote => 'Сплошные кнопки, самый лёгкий вариант';
-
-  @override
   String get sampleCallerName => 'Сана Малик';
 
   @override

@@ -2312,15 +2312,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get callEffectsSavedNow => 'لكل المكالمات، ويُحفظ فورًا';
 
   @override
-  String get effectsFullNote => 'أزرار زجاجية مع توهّج';
-
-  @override
-  String get effectsReducedNote => 'أزرار مسطّحة شبه شفافة';
-
-  @override
-  String get effectsOffNote => 'أزرار مصمتة، الأخف';
-
-  @override
   String get sampleCallerName => 'سنا مالك';
 
   @override

@@ -2318,15 +2318,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Para todas las llamadas, se guarda al momento';
 
   @override
-  String get effectsFullNote => 'Botones de cristal con brillo';
-
-  @override
-  String get effectsReducedNote => 'Botones planos y translúcidos';
-
-  @override
-  String get effectsOffNote => 'Botones sólidos, lo más ligero';
-
-  @override
   String get sampleCallerName => 'Sana Malik';
 
   @override

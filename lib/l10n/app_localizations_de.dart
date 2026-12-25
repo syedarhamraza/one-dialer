@@ -2319,15 +2319,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get callEffectsSavedNow => 'Für alle Anrufe, sofort gespeichert';
 
   @override
-  String get effectsFullNote => 'Glastasten mit Leuchten';
-
-  @override
-  String get effectsReducedNote => 'Flache, durchscheinende Tasten';
-
-  @override
-  String get effectsOffNote => 'Volle Tasten, am sparsamsten';
-
-  @override
   String get sampleCallerName => 'Sana Malik';
 
   @override

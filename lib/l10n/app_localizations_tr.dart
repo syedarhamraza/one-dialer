@@ -2298,15 +2298,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get callEffectsSavedNow => 'Tüm aramalar için, hemen kaydedilir';
 
   @override
-  String get effectsFullNote => 'Parıltılı cam düğmeler';
-
-  @override
-  String get effectsReducedNote => 'Düz, yarı saydam düğmeler';
-
-  @override
-  String get effectsOffNote => 'Dolu düğmeler, en hafifi';
-
-  @override
   String get sampleCallerName => 'Sana Malik';
 
   @override

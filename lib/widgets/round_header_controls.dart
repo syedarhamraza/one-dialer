@@ -13,15 +13,19 @@ import 'press_glow.dart';
 
 /// A header icon on its own round grey background (search, menu, cancel).
 class RoundIconButton extends StatelessWidget {
-  const RoundIconButton({super.key, required this.icon, required this.tooltip, required this.onTap});
+  const RoundIconButton({super.key, required this.icon, required this.tooltip, required this.onTap, this.blur = true});
 
   final IconData icon;
   final String tooltip;
   final VoidCallback onTap;
 
+  /// See [CallGlass.blur].
+  final bool blur;
+
   @override
   Widget build(BuildContext context) {
     return CallGlass(
+      blur: blur,
       child: IconButton(
         tooltip: tooltip,
         onPressed: onTap,
@@ -90,14 +94,13 @@ class FilterTabs extends StatefulWidget {
     this.blur = true,
     this.tabWidth,
     this.thumb,
-    this.onThumb,
   });
 
   /// Each tab's width, when the labels don't decide it.
   final double? tabWidth;
 
-  /// The thumb's colour and its label's, instead of the theme's.
-  final Color? thumb, onThumb;
+  /// The thumb's colour, instead of the theme's.
+  final Color? thumb;
 
   final List<String> labels;
   final int index;
@@ -280,9 +283,7 @@ class _FilterTabsState extends State<FilterTabs> with SingleTickerProviderStateM
                             // Replaces the inherited style, so it carries the theme's font itself.
                             style: FilterTabs._labelStyle(
                               context,
-                              color: i == _index
-                                  ? widget.onThumb ?? context.palette.textPrimary
-                                  : context.palette.textSecondary,
+                              color: i == _index ? context.palette.textPrimary : context.palette.textSecondary,
                             ),
                             // Past the widest tab, scales a label down instead of wrapping it.
                             child: FittedBox(fit: BoxFit.scaleDown, child: Text(widget.labels[i], maxLines: 1)),
