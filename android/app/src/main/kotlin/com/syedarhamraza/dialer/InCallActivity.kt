@@ -3,6 +3,7 @@ package com.syedarhamraza.dialer
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.SystemClock
 import android.telecom.Call
 import android.view.MotionEvent
 import android.view.WindowManager
@@ -33,6 +34,7 @@ class InCallActivity : FlutterActivity() {
     }
 
     override fun onPause() {
+        pausedAt = SystemClock.uptimeMillis()
         LagDiagnostics.foreground("in_call", false)
         super.onPause()
     }
@@ -90,8 +92,12 @@ class InCallActivity : FlutterActivity() {
         CallNotifications.cancelIncoming(this)
     }
 
+    /** It has been on screen (see [isLeft]). */
+    private var shown = false
+
     override fun onStart() {
         super.onStart()
+        shown = true
         CallOpenTrace.mark("activity_started")
     }
 
@@ -119,6 +125,18 @@ class InCallActivity : FlutterActivity() {
     companion object {
         private var current = java.lang.ref.WeakReference<InCallActivity>(null)
 
+        /** When a call screen last left the front (uptime ms); 0 until one has. */
+        private var pausedAt = 0L
+
+        /** When the call screen was last the one in front (uptime ms): now, while it is. */
+        val lastInFront: Long get() = if (isInFront) SystemClock.uptimeMillis() else pausedAt
+
+        /** The call screen is the one in front, in split screen too. */
+        val isInFront: Boolean
+            get() = current.get()?.let {
+                !it.isFinishing && !it.isDestroyed && it.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+            } == true
+
         /**
          * Whether the call screen is up and full-screen; the call notifications go quiet then. Read
          * from the screen itself: a screen already closing (a call ended, the next one ringing) isn't
@@ -126,16 +144,16 @@ class InCallActivity : FlutterActivity() {
          * vivo leaves it started behind the app, and the next call rang with nothing on screen.
          */
         val isFullScreen: Boolean
-            get() = current.get()?.let {
-                !it.isFinishing && !it.isDestroyed && !it.isInMultiWindowMode &&
-                    it.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
-            } == true
+            get() = isInFront && current.get()?.isInMultiWindowMode == false
 
         /** Created and on its way up, not shown yet (a slow phone still attaching the call screen). */
         val isOpening: Boolean
             get() = current.get()?.let {
                 !it.isFinishing && !it.isDestroyed && !it.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
             } == true
+
+        /** Shown before and stopped since (Home, the screen turned off); [isOpening] is true for it as well. */
+        val isLeft: Boolean get() = isOpening && current.get()?.shown == true
 
         /** Created and not closing, whatever is in front of it. */
         val isOpen: Boolean

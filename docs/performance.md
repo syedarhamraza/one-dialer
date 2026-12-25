@@ -67,22 +67,24 @@ Keep this short; everything else waits until the first frame is on screen.
 
 Tried and dropped: compiling the whole app ahead of time (no gain), and drawing the glass once early so its GPU pipelines exist (60 ms slower: it competes with Android setting up the window).
 
-vivo V2413, 120 Hz, Android 17, profile build, medians of 5 cold starts, before → after (December 2026):
+vivo V2413, 120 Hz, Android 17, profile build, medians of 5 cold starts, before → after (December 2026). The 5,000-contact column is from before Firebase left launch:
 
 | | 312 contacts | 5,000 contacts |
 |---|---|---|
-| `TotalTime` | 559 → 491 ms | 591 → 456 ms |
-| First frame on screen | 462 → 403 ms | 510 → 354 ms |
-| Splash gone | 536 → 474 ms | 563 → 431 ms |
+| `TotalTime` | 590 → 472 ms | 591 → 456 ms |
+| First frame on screen | 503 → 391 ms | 510 → 354 ms |
+| Splash gone | 577 → 426 ms | 563 → 431 ms |
 | Changes to rows already drawn | 17 → 0 | not counted |
 
-The same phone held to slow cores, as a stand-in for weaker ones (medians of 5, 312 contacts). Neither run has Firebase fully out of launch yet, and the 1-core one was also before the Contacts tab waited, so both are due again. It can't imitate an old GPU or slow storage: in users' slowdown reports (December 2026), budget phones took a median 3.5 s to the first screen, 0.75 s of it the first draw.
+The same phone held to slow cores, as a stand-in for weaker ones (medians of 5, 312 contacts). It can't imitate an old GPU or slow storage: in users' slowdown reports (December 2026), budget phones took a median 3.5 s to the first screen, 0.75 s of it the first draw.
 
 | | 4 slow cores, Reduced effects | 1 slow core, effects Off |
 |---|---|---|
-| `TotalTime` | 816 → 647 ms | 1,292 → 1,262 ms |
-| First frame on screen | 709 → 546 ms | 1,171 → 1,155 ms |
-| Splash gone | 875 → 622 ms | 1,633 → 1,361 ms |
+| `TotalTime` | 792 → 641 ms | 1,277 → 892 ms |
+| First frame on screen | 689 → 551 ms | 1,171 → 782 ms |
+| Splash gone | 831 → 633 ms | 1,285 → 915 ms |
+
+Incoming calls on the same two builds, at normal speed, from Telecom handing over the call to the call screen's first frame (the fake Test line, opening full screen): 299 → 240 ms with the app not running (medians of 5), and no real change with it running (84 → 95 ms, medians of 3, ranges overlap).
 
 ## Results
 

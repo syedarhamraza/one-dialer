@@ -68,16 +68,18 @@ object DeviceTier {
     )
 
     private val CHIP_FULL = Regex(
-        "MT(689\\d|698\\d|699\\d|879\\d)|SM(7475|7550|7635|6650|7675|7750|8\\d{3})|S5E(8855|99\\d\\d)|" +
-            "EXYNOS(1580|2\\d{3}|99\\d)|GS\\d{3}|TENSOR|ZUMA|CROW|VOLCANO|MILOS|KALAMA|PINEAPPLE"
+        "MT(689\\d|698\\d|699\\d|879\\d)|SM(7475|7550|7675|7750|8\\d{3})|S5E(8855|99\\d\\d)|" +
+            "EXYNOS(1580|2\\d{3}|99\\d)|GS\\d{3}|TENSOR|ZUMA|CROW|KALAMA|PINEAPPLE"
     )
 
+    // SM6650 and SM7635 (Adreno 810) benchmark like Full, but lag reports had them over 120 Hz's frame
+    // budget there (docs/research/device-tiers/README.md).
     private val CHIP_REDUCED = Regex(
         "MT(6781|6785|6789|6833|6835|6853|6855|6873|6875|6877|6878|6886|8755|8775|8781)|" +
             "UMS962[01]|T(750|760|765|770|820|8200)|" +
-            "SM(4350|4375|4450|4635|6350|6375|6450|6475|7125|7150|7225|7250|7325|7350|7435|7450)|" +
+            "SM(4350|4375|4450|4635|6350|6375|6450|6475|6650|7125|7150|7225|7250|7325|7350|7435|7450|7635)|" +
             "SDM(67\\d|71\\d|73\\d|8\\d\\d)|MSM899\\d|S5E(8535|8825|8835|8845)|EXYNOS(1280|1330|1380|1480|98\\d\\d)|" +
-            "HOLI|ATOLL|LITO|SDMMAGPIE|PITTI|PARROT"
+            "HOLI|ATOLL|LITO|SDMMAGPIE|PITTI|PARROT|VOLCANO|MILOS"
     )
 
     private val CHIP_OFF = Regex(
@@ -90,7 +92,7 @@ object DeviceTier {
         """ROGUE|GE8\d|GM9\d|GX6\d|MALI-T|MALI-G(31|51|52|71|72)\b|MALI-G57 M[CP]1\b|ADRENO \(TM\) ([3-5]\d\d|61[02])\b"""
     )
     private val GPU_REDUCED = Regex(
-        """MALI-G(57|68|76|77|78)\b|MALI-G615 M[CP][12]\b|MALI-G610 M[CP][1-4]\b|BXM|BXE|ADRENO \(TM\) (61[3-9]|6[2-5]\d|7[01]\d)\b"""
+        """MALI-G(57|68|76|77|78)\b|MALI-G615 M[CP][12]\b|MALI-G610 M[CP][1-4]\b|BXM|BXE|ADRENO \(TM\) (61[3-9]|6[2-5]\d|7[01]\d|810)\b"""
     )
     private val GPU_FULL = Regex(
         """MALI-G(6[1-9]\d|7[1-9]\d|9\d\d)|IMMORTALIS|XCLIPSE|DXT|CXT|ADRENO \(TM\) (6[6-9]\d|7[2-9]\d|8\d\d)\b"""
