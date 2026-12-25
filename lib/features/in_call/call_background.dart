@@ -28,10 +28,11 @@ class CallBackground {
       file = null,
       blur = 0,
       style = PhotoStyle.original,
+      tint = ButtonTint.main,
       framing = null;
 
   /// Whoever calls: their contact photo.
-  const CallBackground.contactPhoto({this.blur = 0, this.style = PhotoStyle.original})
+  const CallBackground.contactPhoto({this.blur = 0, this.style = PhotoStyle.original, this.tint = ButtonTint.main})
     : kind = BackgroundKind.contactPhoto,
       pattern = GradientPattern.aurora,
       colour = auto,
@@ -39,10 +40,15 @@ class CallBackground {
       framing = null;
 
   /// The picked photo [file], in the backgrounds folder.
-  const CallBackground.photo(String this.file, {this.blur = 0, this.style = PhotoStyle.original, this.framing})
-    : kind = BackgroundKind.photo,
-      pattern = GradientPattern.aurora,
-      colour = auto;
+  const CallBackground.photo(
+    String this.file, {
+    this.blur = 0,
+    this.style = PhotoStyle.original,
+    this.tint = ButtonTint.main,
+    this.framing,
+  }) : kind = BackgroundKind.photo,
+       pattern = GradientPattern.aurora,
+       colour = auto;
 
   static const auto = 'auto';
 
@@ -60,28 +66,38 @@ class CallBackground {
   /// 0 (sharp) to 5, for photos.
   final int blur;
   final PhotoStyle style;
+  final ButtonTint tint;
 
   /// Where [file] was cut from the original, so Resize opens as it was left.
   final CropFraming? framing;
 
-  CallBackground copyWith({GradientPattern? pattern, String? colour, int? blur, PhotoStyle? style}) => switch (kind) {
-    BackgroundKind.gradient => CallBackground.gradient(pattern ?? this.pattern, colour ?? this.colour),
-    BackgroundKind.contactPhoto => CallBackground.contactPhoto(blur: blur ?? this.blur, style: style ?? this.style),
-    BackgroundKind.photo => CallBackground.photo(
-      file!,
-      blur: blur ?? this.blur,
-      style: style ?? this.style,
-      framing: framing,
-    ),
-  };
+  CallBackground copyWith({GradientPattern? pattern, String? colour, int? blur, PhotoStyle? style, ButtonTint? tint}) =>
+      switch (kind) {
+        BackgroundKind.gradient => CallBackground.gradient(pattern ?? this.pattern, colour ?? this.colour),
+        BackgroundKind.contactPhoto => CallBackground.contactPhoto(
+          blur: blur ?? this.blur,
+          style: style ?? this.style,
+          tint: tint ?? this.tint,
+        ),
+        BackgroundKind.photo => CallBackground.photo(
+          file!,
+          blur: blur ?? this.blur,
+          style: style ?? this.style,
+          tint: tint ?? this.tint,
+          framing: framing,
+        ),
+      };
 
   /// As it's saved: `gradient:<pattern>,<colour>`, `contact:<blur>,<style>` or
-  /// `photo:<file>,<blur>,<style>[,<framing>]`.
+  /// `photo:<file>,<blur>,<style>[,<framing>]`, a photo's with `,<tint>` last unless it's the main one.
   String get stored => switch (kind) {
     BackgroundKind.gradient => 'gradient:${pattern.name},$colour',
-    BackgroundKind.contactPhoto => 'contact:$blur,${style.name}',
-    BackgroundKind.photo => 'photo:$file,$blur,${style.name}${framing == null ? '' : ',${framing!.stored}'}',
+    BackgroundKind.contactPhoto => 'contact:$blur,${style.name}$_storedTint',
+    BackgroundKind.photo =>
+      'photo:$file,$blur,${style.name}${framing == null ? '' : ',${framing!.stored}'}$_storedTint',
   };
+
+  String get _storedTint => tint == ButtonTint.main ? '' : ',${tint.name}';
 
   /// A saved value; null for none or anything unreadable. Values from before the gradients still
   /// show what was picked: `color:<argb hex>` (Aurora in that hue), `auto:`, `photo:<file>` and
@@ -94,6 +110,7 @@ class CallBackground {
     String? part(int i) => i < parts.length ? parts[i] : null;
     int blur(int i) => (int.tryParse(part(i) ?? '') ?? 0).clamp(0, CallPhoto.sigma.length - 1);
     PhotoStyle style(int i) => PhotoStyle.values.asNameMap()[part(i)] ?? PhotoStyle.original;
+    final tint = ButtonTint.values.asNameMap()[parts.last] ?? ButtonTint.main;
     switch (kind) {
       case 'gradient':
         final colour = part(1) ?? auto;
@@ -113,7 +130,7 @@ class CallBackground {
       case 'contact':
         return data == 'soft'
             ? const CallBackground.contactPhoto(blur: _oldBlur)
-            : CallBackground.contactPhoto(blur: blur(0), style: style(1));
+            : CallBackground.contactPhoto(blur: blur(0), style: style(1), tint: tint);
       case 'photo' || 'soft':
         final file = parts.first;
         // A bare file name only: the value must never point outside the backgrounds folder.
@@ -122,7 +139,8 @@ class CallBackground {
           file,
           blur: kind == 'soft' ? _oldBlur : blur(1),
           style: style(2),
-          framing: CropFraming.parse(parts.skip(3)),
+          tint: tint,
+          framing: CropFraming.parse(parts.skip(3).take(4)),
         );
     }
     return null;
@@ -171,6 +189,7 @@ CallLook callLook({
     },
     blur: pick.blur,
     style: pick.style,
+    tint: pick.tint,
   );
 }
 
@@ -428,6 +447,7 @@ class CallBackgrounds extends ChangeNotifier {
         name,
         blur: photo?.blur ?? 0,
         style: photo?.style ?? PhotoStyle.original,
+        tint: photo?.tint ?? ButtonTint.main,
         framing: framed.framing,
       );
     }

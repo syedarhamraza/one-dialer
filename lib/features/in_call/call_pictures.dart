@@ -8,15 +8,45 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/widgets.dart' show Matrix4, WidgetsBinding;
 
 import '../../core/crash_reporting.dart';
+import '../../l10n/l10n.dart';
 import 'call_gradients.dart';
 
 /// How a photo background is coloured.
 enum PhotoStyle { original, glow, mono }
 
+/// Where the glass call buttons and the lower fades take their colour from over a photo, at full
+/// call screen effects.
+enum ButtonTint {
+  /// The colour most of the photo has.
+  main,
+
+  /// The one that stands out the most, on however little of it.
+  vivid,
+
+  /// What's behind the buttons.
+  blend,
+
+  /// None: plain glass.
+  clear;
+
+  String label(AppLocalizations l10n) => switch (this) {
+    main => l10n.buttonTintMain,
+    vivid => l10n.buttonTintVivid,
+    blend => l10n.buttonTintBlend,
+    clear => l10n.buttonTintClear,
+  };
+}
+
 /// Everything the call screen draws behind a call: a gradient, or a [photo] over it.
 @immutable
 class CallLook {
-  const CallLook(this.gradient, {this.photo, this.blur = 0, this.style = PhotoStyle.original});
+  const CallLook(
+    this.gradient, {
+    this.photo,
+    this.blur = 0,
+    this.style = PhotoStyle.original,
+    this.tint = ButtonTint.main,
+  });
 
   /// Also what shows while [photo] loads, or when it can't.
   final CallGradient gradient;
@@ -28,16 +58,22 @@ class CallLook {
   final int blur;
   final PhotoStyle style;
 
+  /// For a [photo] only: a gradient's buttons are always in its own colour.
+  final ButtonTint tint;
+
+  CallLook withTint(ButtonTint tint) => CallLook(gradient, photo: photo, blur: blur, style: style, tint: tint);
+
   @override
   bool operator ==(Object other) =>
       other is CallLook &&
       other.gradient == gradient &&
       other.photo == photo &&
       other.blur == blur &&
-      other.style == style;
+      other.style == style &&
+      other.tint == tint;
 
   @override
-  int get hashCode => Object.hash(gradient, photo, blur, style);
+  int get hashCode => Object.hash(gradient, photo, blur, style, tint);
 }
 
 /// A wallpaper's deep colour for the call screen's lower fades: [tone]'s hue, dark enough under
@@ -57,7 +93,10 @@ const _blackish = .08;
 /// average (orange petals on green leaves would average to brown). Pixels are grouped by hue, each
 /// group weighted by how many and how vivid; groups with at least a sixth of the leader's weight
 /// count. A grey photo gives its grey.
-List<Color> photoTones(Uint8List rgba, int width, int height) {
+///
+/// To the [eye], a pixel counts as far as it looks from grey: a pale sky is quite saturated, but
+/// hardly blue. [asIs] keeps the colours as dull as they are.
+List<Color> photoTones(Uint8List rgba, int width, int height, {bool eye = false, bool asIs = false}) {
   const groups = 12;
   final weight = List.filled(groups, 0.0);
   final sums = List.generate(groups, (_) => [0.0, 0.0, 0.0]);
@@ -66,11 +105,15 @@ List<Color> photoTones(Uint8List rgba, int width, int height) {
     r += rgba[i];
     g += rgba[i + 1];
     b += rgba[i + 2];
+    final (high, low) = (
+      math.max(rgba[i], math.max(rgba[i + 1], rgba[i + 2])),
+      math.min(rgba[i], math.min(rgba[i + 1], rgba[i + 2])),
+    );
     final hsl = HSLColor.fromColor(Color.fromARGB(255, rgba[i], rgba[i + 1], rgba[i + 2]));
     // Near grey, near black or near white: no hue worth taking.
     if (hsl.saturation < _greyish || hsl.lightness < _blackish || hsl.lightness > .95) continue;
     final group = (hsl.hue / 360 * groups).floor() % groups;
-    final w = hsl.saturation;
+    final w = eye ? (high - low) / 255 : hsl.saturation;
     weight[group] += w;
     sums[group][0] += rgba[i] * w;
     sums[group][1] += rgba[i + 1] * w;
@@ -84,13 +127,11 @@ List<Color> photoTones(Uint8List rgba, int width, int height) {
     final n = math.max(1, width * height);
     return [_tone(Color.fromARGB(255, r ~/ n, g ~/ n, b ~/ n), vivid: false)];
   }
-  return [
+  final colours = [
     for (final i in order.where((i) => weight[i] >= weight[order.first] / 6).take(4))
-      _tone(
-        Color.fromARGB(255, sums[i][0] ~/ weight[i], sums[i][1] ~/ weight[i], sums[i][2] ~/ weight[i]),
-        vivid: true,
-      ),
+      Color.fromARGB(255, sums[i][0] ~/ weight[i], sums[i][1] ~/ weight[i], sums[i][2] ~/ weight[i]),
   ];
+  return asIs ? colours : [for (final colour in colours) _tone(colour, vivid: true)];
 }
 
 /// A photo colour at one lightness; a [vivid] one at least half saturated, so it shows.
@@ -103,17 +144,20 @@ Color _tone(Color colour, {required bool vivid}) {
 /// it's bright: measured once from a small copy.
 @immutable
 class PhotoMood {
-  const PhotoMood({required this.shade, required this.top, required this.low, required this.any});
+  const PhotoMood({required this.shades, required this.top, required this.low, required this.any});
 
   /// Until it's measured, or if it can't be: enough for a white photo.
-  static const unknown = PhotoMood(shade: null, top: 1 - _grey, low: 1 - _grey, any: 1 - _grey);
+  static const unknown = PhotoMood(shades: {}, top: 1 - _grey, low: 1 - _grey, any: 1 - _grey);
 
   /// The brightest grey (sRGB) under text a little short of white, as the buttons' labels are.
   static const _grey = .41;
 
-  /// Its deep colour ([callShade]), as strong as the part of the photo that has any: a face in a grey
-  /// street doesn't turn it all brown.
-  final Color? shade;
+  /// Its deep colour ([callShade]) for each choice, as strong as the part of the photo that has any: a
+  /// face in a grey street doesn't turn it all brown.
+  final Map<ButtonTint, Color> shades;
+
+  /// From here down, a photo is behind the call's buttons.
+  static const _buttonsFrom = .55;
 
   /// The black needed behind the caller's lines, behind the call's controls, and anywhere at all.
   final double top, low, any;
@@ -121,7 +165,9 @@ class PhotoMood {
   /// From a small copy of the photo as it shows on the screen: [rgba], [width] x [height].
   factory PhotoMood.of(Uint8List rgba, int width, int height, PhotoStyle style) {
     var (top, low, any) = (0.0, 0.0, 0.0);
-    var (coloured, grey) = (0, 0);
+    // Pixels with a colour and without, in the whole photo and behind the buttons.
+    var (coloured, grey, colouredLow, greyLow) = (0, 0, 0, 0);
+    final from = (height * _buttonsFrom).round();
     for (var y = 0; y < height; y++) {
       final at = (y + .5) / height;
       for (var x = 0; x < width; x++) {
@@ -133,14 +179,30 @@ class PhotoMood {
         if (at >= .5) low = math.max(low, light);
         final hsl = HSLColor.fromColor(Color.from(alpha: 1, red: shown.$1, green: shown.$2, blue: shown.$3));
         if (hsl.lightness < _blackish) continue; // night around something bright has no say
-        hsl.saturation < _greyish || hsl.lightness > .95 ? grey++ : coloured++;
+        if (hsl.saturation < _greyish || hsl.lightness > .95) {
+          grey++;
+          if (y >= from) greyLow++;
+        } else {
+          coloured++;
+          if (y >= from) colouredLow++;
+        }
       }
     }
     // None at a twentieth, all of it from a quarter on.
-    final strength = ((coloured / math.max(1, coloured + grey) - .05) / .2).clamp(0.0, 1.0);
+    double strength(int coloured, int grey) => ((coloured / math.max(1, coloured + grey) - .05) / .2).clamp(0.0, 1.0);
+    final all = strength(coloured, grey);
+    final behind = Uint8List.sublistView(rgba, from * width * 4);
     double black(double grey) => math.max(0, 1 - _grey / math.max(grey, .01));
     return PhotoMood(
-      shade: callShade(photoTones(rgba, width, height).first, strength: strength),
+      shades: {
+        ButtonTint.main: callShade(photoTones(rgba, width, height).first, strength: all),
+        ButtonTint.vivid: callShade(photoTones(rgba, width, height, eye: true).first, strength: all),
+        ButtonTint.blend: callShade(
+          photoTones(behind, width, height - from, eye: true, asIs: true).first,
+          strength: strength(colouredLow, greyLow),
+        ),
+        ButtonTint.clear: callShade(const Color(0xFF808080), strength: 0),
+      },
       top: black(top),
       low: black(low),
       any: black(any),
@@ -387,7 +449,7 @@ class CallPictures extends ChangeNotifier {
   /// Counts [clear]s: what was drawn before one must not stay on screen.
   int get round => _round;
 
-  /// Two looks with the same picture share it, whatever gradient waits behind.
+  /// Two looks with the same picture share it, whatever gradient waits behind or tints its buttons.
   static Object _key(CallLook look) => (look.photo, look.blur, look.style);
 
   /// [look]'s photo once [load]ed; null while it loads, when it can't, or without one.

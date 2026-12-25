@@ -5,6 +5,7 @@ import 'package:dialer/core/crash_reporting.dart';
 import 'package:dialer/core/prefs/dialer_prefs.dart';
 import 'package:dialer/features/in_call/call_backdrop.dart';
 import 'package:dialer/features/in_call/call_background.dart';
+import 'package:dialer/features/in_call/call_controls.dart';
 import 'package:dialer/features/in_call/call_pictures.dart';
 import 'package:dialer/features/in_call/call_sample.dart';
 import 'package:dialer/features/photo_crop/photo_crop_screen.dart';
@@ -806,6 +807,88 @@ void main() {
     expect(DialerPrefs.instance.callEffects.value, 'off');
     await DialerPrefs.instance.loadCallEffects();
     expect(DialerPrefs.instance.callEffects.value, 'off');
+  });
+
+  group('the button colour', () {
+    /// What the call buttons on the first of [on] are coloured from.
+    Color? tone(WidgetTester tester, Finder on) =>
+        tester.widget<CallTone>(find.descendant(of: on, matching: find.byType(CallTone)).first).colour;
+    final effects = find.widgetWithText(EditorTool, 'Effects'), palette = find.byTooltip('Button colour');
+
+    testWidgets('is picked in Effects or in the preview, shows at once, and is saved by Apply', (tester) async {
+      final app = await start(tester);
+      app.cropped = photo;
+      await open(tester, app);
+      await goTo(tester, 'Your photo');
+      await addPhoto(tester);
+      final card = find.byKey(const ValueKey('card 2'));
+      Map<ButtonTint, Color> shades() => CallPictures.instance
+          .photo(tester.widget<CallBackdrop>(find.descendant(of: card, matching: find.byType(CallBackdrop))).look!)!
+          .mood
+          .shades;
+      expect(tone(tester, card), shades()[ButtonTint.main], reason: 'as it always was');
+
+      await tester.tap(effects);
+      await BackgroundApp.settle(tester);
+      // Each choice shows its own colour, on glass that takes one.
+      final buttons = find.descendant(of: find.byType(BottomSheet), matching: find.byType(CallBodyArtwork));
+      expect(tester.widgetList<CallBodyArtwork>(buttons).map((b) => b.tint), [
+        for (final tint in ButtonTint.values) shades()[tint],
+      ]);
+      expect(Theme.of(tester.element(buttons.first)).brightness, Brightness.dark);
+      await tap(tester, 'Clear');
+      expect(tone(tester, card), shades()[ButtonTint.clear]);
+      await tester.binding.handlePopRoute();
+      await BackgroundApp.settle(tester);
+
+      await preview(tester);
+      final call = find.byType(CallPreviewScreen);
+      expect(tone(tester, call), shades()[ButtonTint.clear]);
+      expect(tester.getSize(palette).shortestSide, greaterThanOrEqualTo(48));
+      await tester.tap(palette);
+      await BackgroundApp.settle(tester);
+      expect(tester.widget<CallScene>(find.descendant(of: call, matching: find.byType(CallScene))).onCall, isTrue);
+      await tap(tester, 'Vivid');
+      expect(tone(tester, call), shades()[ButtonTint.vivid]);
+      await tester.tap(find.byTooltip('Close preview'));
+      await BackgroundApp.settle(tester);
+      expect(tone(tester, card), shades()[ButtonTint.vivid]);
+
+      expect(await saved(), isNull);
+      await apply(tester);
+      expect(CallBackground.parse(await saved())!.tint, ButtonTint.vivid);
+      await reopen(tester);
+      expect(tone(tester, card), shades()[ButtonTint.vivid]);
+    });
+
+    testWidgets('is only offered where it would show', (tester) async {
+      final app = await start(tester);
+      app.contactPhotos['7'] = photo;
+      await DialerPrefs.instance.setCallBackground('all', 'contact:0,original');
+      await open(tester, app, scope: '7');
+
+      Future<void> offered(bool there, String where, {bool sheet = true}) async {
+        await preview(tester);
+        expect(palette, there ? findsOneWidget : findsNothing, reason: where);
+        await tester.tap(find.byTooltip('Close preview'));
+        await BackgroundApp.settle(tester);
+        if (!sheet) return;
+        await tester.tap(effects);
+        await BackgroundApp.settle(tester);
+        expect(find.text('Button colour'), there ? findsOneWidget : findsNothing, reason: where);
+        await tester.binding.handlePopRoute();
+        await BackgroundApp.settle(tester);
+      }
+
+      await offered(false, 'same as all calls', sheet: false);
+      await goTo(tester, 'Gradient');
+      await offered(false, 'a gradient');
+      await goTo(tester, 'Contact photo');
+      await offered(true, 'a photo');
+      DialerPrefs.instance.callEffects.value = 'reduced';
+      await BackgroundApp.settle(tester);
+      await offered(false, 'flat buttons');
+    });
   });
 
   testWidgets('a tap hides and shows the preview\'s buttons', (tester) async {

@@ -248,16 +248,31 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
       _middle,
       EditorFrame.cornerOf(_middle.width),
       fills: _fills(_chosen),
+      // All calls' is changed on their own page.
+      onTint: _kind == null ? null : (tint) => _change(_chosen!.copyWith(tint: tint)),
     );
   }
 
-  Future<void> _previewOf(BuildContext context, CallLook look, Rect card, double corner, {bool fills = false}) async {
+  Future<void> _previewOf(
+    BuildContext context,
+    CallLook look,
+    Rect card,
+    double corner, {
+    bool fills = false,
+    ValueChanged<ButtonTint>? onTint,
+  }) async {
     // Read first: it grows as one picture. A card's is there already.
     await CallPictures.instance.load(look);
     if (!context.mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
     await CallPreviewScreen.open(
       context,
-      CallPreviewScreen(look: look, caller: _caller!, photoFills: fills, answerStyle: _buttonsOf(_kind)),
+      CallPreviewScreen(
+        look: look,
+        caller: _caller!,
+        photoFills: fills,
+        answerStyle: _buttonsOf(_kind),
+        onTint: onTint,
+      ),
       card: card,
       corner: corner,
     );
@@ -320,7 +335,13 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
           ),
           onPreview: (context, jpeg, frame, corner) => _previewOf(
             context,
-            CallLook(_lookOf(effects).gradient, photo: MemoryImage(jpeg), blur: effects.blur, style: effects.style),
+            CallLook(
+              _lookOf(effects).gradient,
+              photo: MemoryImage(jpeg),
+              blur: effects.blur,
+              style: effects.style,
+              tint: effects.tint,
+            ),
             frame,
             corner,
           ),
@@ -556,7 +577,11 @@ class _CallBackgroundScreenState extends State<CallBackgroundScreen> {
           setState(() => _index = index);
         },
         itemBuilder: (context, index) => Center(
-          child: SizedBox.fromSize(size: card, child: _card(context, index, card.width, corner)),
+          child: SizedBox.fromSize(
+            key: ValueKey('card $index'),
+            size: card,
+            child: _card(context, index, card.width, corner),
+          ),
         ),
       ),
     );

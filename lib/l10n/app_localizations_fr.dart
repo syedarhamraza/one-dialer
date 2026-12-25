@@ -2249,6 +2249,21 @@ class AppLocalizationsFr extends AppLocalizations {
   String get photoStyleMono => 'Mono';
 
   @override
+  String get callBackgroundButtonColour => 'Couleur des boutons';
+
+  @override
+  String get buttonTintMain => 'Principale';
+
+  @override
+  String get buttonTintVivid => 'Vive';
+
+  @override
+  String get buttonTintBlend => 'Assortie';
+
+  @override
+  String get buttonTintClear => 'Transparente';
+
+  @override
   String get colourLagoon => 'Lagon';
 
   @override

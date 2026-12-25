@@ -2243,6 +2243,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String get photoStyleMono => 'أحادي';
 
   @override
+  String get callBackgroundButtonColour => 'لون الأزرار';
+
+  @override
+  String get buttonTintMain => 'الأساسي';
+
+  @override
+  String get buttonTintVivid => 'زاهٍ';
+
+  @override
+  String get buttonTintBlend => 'متناسق';
+
+  @override
+  String get buttonTintClear => 'شفاف';
+
+  @override
   String get colourLagoon => 'بحيرة';
 
   @override

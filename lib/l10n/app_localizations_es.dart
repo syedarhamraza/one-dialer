@@ -2248,6 +2248,21 @@ class AppLocalizationsEs extends AppLocalizations {
   String get photoStyleMono => 'Mono';
 
   @override
+  String get callBackgroundButtonColour => 'Color de los botones';
+
+  @override
+  String get buttonTintMain => 'Principal';
+
+  @override
+  String get buttonTintVivid => 'Vivo';
+
+  @override
+  String get buttonTintBlend => 'A tono';
+
+  @override
+  String get buttonTintClear => 'Transparente';
+
+  @override
   String get colourLagoon => 'Laguna';
 
   @override

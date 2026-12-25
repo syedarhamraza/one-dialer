@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/layout.dart';
 import '../../core/haptics/haptics.dart';
+import '../../core/prefs/dialer_prefs.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/one_ui_scroll.dart';
 import '../../theme/one_ui_theme.dart';
@@ -12,6 +13,7 @@ import '../../widgets/rise_route.dart';
 import '../../widgets/round_header_controls.dart';
 import '../../widgets/step_slider.dart';
 import '../in_call/call_background.dart';
+import '../in_call/call_controls.dart';
 import '../in_call/call_gradients.dart';
 import '../in_call/call_pictures.dart';
 
@@ -67,6 +69,14 @@ class _EffectsSheetState extends State<_EffectsSheet> {
   /// The photo in each style; null while it loads.
   final _styles = <PhotoStyle, ui.Image>{};
 
+  /// The photo's button colours: the last ones while another blur or style of it loads.
+  Map<ButtonTint, Color> _shades = const {};
+
+  void _readShades() {
+    final shades = CallPictures.instance.photo(widget.lookOf(_now))?.mood.shades;
+    if (shades != null && !identical(shades, _shades)) setState(() => _shades = shades);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -76,6 +86,8 @@ class _EffectsSheetState extends State<_EffectsSheet> {
       });
       return;
     }
+    CallPictures.instance.addListener(_readShades);
+    _readShades();
     for (final style in PhotoStyle.values) {
       CallPictures.thumbnail(widget.lookOf(_now.copyWith(blur: 0, style: style))).then((image) {
         if (image == null) return;
@@ -87,6 +99,7 @@ class _EffectsSheetState extends State<_EffectsSheet> {
 
   @override
   void dispose() {
+    CallPictures.instance.removeListener(_readShades);
     for (final image in _styles.values) {
       image.dispose();
     }
@@ -97,6 +110,7 @@ class _EffectsSheetState extends State<_EffectsSheet> {
     if (next == _now) return;
     setState(() => _now = next);
     widget.onChanged(next);
+    if (next.kind != BackgroundKind.gradient) _readShades();
   }
 
   @override
@@ -249,6 +263,26 @@ class _EffectsSheetState extends State<_EffectsSheet> {
             ),
         ],
       ),
+      // Below full call screen effects the buttons are flat and take no colour.
+      if (DialerPrefs.instance.callEffects.value == 'full') ...[
+        const SizedBox(height: 14),
+        _heading(context, l10n.callBackgroundButtonColour),
+        const SizedBox(height: 6),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 12,
+          children: [
+            for (final tint in ButtonTint.values)
+              _Choice(
+                label: tint.label(l10n),
+                size: const Size.square(64),
+                selected: _now.tint == tint,
+                onTap: () => _set(_now.copyWith(tint: tint)),
+                child: _TintThumb(_shades[tint] ?? Colors.black),
+              ),
+          ],
+        ),
+      ],
     ];
   }
 }
@@ -325,6 +359,31 @@ class _Choice extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One of the call's own buttons, over the [shade] it stands on there.
+class _TintThumb extends StatelessWidget {
+  const _TintThumb(this.shade);
+  final Color shade;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: shade,
+    // Dark, as the call screen always is: light glass has no colour.
+    child: Theme(
+      data: OneUITheme.darkTheme,
+      child: CallTone(
+        colour: shade,
+        label: CallTone.dim,
+        child: const Center(
+          child: SizedBox.square(
+            dimension: 46,
+            child: CallFrost(radius: null, child: Icon(Icons.pause_rounded, size: 24, color: Colors.white)),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _GradientThumb extends CustomPainter {

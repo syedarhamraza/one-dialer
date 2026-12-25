@@ -240,6 +240,31 @@ void main() {
     });
   }
 
+  testWidgets('bright photos in every button colour', (tester) async {
+    final photos = {
+      ...await bright(tester),
+      // Yellow, the lightest colour there is, only behind the buttons.
+      'sand under a white sky': (await tester.runAsync(
+        () => picture(210, 467, (canvas) {
+          canvas
+            ..drawColor(const Color(0xFFFFFFFF), BlendMode.src)
+            ..drawRect(const Rect.fromLTWH(0, 270, 210, 197), Paint()..color = const Color(0xFFFFE94A));
+        }),
+      ))!,
+    };
+    await check(tester, {
+      for (final MapEntry(:key, :value) in photos.entries)
+        for (final tint in ButtonTint.values)
+          for (final blur in [0, 5])
+            '$key ${tint.name} blur $blur': CallLook(
+              CallGradient.named(GradientPattern.aurora, 'dusk'),
+              photo: MemoryImage(value),
+              blur: blur,
+              tint: tint,
+            ),
+    });
+  });
+
   for (final (name, size, text, centred, one) in [
     ('one button', const Size(420, 933), 1.0, false, true),
     ('a caller in the middle', const Size(420, 933), 1.0, true, false),

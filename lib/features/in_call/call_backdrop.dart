@@ -77,7 +77,7 @@ class _CallBackdropState extends State<CallBackdrop> {
     final flat = callFlat(context);
     // Full call screen effects: the lower fades darken toward the wallpaper's own deep colour, as
     // on ColorOS, instead of black.
-    final shade = look == null || flat ? null : photo?.mood.shade ?? callShade(look.gradient.palette.main);
+    final shade = look == null || flat ? null : photo?.mood.shades[look.tint] ?? callShade(look.gradient.palette.main);
     final dense = MediaQuery.sizeOf(context).aspectRatio > .68 || MediaQuery.textScalerOf(context).scale(10) > 13;
     return Stack(
       fit: StackFit.expand,

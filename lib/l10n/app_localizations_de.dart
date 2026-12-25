@@ -2250,6 +2250,21 @@ class AppLocalizationsDe extends AppLocalizations {
   String get photoStyleMono => 'Mono';
 
   @override
+  String get callBackgroundButtonColour => 'Tastenfarbe';
+
+  @override
+  String get buttonTintMain => 'Hauptfarbe';
+
+  @override
+  String get buttonTintVivid => 'Kräftig';
+
+  @override
+  String get buttonTintBlend => 'Angepasst';
+
+  @override
+  String get buttonTintClear => 'Klar';
+
+  @override
   String get colourLagoon => 'Lagune';
 
   @override

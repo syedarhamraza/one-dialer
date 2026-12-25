@@ -2271,6 +2271,21 @@ class AppLocalizationsRu extends AppLocalizations {
   String get photoStyleMono => 'Моно';
 
   @override
+  String get callBackgroundButtonColour => 'Цвет кнопок';
+
+  @override
+  String get buttonTintMain => 'Основной';
+
+  @override
+  String get buttonTintVivid => 'Яркий';
+
+  @override
+  String get buttonTintBlend => 'В тон';
+
+  @override
+  String get buttonTintClear => 'Прозрачный';
+
+  @override
   String get colourLagoon => 'Лагуна';
 
   @override

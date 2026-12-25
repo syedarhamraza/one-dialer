@@ -52,7 +52,8 @@ picked photo fills its button, then draws in as a white ring forms, with ColorOS
 (`PickRing`); a picked colour or style keeps its size and the ring grows around it.
 
 - **What is saved** (`CallBackground`, one string per contact id or `all` in `DialerPrefs`):
-  `gradient:<pattern>,<colour>`, `contact:<blur>,<style>` or `photo:<file>,<blur>,<style>[,<framing>]`.
+  `gradient:<pattern>,<colour>`, `contact:<blur>,<style>` or `photo:<file>,<blur>,<style>[,<framing>]`,
+  a photo's with `,<button colour>` last unless it's Main.
   `parse` also reads what older versions saved, so an update or an old backup keeps every choice:
   `color:<argb>` is Aurora in that exact colour, `auto:` Aurora in Auto, and Blur & dim
   (`contact:soft`, `soft:<file>`) blur step 4.
@@ -64,6 +65,10 @@ picked photo fills its button, then draws in as a white ring forms, with ColorOS
   it's theirs alone (`answer_style_<contact id>`), kept only while it differs from all calls', and
   gone with Same as all calls. A call takes it before its background is ready (`CallBackgrounds.answerStyle`)
   and never later, so the buttons can't change under a finger.
+- **Button colour** (`ButtonTint`, for photos at full call screen effects, in Effects and in Preview):
+  Main is the colour most of the photo has, Vivid the one that stands out the most (a red jumper
+  under a pale sky), Blend what's behind the buttons and Clear plain grey glass. `PhotoMood` measures
+  all four at once, so changing it draws no picture again.
 - **Gradients** (`call_gradients.dart`): Aurora, Bloom and Haze in 17 colours or Auto, ported from
   the design's own script. They are still pictures.
 - **Pictures** (`CallPictures`): each gradient, photo, blur and frosted copy is painted into an

@@ -68,11 +68,19 @@ void main() {
             CallBackground.photo('all-1.jpg', blur: blur, style: style),
             CallBackground.photo('all-1.jpg', blur: blur, style: style, framing: const CropFraming(.25, .5, 1.5, 3)),
           ],
+        for (final tint in ButtonTint.values) ...[
+          CallBackground.contactPhoto(blur: 1, tint: tint),
+          CallBackground.photo('all-1.jpg', tint: tint),
+          CallBackground.photo('all-1.jpg', tint: tint, framing: const CropFraming(.25, .5, 1.5, 3)),
+        ],
       ]) {
         final read = CallBackground.parse(background.stored);
         expect(read, background);
         expect(read!.framing?.stored, background.framing?.stored);
+        expect(read.tint, background.tint);
       }
+      // The main colour is what every photo saved before the others has.
+      expect(const CallBackground.contactPhoto(blur: 1).stored, 'contact:1,original');
     });
 
     test('an unreadable value is no choice, and a damaged one keeps what it can', () {
@@ -197,7 +205,7 @@ void main() {
       for (var i = 0; i < 400; i++) {
         rgba.setAll(i * 4, [...i < 400 * share ? orange : rest, 255]);
       }
-      return HSLColor.fromColor(PhotoMood.of(rgba, 20, 20, style).shade!).saturation;
+      return HSLColor.fromColor(PhotoMood.of(rgba, 20, 20, style).shades[ButtonTint.main]!).saturation;
     }
 
     final full = HSLColor.fromColor(callShade(const Color.fromARGB(255, 240, 120, 30))).saturation;
@@ -210,6 +218,43 @@ void main() {
     // Something bright at night is what the photo is about; in black and white nothing has a colour.
     expect(tint(.05, rest: black), closeTo(tint(1), .001));
     expect(tint(1, style: PhotoStyle.mono), lessThan(.03));
+  });
+
+  test("the buttons' colour is the photo's main one, its most vivid, the one behind them, or none", () {
+    // A pale sky over most of it, someone in a red jumper, and grass behind the buttons.
+    Uint8List photo(List<int> sky, List<int> jumper, List<int> grass) {
+      final rgba = Uint8List(20 * 20 * 4);
+      for (var i = 0; i < 400; i++) {
+        final (x, y) = (i % 20, i ~/ 20);
+        rgba.setAll(i * 4, [...y >= 11 ? grass : (y >= 4 && x >= 5 && x < 15 ? jumper : sky), 255]);
+      }
+      return rgba;
+    }
+
+    Map<ButtonTint, HSLColor> shades(Uint8List rgba, [PhotoStyle style = PhotoStyle.original]) =>
+        PhotoMood.of(rgba, 20, 20, style).shades.map((tint, shade) => MapEntry(tint, HSLColor.fromColor(shade)));
+
+    const sky = [215, 225, 238], red = [170, 30, 60], green = [70, 85, 55];
+    final many = shades(photo(sky, red, green));
+    expect(many.keys, unorderedEquals(ButtonTint.values));
+    expect(many[ButtonTint.main]!.hue, inInclusiveRange(200, 230));
+    expect(many[ButtonTint.vivid]!.hue, anyOf(greaterThan(335), lessThan(10)));
+    expect(many[ButtonTint.blend]!.hue, inInclusiveRange(80, 120));
+    expect(many[ButtonTint.clear]!.saturation, 0);
+    // Dark enough for white labels, whichever it is.
+    expect(many.values.map((shade) => shade.lightness), everyElement(lessThan(.09)));
+
+    // Of one colour, they all agree; without any, none makes one up.
+    final one = shades(photo(green, green, green));
+    for (final tint in [ButtonTint.vivid, ButtonTint.blend]) {
+      expect(one[tint]!.hue, closeTo(one[ButtonTint.main]!.hue, 8), reason: tint.name);
+    }
+    const grey = [120, 120, 120];
+    for (final none in [shades(photo(grey, grey, grey)), shades(photo(sky, red, green), PhotoStyle.mono)]) {
+      expect(none.values.map((shade) => shade.saturation), everyElement(lessThan(.03)));
+    }
+    // A grey street behind the buttons stays grey, whatever is above it.
+    expect(shades(photo(sky, red, grey))[ButtonTint.blend]!.saturation, lessThan(.03));
   });
 
   group('saving', () {

@@ -23,12 +23,16 @@ class CallPreviewScreen extends StatefulWidget {
     required this.caller,
     required this.photoFills,
     required this.answerStyle,
+    this.onTint,
   });
 
   final CallLook look;
   final SampleCaller caller;
   final bool photoFills;
   final String answerStyle;
+
+  /// Takes the button colour picked here, over a photo; null where it can't be changed.
+  final ValueChanged<ButtonTint>? onTint;
 
   /// Opens [preview] out of the [card] that shows it small, with corners of [corner].
   static Future<void> open(
@@ -53,6 +57,7 @@ class CallPreviewScreen extends StatefulWidget {
 }
 
 class _CallPreviewScreenState extends State<CallPreviewScreen> {
+  late CallLook _look = widget.look;
   bool _onCall = false, _controls = true;
 
   /// Fully open once: until then nothing moves on it, as on the card it grows from.
@@ -111,28 +116,47 @@ class _CallPreviewScreenState extends State<CallPreviewScreen> {
     });
   }
 
-  final _effectsKey = GlobalKey();
+  final _effectsKey = GlobalKey(), _tintKey = GlobalKey();
+
+  /// A menu out of the button with [key]: one of [labels], [now] being the one in use.
+  Future<void> _choose<T>(GlobalKey key, Map<T, String> labels, T now, ValueChanged<T> onPicked) =>
+      OneUIFloatingMenu.show(
+        // The button's, for the dark theme around it.
+        context: key.currentContext!,
+        anchorKey: key,
+        width: 250,
+        items: [
+          for (final MapEntry(key: value, value: label) in labels.entries)
+            OneUIFloatingMenuItem(
+              label: label,
+              icon: value == now ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded,
+              onTap: () => onPicked(value),
+            ),
+        ],
+      );
 
   /// Saved as soon as one is picked: it's the setting for every call, not part of this background.
-  Future<void> _chooseEffects() => OneUIFloatingMenu.show(
-    // The button's, for the dark theme around it.
-    context: _effectsKey.currentContext!,
-    anchorKey: _effectsKey,
-    width: 250,
-    items: [
-      for (final MapEntry(key: level, value: label) in effectsLabels(context.l10n).entries)
-        OneUIFloatingMenuItem(
-          label: label,
-          icon: level == DialerPrefs.instance.callEffects.value
-              ? Icons.radio_button_checked_rounded
-              : Icons.radio_button_unchecked_rounded,
-          onTap: () {
-            DialerPrefs.instance.setCallEffects(level);
-            OneUIToast.show(context, context.l10n.callEffectsSavedNow);
-          },
-        ),
-    ],
-  );
+  void _chooseEffects() =>
+      _choose(_effectsKey, effectsLabels(context.l10n), DialerPrefs.instance.callEffects.value, (level) {
+        DialerPrefs.instance.setCallEffects(level);
+        OneUIToast.show(context, context.l10n.callEffectsSavedNow);
+      });
+
+  /// Whether another button colour would show: not on a gradient, in black and white, or flat.
+  bool get _tints =>
+      widget.onTint != null &&
+      _look.photo != null &&
+      _look.style != PhotoStyle.mono &&
+      DialerPrefs.instance.callEffects.value == 'full';
+
+  void _chooseTint() {
+    // The buttons it colours are only there on a call.
+    setState(() => _onCall = true);
+    _choose(_tintKey, {for (final tint in ButtonTint.values) tint: tint.label(context.l10n)}, _look.tint, (tint) {
+      setState(() => _look = _look.withTint(tint));
+      widget.onTint!(tint);
+    });
+  }
 
   Widget _call(BuildContext context) {
     final media = MediaQuery.of(context);
@@ -144,7 +168,7 @@ class _CallPreviewScreenState extends State<CallPreviewScreen> {
       child: ValueListenableBuilder(
         valueListenable: DialerPrefs.instance.callAnimations,
         builder: (context, moves, _) => CallScene(
-          look: widget.look,
+          look: _look,
           caller: widget.caller,
           photoFills: widget.photoFills,
           answerStyle: widget.answerStyle,
@@ -238,14 +262,14 @@ class _CallPreviewScreenState extends State<CallPreviewScreen> {
                                   28,
                                 ),
                                 child: HeaderScaled(
-                                  child: ValueListenableBuilder(
-                                    valueListenable: _blur,
-                                    builder: (context, blur, _) => Row(
+                                  child: ListenableBuilder(
+                                    listenable: Listenable.merge([_blur, DialerPrefs.instance.callEffects]),
+                                    builder: (context, _) => Row(
                                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                       children: [
                                         RoundIconButton(
                                           icon: Icons.close_rounded,
-                                          blur: blur,
+                                          blur: _blur.value,
                                           tooltip: l10n.previewClose,
                                           onTap: () => Navigator.of(context).maybePop(),
                                         ),
@@ -257,20 +281,36 @@ class _CallPreviewScreenState extends State<CallPreviewScreen> {
                                               child: FilterTabs(
                                                 labels: [l10n.logIncoming, l10n.previewOnCall],
                                                 index: _onCall ? 1 : 0,
-                                                blur: blur,
+                                                blur: _blur.value,
                                                 onChanged: (i) => setState(() => _onCall = i == 1),
                                               ),
                                             ),
                                           ),
                                         ),
-                                        KeyedSubtree(
-                                          key: _effectsKey,
-                                          child: RoundIconButton(
-                                            icon: Icons.blur_on_rounded,
-                                            blur: blur,
-                                            tooltip: l10n.callScreenEffects,
-                                            onTap: _chooseEffects,
-                                          ),
+                                        Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          spacing: 8,
+                                          children: [
+                                            if (_tints)
+                                              KeyedSubtree(
+                                                key: _tintKey,
+                                                child: RoundIconButton(
+                                                  icon: Icons.palette_rounded,
+                                                  blur: _blur.value,
+                                                  tooltip: l10n.callBackgroundButtonColour,
+                                                  onTap: _chooseTint,
+                                                ),
+                                              ),
+                                            KeyedSubtree(
+                                              key: _effectsKey,
+                                              child: RoundIconButton(
+                                                icon: Icons.blur_on_rounded,
+                                                blur: _blur.value,
+                                                tooltip: l10n.callScreenEffects,
+                                                onTap: _chooseEffects,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ],
                                     ),

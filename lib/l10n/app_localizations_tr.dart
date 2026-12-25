@@ -2228,6 +2228,21 @@ class AppLocalizationsTr extends AppLocalizations {
   String get photoStyleMono => 'Mono';
 
   @override
+  String get callBackgroundButtonColour => 'Düğme rengi';
+
+  @override
+  String get buttonTintMain => 'Ana renk';
+
+  @override
+  String get buttonTintVivid => 'Canlı';
+
+  @override
+  String get buttonTintBlend => 'Uyumlu';
+
+  @override
+  String get buttonTintClear => 'Saydam';
+
+  @override
   String get colourLagoon => 'Lagün';
 
   @override

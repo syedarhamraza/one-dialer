@@ -3980,6 +3980,36 @@ abstract class AppLocalizations {
   /// **'Mono'**
   String get photoStyleMono;
 
+  /// No description provided for @callBackgroundButtonColour.
+  ///
+  /// In en, this message translates to:
+  /// **'Button colour'**
+  String get callBackgroundButtonColour;
+
+  /// No description provided for @buttonTintMain.
+  ///
+  /// In en, this message translates to:
+  /// **'Main'**
+  String get buttonTintMain;
+
+  /// No description provided for @buttonTintVivid.
+  ///
+  /// In en, this message translates to:
+  /// **'Vivid'**
+  String get buttonTintVivid;
+
+  /// No description provided for @buttonTintBlend.
+  ///
+  /// In en, this message translates to:
+  /// **'Blend'**
+  String get buttonTintBlend;
+
+  /// No description provided for @buttonTintClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get buttonTintClear;
+
   /// No description provided for @colourLagoon.
   ///
   /// In en, this message translates to:
