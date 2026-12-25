@@ -31,7 +31,6 @@ class InCallActivity : FlutterActivity() {
         LagDiagnostics.foreground("in_call", true)
         // Again on each resume: OPPO resets it, and the user may have changed it in Settings.
         HighRefresh.apply(this)
-        CallNotifications.quietUnderScreen(this)
     }
 
     override fun onPause() {
@@ -93,7 +92,7 @@ class InCallActivity : FlutterActivity() {
         CallNotifications.cancelIncoming(this)
     }
 
-    /** It has been on screen: from then on, stopped means left, not still opening. */
+    /** It has been on screen (see [isLeft]). */
     private var shown = false
 
     override fun onStart() {
@@ -147,12 +146,14 @@ class InCallActivity : FlutterActivity() {
         val isFullScreen: Boolean
             get() = isInFront && current.get()?.isInMultiWindowMode == false
 
-        /**
-         * Created and on its way up, not shown yet (a slow phone still attaching the call screen). One
-         * left with Home isn't: a second call would wait for it and ring with nothing on screen.
-         */
+        /** Created and on its way up, not shown yet (a slow phone still attaching the call screen). */
         val isOpening: Boolean
-            get() = current.get()?.let { !it.isFinishing && !it.isDestroyed && !it.shown } == true
+            get() = current.get()?.let {
+                !it.isFinishing && !it.isDestroyed && !it.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+            } == true
+
+        /** Shown before and stopped since (Home, the screen turned off); [isOpening] is true for it as well. */
+        val isLeft: Boolean get() = isOpening && current.get()?.shown == true
 
         /** Created and not closing, whatever is in front of it. */
         val isOpen: Boolean

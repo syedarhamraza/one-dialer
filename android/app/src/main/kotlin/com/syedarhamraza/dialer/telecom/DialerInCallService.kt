@@ -44,10 +44,10 @@ class DialerInCallService : InCallService() {
      */
     private val onUnlocked = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            // Shown before the phone was locked: it may be coming back up with the unlock.
+            if (InCallActivity.isLeft) return CallNotifications.restoreIfLeft(context)
             if (InCallActivity.isFullScreen || InCallActivity.isOpening) return
             val (id, call) = CallManager.ringing ?: return
-            // Shown before: it may be on its way back up with the unlock, so look once it had time to.
-            if (InCallActivity.isOpen) return RingWatch.lookIn(1000)
             val service = this@DialerInCallService
             val openScreen = CallPrefs.read(service)["incomingStyle"] == "full" || !CallNotifications.popsUp(service, unlocked = true)
             CallNotifications.showIncoming(service, id, call, screenOpening = openScreen)
@@ -155,7 +155,9 @@ class DialerInCallService : InCallService() {
      */
     private fun openIfLockScreenWont(call: Call) {
         handler.postDelayed({
-            if (InCallActivity.isFullScreen || InCallActivity.isOpening || CallManager.idOf(call) == null ||
+            // Left before this call rang (Home, then a second call): not one on its way up for it.
+            val opening = InCallActivity.isOpening && !(InCallActivity.isLeft && !RingWatch.screenSeen)
+            if (InCallActivity.isFullScreen || opening || CallManager.idOf(call) == null ||
                 CallManager.stateOf(call) != Call.STATE_RINGING || !CallAnnouncer.dndLetsItRing(this, call)
             ) return@postDelayed
             CallOpenTrace.mark("locked_start")
@@ -243,7 +245,18 @@ class DialerInCallService : InCallService() {
 
     /** TelecomManager.showInCallScreen (the return-to-call banner) lands here; without it nothing opens. */
     override fun onBringToForeground(showDialpad: Boolean) {
-        if (CallManager.all().isNotEmpty()) InCallActivity.start(this)
+        if (CallManager.ringing != null) openRinging() else if (CallManager.all().isNotEmpty()) InCallActivity.start(this)
+    }
+
+    /**
+     * Opens the ringing call's screen from the app (its green button, or One Dialer coming to the
+     * front) as Full screen style does: the banner goes first, and is back if the screen can't open.
+     */
+    fun openRinging() {
+        val (id, call) = CallManager.ringing ?: return
+        CallNotifications.showIncoming(this, id, call, screenOpening = true, refresh = true)
+        InCallActivity.start(this)
+        fallBackToBanner(id, call, secondChance = true)
     }
 
     @Deprecated("Replaced by onCallEndpointChanged on API 34+, still delivered on all versions")

@@ -6,11 +6,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RingWatchTest {
-    /** Unlocked in another app, with a banner that can show and its card still in the shade. */
+    /** A vivo without the island, unlocked in another app: a banner can show and its card is still in the shade. */
     private val banner = RingState(
         unlocked = true, screenInFront = false, screenSeen = false, appInFront = false,
-        island = false, popsUp = true, quiet = false, cardPosted = true,
+        island = false, popsUp = true, losesBanner = true, quiet = false, cardPosted = true,
     )
+
+    /** realme, OPPO, OnePlus, Xiaomi, Samsung, Pixel...: Android keeps the banner up. */
+    private val otherPhone = banner.copy(losesBanner = false)
 
     /** Notifications off, or their pop-up turned down. */
     private val noBanner = banner.copy(popsUp = false)
@@ -19,6 +22,16 @@ class RingWatchTest {
     fun aHiddenBannerComesBack() {
         assertEquals(RingStep.BANNER, ringStep(banner))
         assertEquals(RingStep.BANNER, ringStep(banner.copy(cardPosted = false)))
+    }
+
+    /** Posting again would open ColorOS's capsule or HyperOS's island again, every few seconds. */
+    @Test
+    fun otherPhonesBannersAreLeftAlone() {
+        for (seen in listOf(false, true)) for (quiet in listOf(false, true)) {
+            assertEquals(RingStep.NOTHING, ringStep(otherPhone.copy(screenSeen = seen, quiet = quiet)))
+        }
+        assertEquals(RingStep.CARD, ringStep(otherPhone.copy(cardPosted = false)))
+        assertEquals(RingStep.SCREEN, ringStep(otherPhone.copy(popsUp = false)))
     }
 
     /** Banner, call screen, Home: also a second call that rang while the call screen was open. */

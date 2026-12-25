@@ -48,9 +48,6 @@ object CallNotifications {
     /** Whether the ringing notification was last posted without its pop-up for Full screen. */
     private var postedForScreen = false
 
-    /** Whether the ringing notification was last posted to pop up, and hasn't been taken down since. */
-    private var poppedUp = false
-
     /**
      * Whether the ringing channel may pop up: as a banner, and over the lock screen as the call
      * screen (Android's full-screen intent needs a high-importance channel too). Users turn it down
@@ -144,7 +141,6 @@ object CallNotifications {
         val islandPhone = islandOn(context)
         val island = islandPhone && unlocked
         val quiet = screenOpening || island || InCallActivity.isFullScreen
-        poppedUp = !quiet
         val channel = if (quiet) CHANNEL_INCOMING_QUIET else CHANNEL_INCOMING
         ensureChannel(
             manager, channel,
@@ -189,7 +185,9 @@ object CallNotifications {
             // CallStyle still needs a full-screen intent; not high priority when the island pops up instead.
             .setFullScreenIntent(fullScreen, !quiet)
             .setOnlyAlertOnce(refresh)
-        dndPerson(context, details, caller)?.let(builder::addPerson)
+        if (manager.currentInterruptionFilter > NotificationManager.INTERRUPTION_FILTER_ALL) {
+            dndPerson(context, details, caller)?.let(builder::addPerson)
+        }
 
         // With vivo's island our island is the call's notification (below), and a CallStyle call
         // would get vivo's own call island next to it, so it's plain actions there, as in updateOngoing.
@@ -258,23 +256,28 @@ object CallNotifications {
     }.getOrDefault(true) // Unreadable: don't call it gone.
 
     /**
-     * The call screen came up under a banner still showing (opened from the app, not the banner): the
-     * banner goes and its card stays. vivo hides its island by itself, and would pop its card again.
+     * The call screen was left while still ringing (Home, Recents). Opened as Full screen, its
+     * notification was posted without a pop-up, so that goes up at once.
      */
-    fun quietUnderScreen(context: Context) {
-        if (!poppedUp || !InCallActivity.isFullScreen || islandOn(context) ||
-            context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
-        ) return
-        val (id, call) = CallManager.ringing ?: return
-        showIncoming(context, id, call, screenOpening = true, refresh = true)
+    fun restoreAfterScreen(context: Context) = if (postedForScreen) restore(context) else restoreIfLeft(context)
+
+    /**
+     * Two seconds later, and only if the call screen isn't back by then: phones stop and start it
+     * around an unlock (up to 1.9 s on some realme), and a banner would sit on top of it. vivo's
+     * island never left.
+     */
+    fun restoreIfLeft(context: Context) {
+        val (id, _) = CallManager.ringing ?: return
+        if (islandOn(context)) return
+        val app = context.applicationContext
+        main.postDelayed({ if (CallManager.ringing?.first == id && !InCallActivity.isInFront) restore(app) }, 2000)
     }
 
     /**
-     * The call screen was left while still ringing (Home, Recents): post the ringing notification as
-     * Banner does, so vivo's island card (or a banner) carries the call. Only unlocked: reposting
-     * with the screen off would let the full-screen intent turn it back on.
+     * Posts the ringing notification as Banner does, so vivo's island card (or a banner) carries the
+     * call. Only unlocked: reposting with the screen off would let the full-screen intent turn it back on.
      */
-    fun restoreAfterScreen(context: Context) {
+    private fun restore(context: Context) {
         if (!context.getSystemService(PowerManager::class.java).isInteractive ||
             context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
         ) return
@@ -378,6 +381,15 @@ object CallNotifications {
     }
 
     /**
+     * Any vivo, island or not; the beta's stock property opts out as for the capsules. Without the
+     * island its ringing banner was reported gone mid-ring, so [RingWatch] posts it again there only:
+     * no other phone was, and ColorOS's capsule or HyperOS's island would open again each time.
+     */
+    val vivo: Boolean by lazy {
+        Build.MANUFACTURER.equals("vivo", ignoreCase = true) && systemProperty("debug.onedialer.stock") != "1"
+    }
+
+    /**
      * realme UI is ColorOS underneath, but only some models' Live Alerts take other apps, and
      * canPostPromotedNotifications is true on those without the switch too. So keeping answered calls
      * there is opt-in, and its capsule shows only Live Updates, so the connected call asks to be one.
@@ -422,7 +434,6 @@ object CallNotifications {
     }.getOrDefault("")
 
     fun cancelIncoming(context: Context) {
-        poppedUp = false
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.cancel(ID_INCOMING)
         manager.cancel("VIVO_SUPERX_TAG", ID_INCOMING) // vivo's tag for ending an atomic notification

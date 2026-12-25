@@ -20,9 +20,10 @@ import kotlin.random.Random
 class RingingCallUnreachable(message: String) : Exception(message)
 
 /**
- * Keeps a ringing call reachable for the whole ring. Android hides an ordinary banner after about
- * 5 s, some phones hide every one, and none of them says so, so while the phone is unlocked the
- * banner is posted again every [EVERY_MS]; opening One Dialer goes to the call as well. Main thread only.
+ * Keeps a ringing call reachable for the whole ring. Looks at it every [EVERY_MS] while the phone is
+ * unlocked: a vivo without its island was reported hiding the banner, and no app is told, so there
+ * it's posted again; on other phones only a call left with nothing gets something. Opening One Dialer
+ * goes to the call on every phone. Main thread only.
  */
 object RingWatch {
     /** Just past Android's own banner time, so a banner that went is back within a second or so. */
@@ -37,6 +38,7 @@ object RingWatch {
     private var since = 0L
     private var silenced = false
     private var reposts = 0
+    private var cardRestored = false
     private var reported = false
     private var goneReported = false
 
@@ -46,9 +48,13 @@ object RingWatch {
         since = SystemClock.uptimeMillis()
         silenced = false
         reposts = 0
+        cardRestored = false
         reported = false
-        lookIn(EVERY_MS)
+        lookAgain()
     }
+
+    /** The call screen has been in front since the last call started ringing. */
+    val screenSeen: Boolean get() = InCallActivity.lastInFront >= since
 
     fun stop() = handler.removeCallbacks(look)
 
@@ -57,15 +63,15 @@ object RingWatch {
         silenced = true
     }
 
-    fun lookIn(ms: Long) {
+    private fun lookAgain() {
         handler.removeCallbacks(look)
-        handler.postDelayed(look, ms)
+        handler.postDelayed(look, EVERY_MS)
     }
 
     private fun look() {
         val context = app ?: return
         val (id, call) = CallManager.ringing ?: return
-        lookIn(EVERY_MS)
+        lookAgain()
         val state = state(context, call)
         if (state.nothingToTap && !reported) {
             reported = true
@@ -74,7 +80,13 @@ object RingWatch {
         when (ringStep(state)) {
             RingStep.NOTHING -> Unit
             RingStep.SCREEN -> InCallActivity.start(context)
-            RingStep.BANNER, RingStep.CARD -> {
+            RingStep.BANNER -> {
+                reposts++
+                CallNotifications.showIncoming(context, id, call)
+            }
+            // Once: a card the user dismissed again stays gone, and a phone that never lists it isn't sent it all ring.
+            RingStep.CARD -> if (!cardRestored) {
+                cardRestored = true
                 reposts++
                 CallNotifications.showIncoming(context, id, call)
             }
@@ -87,7 +99,7 @@ object RingWatch {
         if (!opensCallScreen(SystemClock.uptimeMillis(), InCallActivity.lastInFront)) return
         // 1 in 20, as the other timing reports: usually only someone who prefers the app to the banner.
         if (Random.nextInt(20) == 0) report("app_opened", keys(context, state(context, call)))
-        InCallActivity.start(context)
+        CallManager.service?.openRinging()
     }
 
     /**
@@ -120,10 +132,11 @@ object RingWatch {
         return RingState(
             unlocked = unlocked,
             screenInFront = InCallActivity.isInFront,
-            screenSeen = InCallActivity.lastInFront >= since,
+            screenSeen = screenSeen,
             appInFront = appInFront(),
             island = CallNotifications.islandOn(context),
             popsUp = CallNotifications.popsUp(context, unlocked),
+            losesBanner = CallNotifications.vivo,
             quiet = silenced || !CallAnnouncer.dndLetsItRing(context, call),
             cardPosted = CallNotifications.incomingPosted(context),
         )
@@ -182,6 +195,8 @@ internal data class RingState(
     val island: Boolean,
     /** The notification can show as a banner (or in the island). */
     val popsUp: Boolean,
+    /** This phone was reported hiding that banner before the call ends (a vivo). */
+    val losesBanner: Boolean,
     /** The user silenced the ringer, or Do Not Disturb keeps this call quiet. */
     val quiet: Boolean,
     /** The ringing notification is still posted, in the shade at least. */
@@ -194,13 +209,13 @@ internal enum class RingStep { NOTHING, BANNER, CARD, SCREEN }
 
 /**
  * What a call still ringing needs now. Locked, the call screen has its own fallbacks
- * (DialerInCallService.openIfLockScreenWont). A quiet call only gets its card back if it's gone,
- * and so does one whose call screen the user left when no banner can show.
+ * (DialerInCallService.openIfLockScreenWont). Where the banner stays up, or shouldn't come back,
+ * only a notification that's gone is put back.
  */
 internal fun ringStep(state: RingState): RingStep = with(state) {
     when {
         !unlocked || screenInFront || (island && popsUp) -> RingStep.NOTHING
-        popsUp && !quiet -> RingStep.BANNER
+        popsUp && losesBanner && !quiet -> RingStep.BANNER
         !popsUp && !quiet && !screenSeen -> RingStep.SCREEN
         cardPosted -> RingStep.NOTHING
         else -> RingStep.CARD
