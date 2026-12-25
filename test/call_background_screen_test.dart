@@ -8,12 +8,14 @@ import 'package:dialer/features/in_call/call_sample.dart';
 import 'package:dialer/features/photo_crop/photo_crop_screen.dart';
 import 'package:dialer/features/settings/call_background_screen.dart';
 import 'package:dialer/features/settings/call_preview_screen.dart';
+import 'package:dialer/widgets/call_glass.dart';
 import 'package:dialer/widgets/editor_chrome.dart';
 import 'package:dialer/widgets/round_header_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'back_gesture.dart';
 import 'call_background_harness.dart';
 import 'real_font.dart';
 
@@ -533,6 +535,35 @@ void main() {
     final closing = await film(opening: false);
     expect(closing.first, closeTo(1, .01));
     expect(closing.last, closeTo(0, .02));
+    expect(find.byType(CallPreviewScreen), findsNothing);
+    expect(tester.getRect(find.byType(CallMiniature).first), card);
+
+    // Android's back swipe: it follows the finger, and shrinks on from there as quickly.
+    final glass = find.descendant(of: find.byType(CallPreviewScreen), matching: find.byType(CallGlass));
+    bool blurred() => tester.widgetList<CallGlass>(glass).every((button) => button.blur);
+    await tester.tapAt(card.center);
+    await BackgroundApp.settle(tester);
+    expect(blurred(), isTrue);
+    await backGesture(tester, 'startBackGesture');
+    await backGesture(tester, 'updateBackGestureProgress', .3);
+    expect(grown(), closeTo(.7, .01));
+    expect(blurred(), isFalse, reason: 'too slow to draw as the page moves');
+    await backGesture(tester, 'cancelBackGesture');
+    await BackgroundApp.settle(tester);
+    expect(tester.getRect(scene), screen);
+    expect(blurred(), isTrue);
+
+    await backGesture(tester, 'startBackGesture');
+    await backGesture(tester, 'updateBackGestureProgress', .3);
+    await backGesture(tester, 'commitBackGesture');
+    final swiped = await film(opening: false);
+    debugPrint('SWIPED ${[for (final p in swiped) p.toStringAsFixed(2)].join(' ')}');
+    debugPrint('TAPPED ${[for (final p in closing) p.toStringAsFixed(2)].join(' ')}');
+    expect(swiped.first, closeTo(.7, .01), reason: 'not back to full size first');
+    for (var i = 1; i < swiped.length; i++) {
+      expect(swiped[i], lessThanOrEqualTo(swiped[i - 1] + 1e-6), reason: 'it never goes back');
+      expect(swiped[i], lessThanOrEqualTo(closing[i] + .01), reason: 'no slower than by its button');
+    }
     expect(find.byType(CallPreviewScreen), findsNothing);
     expect(tester.getRect(find.byType(CallMiniature).first), card);
   });

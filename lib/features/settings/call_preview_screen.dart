@@ -55,9 +55,11 @@ class CallPreviewScreen extends StatefulWidget {
 class _CallPreviewScreenState extends State<CallPreviewScreen> {
   bool _onCall = false, _controls = true;
 
-  /// Fully open once: until then nothing moves on it, as on the card it grows from, and its buttons don't
-  /// blur what's behind them, which takes too long to draw while it grows.
+  /// Fully open once: until then nothing moves on it, as on the card it grows from.
   bool _open = false;
+
+  /// Whether its buttons blur what's behind them: not as the page moves, when that takes too long to draw.
+  final _blur = ValueNotifier(false);
 
   /// While the page grows or shrinks the call is one picture of itself.
   final _picture = SnapshotController(allowSnapshotting: true);
@@ -77,7 +79,7 @@ class _CallPreviewScreenState extends State<CallPreviewScreen> {
     _buttons = CurvedAnimation(
       parent: route,
       curve: const Interval(.4, .8, curve: Curves.easeOutCubic),
-      // At once: their blur under a page that shrinks takes too long to draw.
+      // At once: the page is half gone before they could slide away.
       reverseCurve: const Threshold(1),
     );
     _moved(route.status);
@@ -87,6 +89,7 @@ class _CallPreviewScreenState extends State<CallPreviewScreen> {
     // Offstage for its first frame, a route says it's open already.
     final open = status == AnimationStatus.completed && !(ModalRoute.of(context)?.offstage ?? false);
     _picture.allowSnapshotting = !open;
+    _blur.value = open;
     if (open && !_open) setState(() => _open = true);
   }
 
@@ -95,6 +98,7 @@ class _CallPreviewScreenState extends State<CallPreviewScreen> {
     _route?.removeStatusListener(_moved);
     _buttons?.dispose();
     _picture.dispose();
+    _blur.dispose();
     super.dispose();
   }
 
@@ -234,39 +238,42 @@ class _CallPreviewScreenState extends State<CallPreviewScreen> {
                                   28,
                                 ),
                                 child: HeaderScaled(
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      RoundIconButton(
-                                        icon: Icons.close_rounded,
-                                        blur: _open,
-                                        tooltip: l10n.previewClose,
-                                        onTap: () => Navigator.of(context).maybePop(),
-                                      ),
-                                      Flexible(
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                                          child: FittedBox(
-                                            fit: BoxFit.scaleDown,
-                                            child: FilterTabs(
-                                              labels: [l10n.logIncoming, l10n.previewOnCall],
-                                              index: _onCall ? 1 : 0,
-                                              blur: _open,
-                                              onChanged: (i) => setState(() => _onCall = i == 1),
+                                  child: ValueListenableBuilder(
+                                    valueListenable: _blur,
+                                    builder: (context, blur, _) => Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        RoundIconButton(
+                                          icon: Icons.close_rounded,
+                                          blur: blur,
+                                          tooltip: l10n.previewClose,
+                                          onTap: () => Navigator.of(context).maybePop(),
+                                        ),
+                                        Flexible(
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                                            child: FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              child: FilterTabs(
+                                                labels: [l10n.logIncoming, l10n.previewOnCall],
+                                                index: _onCall ? 1 : 0,
+                                                blur: blur,
+                                                onChanged: (i) => setState(() => _onCall = i == 1),
+                                              ),
                                             ),
                                           ),
                                         ),
-                                      ),
-                                      KeyedSubtree(
-                                        key: _effectsKey,
-                                        child: RoundIconButton(
-                                          icon: Icons.blur_on_rounded,
-                                          blur: _open,
-                                          tooltip: l10n.callScreenEffects,
-                                          onTap: _chooseEffects,
+                                        KeyedSubtree(
+                                          key: _effectsKey,
+                                          child: RoundIconButton(
+                                            icon: Icons.blur_on_rounded,
+                                            blur: blur,
+                                            tooltip: l10n.callScreenEffects,
+                                            onTap: _chooseEffects,
+                                          ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),

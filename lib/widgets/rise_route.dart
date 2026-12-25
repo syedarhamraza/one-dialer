@@ -252,6 +252,20 @@ class CardPageRoute<T> extends PageRoute<T> {
     picture.dispose();
   }
 
+  /// How far open a back swipe left it.
+  double? _left;
+
+  /// Shrinks on from there. Flutter's own end of a swipe starts over from fully open, at one speed.
+  @override
+  void handleCommitBackGesture() {
+    final navigator = this.navigator!;
+    if (isCurrent) {
+      _left = animation!.value;
+      navigator.pop();
+    }
+    navigator.didStopUserGesture();
+  }
+
   bool get _still => navigator != null && MediaQuery.maybeDisableAnimationsOf(navigator!.context) == true;
 
   @override
@@ -292,7 +306,10 @@ class CardPageRoute<T> extends PageRoute<T> {
       return FadeTransition(opacity: animation, child: page);
     }
     // Android's back swipe holds the page partway, following the finger.
-    final p = popGestureInProgress ? animation.value : _grown.value;
+    final p = switch (_left) {
+      final left? when left > 0 => left * kGrowBack.flipped.transform(animation.value / left),
+      _ => popGestureInProgress ? animation.value : _grown.value,
+    };
     final moving = !animation.isCompleted;
     final card = Rect.lerp(from, Offset.zero & size, p)!;
     final scale = math.max(card.width / size.width, card.height / size.height);
