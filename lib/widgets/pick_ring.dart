@@ -4,15 +4,25 @@ import 'package:flutter/material.dart';
 
 import 'squircle.dart';
 
-/// ColorOS 17's mark on a picked picture: a white ring that forms as [child] draws in from the
+/// ColorOS 17's mark on a picked picture: a ring that forms as [child] draws in from the
 /// shape's edge, or [still], around it. [picked] is how far along that is, from 0 to 1.
 class PickRing extends StatelessWidget {
-  const PickRing(this.picked, {super.key, this.radius, this.still = false, required this.child});
+  const PickRing(
+    this.picked, {
+    super.key,
+    this.radius,
+    this.color = Colors.white,
+    this.still = false,
+    required this.child,
+  });
 
   final double picked;
 
   /// Of the corners; null is a circle.
   final double? radius;
+
+  /// The ring's.
+  final Color color;
 
   /// [child] always keeps [room] for the ring, which grows out into it from its edge.
   final bool still;
@@ -25,15 +35,17 @@ class PickRing extends StatelessWidget {
   static const curve = Curves.fastOutSlowIn;
 
   /// [child] in its place, the ring growing around it as it's [selected] and going as it's not.
-  static Widget around({required bool selected, double? radius, required Widget child}) => Builder(
-    builder: (context) => TweenAnimationBuilder<double>(
-      tween: Tween(end: selected ? 1 : 0),
-      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : duration,
-      curve: curve,
-      builder: (context, picked, child) => PickRing(picked, radius: radius, still: true, child: child!),
-      child: child,
-    ),
-  );
+  static Widget around({required bool selected, double? radius, Color color = Colors.white, required Widget child}) =>
+      Builder(
+        builder: (context) => TweenAnimationBuilder<double>(
+          tween: Tween(end: selected ? 1 : 0),
+          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : duration,
+          curve: curve,
+          builder: (context, picked, child) =>
+              PickRing(picked, radius: radius, color: color, still: true, child: child!),
+          child: child,
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +54,7 @@ class PickRing extends StatelessWidget {
     final side = picked == 0
         ? BorderSide.none
         : BorderSide(
-            color: Colors.white.withValues(alpha: picked),
+            color: color.withValues(alpha: picked),
             width: _ring * picked,
           );
     return Padding(

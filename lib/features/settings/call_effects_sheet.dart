@@ -358,6 +358,7 @@ class _Choice extends StatelessWidget {
                 child: PickRing.around(
                   selected: selected,
                   radius: 25.5,
+                  color: palette.accent,
                   child: ColoredBox(color: const Color(0xFFD8D5DF), child: child),
                 ),
               ),

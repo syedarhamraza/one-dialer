@@ -12,6 +12,7 @@ import 'package:dialer/features/in_call/call_sample.dart';
 import 'package:dialer/features/photo_crop/photo_crop_screen.dart';
 import 'package:dialer/features/settings/call_background_screen.dart';
 import 'package:dialer/features/settings/call_preview_screen.dart';
+import 'package:dialer/theme/one_ui_theme.dart';
 import 'package:dialer/widgets/call_glass.dart';
 import 'package:dialer/widgets/editor_chrome.dart';
 import 'package:dialer/widgets/pick_ring.dart';
@@ -846,6 +847,9 @@ void main() {
         of: find.descendant(of: find.byType(BottomSheet), matching: find.byType(PickRing)),
         matching: find.byType(ClipRSuperellipse),
       );
+      final rings = find.descendant(of: find.byType(BottomSheet), matching: find.byType(PickRing));
+      final accent = tester.element(rings.first).palette.accent;
+      expect(tester.widgetList<PickRing>(rings).map((ring) => ring.color), everyElement(accent));
       final at = [for (final tile in tiles.evaluate()) tester.getRect(find.byWidget(tile.widget))];
       expect(at, hasLength(PhotoStyle.values.length + ButtonTint.values.length));
       final (styles, colours) = (at.take(3).toList(), at.skip(3).toList());
