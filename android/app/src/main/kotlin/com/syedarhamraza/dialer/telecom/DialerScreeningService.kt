@@ -102,24 +102,43 @@ object BlockRules {
     }
 
     /**
+     * [prefixForm], and for a [home] number its other forms too: "+92300…" is also "0300…" and
+     * "300…", since many countries' numbers are often written without the trunk 0.
+     */
+    fun prefixForms(number: String, home: NumberKey.Home?): Set<String> {
+        val form = prefixForm(number)
+        if (home == null) return setOf(form)
+        val international = "+${home.code}"
+        val plus = if (form.startsWith("00")) "+${form.drop(2)}" else form
+        val national = when {
+            // "+92 0300…": a trunk 0 written after the code, as in [NumberKey.of].
+            plus.startsWith(international) -> plus.removePrefix(international)
+                .let { if (home.trunk.startsWith("0")) it.removePrefix(home.trunk) else it }
+            // Another country's number, or a short code ("112"), which is only ever dialled as it is.
+            plus.startsWith("+") || form.length <= 6 -> return setOf(form)
+            else -> form.removePrefix(home.trunk)
+        }
+        return setOf(form, international + national, home.trunk + national, national)
+    }
+
+    /**
      * Hidden numbers follow the hidden and non-contacts rules; otherwise an allowed number
      * always rings, then prefixes block, then the non-contacts rule. [isContact] is only
-     * evaluated when the non-contacts rule decides (it's a contacts query).
+     * evaluated when the non-contacts rule decides (it's a contacts query). A prefix matches a
+     * [home] number however the carrier sends it: "0300" blocks "+92 300…" on a Pakistani SIM.
      */
-    // shortcut: a prefix is matched against the number as the carrier sends it (+92300... vs
-    // 0300...), so "0300" misses an international-form caller; upgrade with libphonenumber
-    // if users ask.
     fun shouldBlock(
         hiddenNumber: Boolean,
         number: String,
         isContact: () -> Boolean,
         settings: BlockingSettings,
+        home: NumberKey.Home? = NumberKey.home(),
     ): Boolean {
         if (hiddenNumber) return settings.blockHidden || settings.blockNonContacts
         val key = numberKey(number)
         if (key.isNotEmpty() && settings.allowed.any { numberKey(it) == key }) return false
-        val form = prefixForm(number)
-        if (settings.prefixes.any { it.isNotEmpty() && form.startsWith(prefixForm(it)) }) return true
+        val prefixes = settings.prefixes.filter { it.isNotEmpty() }.map(::prefixForm)
+        if (prefixes.isNotEmpty() && prefixForms(number, home).any { form -> prefixes.any(form::startsWith) }) return true
         return settings.blockNonContacts && !isContact()
     }
 }
