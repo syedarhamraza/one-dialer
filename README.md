@@ -188,19 +188,9 @@ Thanks to the people who translated or reviewed One Dialer in their language:
 
 Want your language here? See [TRANSLATING.md](TRANSLATING.md).
 
-<!-- Hidden for now.
-## Contributors
-
-Thanks to everyone who has helped build One Dialer.
-
-<a href="https://github.com/syedarhamraza/one-dialer/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=syedarhamraza/one-dialer" alt="One Dialer contributors" />
-</a>
--->
-
 ## License
 
-Copyright (C) 2026 Syed Arham Raza
+Copyright (C) 2027 Syed Arham Raza arhamraza399@gmail.com
 
 One Dialer is free software under the [GNU General Public License v3.0](LICENSE). The "One Dialer" name, logo and icons are not covered by that license, so forks must use their own name and icons; see [TRADEMARK.md](TRADEMARK.md).
 
